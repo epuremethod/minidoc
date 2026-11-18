@@ -11,7 +11,7 @@ type section = {
   file: string,
   /** Its file name without the number and `.md`: the id of its element in the page. */
   slug: string,
-  /** The text of the file's first heading, or its slug. */
+  /** The text of the file's first heading, else `title` of its frontmatter, else its slug. */
   title: string,
   /** `nav` of its frontmatter: a short label. */
   nav?: string,
@@ -42,7 +42,12 @@ type t = {
   mutable images: array<string>,
   /** The version of each image that changed on disk since `dev` started: a page draws it again. */
   versions: dict<int>,
+  /** The texts of the files that a block or a component reads, such as a changelog, by their path from the folder; outside it too. */
+  reads: dict<string>,
 }
+
+/** The template's file in the folder. */
+let templateFile = "index.html"
 
 /** A markdown file at any depth, outside `node_modules` and any folder or file whose name starts with a dot. */
 let isMarkdown = (name: string) =>
@@ -230,7 +235,10 @@ let pagesOf = (texts: dict<string>): result<array<page>, string> => {
               {
                 file,
                 slug,
-                title: titleOf(texts->Dict.getUnsafe(file))->Option.getOr(slug),
+                // A section with no heading: `title` of its frontmatter, else its slug.
+                title: titleOf(texts->Dict.getUnsafe(file))
+                ->Option.orElse(front->Dict.get("title")->Option.flatMap(scalar))
+                ->Option.getOr(slug),
                 nav: ?navOf(front),
                 front,
               }
@@ -248,6 +256,70 @@ let pagesOf = (texts: dict<string>): result<array<page>, string> => {
   }
 }
 
+/**
+ `path` from the folder, as the file `from` names it: `notes/a.md` names
+ `../CHANGELOG.md`, which is `CHANGELOG.md`. A path that leaves the folder
+ starts with `../`.
+*/
+let resolve = (~from: string, path: string) =>
+  from
+  ->String.split("/")
+  ->Array.slice(~start=0, ~end=-1)
+  ->Array.concat(path->String.split("/"))
+  ->Array.reduce([], (done, part) =>
+    switch part {
+    | "" | "." => done
+    | ".." =>
+      switch done->Array.at(-1) {
+      | Some(last) if last != ".." => done->Array.slice(~start=0, ~end=-1)
+      | _ => done->Array.concat([".."])
+      }
+    | part => done->Array.concat([part])
+    }
+  )
+  ->Array.join("/")
+
+/** The blocks that read a file: a changelog, and its last release. */
+let reading = ["changelog", "release"]
+
+/** The files that the blocks of a markdown file read, by their path from the folder. */
+let readsIn = (~file: string, text: string): array<string> => {
+  let fenced = ref(false)
+  text
+  ->String.split("\n")
+  ->Array.filterMap(line =>
+    if RegExp.test(/^(`{3,}|~{3,})/, line) {
+      fenced := !fenced.contents
+      None
+    } else if fenced.contents {
+      None
+    } else {
+      RegExp.exec(/^:{3,}[ \t]*(\S+)[ \t]+(\S+)[ \t]*$/, line)->Option.flatMap(found => {
+        let part = index => found->RegExp.Result.matches->Array.get(index)->Option.flatMap(x => x)->Option.getOr("")
+        reading->Array.includes(part(0)) ? Some(resolve(~from=file, part(1))) : None
+      })
+    }
+  )
+}
+
+/** A file that the folder holds for a block to read: neither a page, nor an image, nor a component, nor the template. */
+let isRead = (name: string) =>
+  !isMarkdown(name) && !isImage(name) && !isComponent(name) && name != templateFile
+
+/** The texts of the files a block reads, of a folder. */
+let readsOf = (folder: dict<string>) => folder->Dict.toArray->Array.filter(((name, _)) => isRead(name))->Dict.fromArray
+
+/** The text of a file that a block reads, by its path from the folder: a markdown file of the folder, or another file. */
+let lookup = (site: t, path: string) =>
+  switch site.files->Dict.get(path) {
+  | Some(file) => Some(file.text)
+  | None => site.reads->Dict.get(path)
+  }
+
+/** The blocks' `read` for the file `from`: a path relative to it. */
+let reader = (site: t, ~from: string) => (path: string, _: MinidocBlocks.Blocks.rendered) =>
+  lookup(site, resolve(~from, path))
+
 /** The images of a folder, in order. */
 let imagesOf = (folder: dict<string>) => folder->Dict.keysToArray->Array.filter(isImage)->Array.toSorted(String.compare)
 
@@ -264,6 +336,7 @@ let read = (folder: dict<string>): result<t, string> => {
       pages,
       images: imagesOf(folder),
       versions: Dict.make(),
+      reads: readsOf(folder),
     })
   }
 }

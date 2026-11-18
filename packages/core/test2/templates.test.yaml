@@ -1,0 +1,192 @@
+feature: A template for each kind of page
+# For a person whose site has kinds of page, as tilia's home, guide and
+# API: the kinds stay in the one index.html. Any element names the kinds
+# it belongs to in `data-template`, and a page names its kind in
+# `template` of its frontmatter.
+#
+# A target is as in folder.test.yaml, and `count`: how many elements a
+# selector finds in the page.
+background:
+  given: a folder
+examples:
+  - scenario: a page keeps the elements of its kind and those of no kind, and loses the other kinds'
+    source:
+      index.html: |-
+        <html><head></head><body>
+        <header class="top">tilia</header>
+        <section class="hero" data-template="home">The hero</section>
+        <nav class="toc" data-template="guide" data-component="contents"></nav>
+        <div class="api-index" data-template="api">The index</div>
+        <main><p class="eyebrow" data-template="guide">Guide</p><article></article></main>
+        <footer>The license</footer>
+        <script data-template="api" src="spy.js"></script>
+        </body></html>
+      guide.md: |-
+        ---
+        template: guide
+        ---
+        # The Guide
+      api.md: |-
+        ---
+        template: api
+        ---
+        # API
+    target:
+      guide.html:
+        article: [The Guide]
+        count:
+          header.top: 1
+          footer: 1
+          .hero: 0
+          nav.toc: 1
+          .eyebrow: 1
+          .api-index: 0
+          script[src="spy.js"]: 0
+      api.html:
+        article: [API]
+        count:
+          header.top: 1
+          .hero: 0
+          nav.toc: 0
+          .eyebrow: 0
+          .api-index: 1
+          script[src="spy.js"]: 1
+
+  - scenario: html takes the page's kind, so a stylesheet styles an element that the kinds share
+    source:
+      index.html: <html><head></head><body><p data-template="guide">Guide</p><article></article></body></html>
+      guide.md: |-
+        ---
+        template: guide
+        ---
+        # The Guide
+    target:
+      guide.html:
+        count:
+          html[data-template="guide"]: 1
+
+  - scenario: a page with no template is a default page, and keeps the elements of no kind
+    source:
+      index.html: |-
+        <html><head></head><body>
+        <header>tilia</header>
+        <p class="hero" data-template="home">The hero</p>
+        <p class="plain" data-template="default">Plain</p>
+        <article></article>
+        </body></html>
+      notes.md: "# Notes"
+    target:
+      notes.html:
+        article: [Notes]
+        count:
+          header: 1
+          .hero: 0
+          .plain: 1
+          html[data-template="default"]: 1
+
+  - scenario: an element names several kinds, and an element of a kind can be at any depth
+    source:
+      index.html: |-
+        <html><head></head><body>
+        <main><div><p class="shared" data-template="guide errors">Shared</p><span class="deep" data-template="errors">Deep</span></div><article></article></main>
+        </body></html>
+      guide.md: |-
+        ---
+        template: guide
+        ---
+        # The Guide
+      errors.md: |-
+        ---
+        template: errors
+        ---
+        # Lost
+    target:
+      guide.html:
+        count:
+          .shared: 1
+          .deep: 0
+      errors.html:
+        count:
+          .shared: 1
+          .deep: 1
+
+  - scenario: a page of a sub-folder takes its kind as a page of the folder does
+    source:
+      index.html: <html><head></head><body><div class="api-index" data-template="api">The index</div><article></article></body></html>
+      api.md: "# API"
+      react/api.md: |-
+        ---
+        template: api
+        ---
+        # React API
+    target:
+      react/api.html:
+        count:
+          .api-index: 1
+      api.html:
+        count:
+          .api-index: 0
+
+  - scenario: data-front and a component work in an element of a kind
+    source:
+      index.html: |-
+        <html><head></head><body>
+        <p class="eyebrow" data-template="guide" data-front="eyebrow">Guide</p>
+        <div class="count" data-template="guide" data-component="count"></div>
+        <article></article>
+        </body></html>
+      guide.md: |-
+        ---
+        template: guide
+        eyebrow: Guide · v6.x
+        ---
+        # The Guide
+      components/count.jsx: |-
+        export default function Count({ page, pages }) {
+          return <p>{page.title}, one of {pages.length} pages</p>;
+        }
+    target:
+      guide.html:
+        text:
+          .eyebrow: Guide · v6.x
+          .count: The Guide, one of 1 pages
+
+  - scenario: an index.html with no data-template keeps every element on each page
+    source:
+      index.html: <html><head></head><body><header>tilia</header><article></article><footer>The end</footer></body></html>
+      a.md: "# First"
+    target:
+      a.html:
+        count:
+          header: 1
+          footer: 1
+
+  - scenario: a template that no element of index.html names is refused
+    source:
+      index.html: <html><head></head><body><div data-template="api">The index</div><article></article></body></html>
+      api.md: |-
+        ---
+        template: apu
+        ---
+        # API
+    error: api.md names the template "apu", which no element of index.html names
+
+  - scenario: a kind that keeps no article is refused
+    source:
+      index.html: <html><head></head><body><article data-template="guide"></article><div data-template="api">The index</div></body></html>
+      api.md: |-
+        ---
+        template: api
+        ---
+        # API
+    error: the template "api" of index.html keeps no <article>
+
+  - scenario: a kind that keeps two articles is refused
+    source:
+      index.html: <html><head></head><body><article data-template="guide"></article><article></article></body></html>
+      guide.md: |-
+        ---
+        template: guide
+        ---
+        # The Guide
+    error: the template "guide" of index.html keeps two <article>

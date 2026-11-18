@@ -106,12 +106,13 @@ export default function Count({ pages }) {
 <footer data-component="count"></footer>
 ```
 
-A component gets two props:
+A component gets two props, and a third in a section's frame:
 
 | Prop | What it holds |
 | --- | --- |
 | `page` | the current page: `title`, `href`, and `headings`, each with its `level`, `text` and `slug` |
 | `pages` | every page, in the menu's order: `title` and `href` |
+| `section` | in a [frame](#a-frame-for-each-section) only: the section it draws in, its `slug`, `title`, `file` and `front` |
 
 The component draws again when they change: a page added, a title
 renamed, a heading typed. A component of the folder with the name of
@@ -785,19 +786,21 @@ Step 5 ends level 2: a folder of notes, with a template and parts of its
 own. tilia's and radif's websites need much more. This is what each one
 uses today, and where the croquis stands.
 
-| A site uses | tilia | radif | The croquis after step 5 | The design |
+| A site uses | tilia | radif | The croquis after step 7 | The step |
 | --- | --- | --- | --- | --- |
-| A page made of several files: the guide's chapters, the API's entries | yes | yes | no: one file is one page | [Sections](#a-page) |
-| Frontmatter: a slug, a menu label, a menu, `archived`, the API's fields | yes | yes | no | [The site](#site) |
-| Sub-folders: `guide/`, `api/objects/`, `brief/`, `pages/` | yes | yes | no: one flat folder | [The site](#site) |
-| A link to a heading or a section by its slug: `api.html#make` (201 in tilia) | yes | yes | no: block ids | [The site](#site), for sections |
-| A template for each kind of page: home, guide, API | yes | yes | no: one `index.html` | [The site](#site) |
+| A page made of several files: the guide's chapters, the API's entries | yes | yes | yes: `sections` | step 6 |
+| Frontmatter: a menu label, an eyebrow, the API's fields | yes | yes | yes: `data-front`, `nav`, and the components read it | step 6 |
+| Sub-folders: `guide/`, `api/objects/`, `brief/`, `pages/` | yes | yes | yes | step 6 |
+| A link to a heading or a section by its slug: `api.html#make` (201 in tilia) | yes | yes | yes | steps 5 and 6 |
+| Callouts of its own: tilia's `story`, `pro` and `def` | yes | yes | yes: `<meta name="callout">` | step 6 |
 | A menu of its own: a package switcher, the brief and the working menus | yes | yes | yes, with a component in `nav` | step 5 |
-| Pages from data: `ROOT-TYPES.yaml`, the count of scenarios | no | yes | no | [Pipelines](#files), [Derived](#derived) |
-| Blocks of its own: radif's drawings, KaTeX | no | yes | no | [Derived](#derived) |
-| Code in colours, and tilia's TypeScript and ReScript pair | yes | yes | no | not designed |
-| A static build to a folder, with plain HTML | yes | yes | no: `dev` only | [The open questions](#open) |
-| Outputs that are not HTML: redirects, `llms.txt` | yes | no | no | [The site](#site), partly |
+| The changelog, and the last release on the home page | wanted | wanted | the blocks only, with no `read` | [The changelog in a folder](#the-changelog-in-a-folder) |
+| A template for each kind of page: home, guide, API | yes | yes | yes: `data-template`, and a frame for each section | step 7 |
+| Code in colours, and tilia's TypeScript and ReScript pair | yes | yes | no | step 8 |
+| A static build to a folder, with plain HTML | yes | yes | no: `dev` only | step 9 |
+| Outputs that are not HTML: redirects, `llms.txt` | yes | no | no | step 9 |
+| Pages from data: `ROOT-TYPES.yaml`, the count of scenarios | no | yes | no | step 10 |
+| Blocks of its own: radif's drawings, KaTeX | no | yes | no | step 10 |
 
 ::: proposed
 **After step 5, the croquis takes the steps that tilia needs, then radif's**
@@ -1032,13 +1035,545 @@ Before tilia's website moves, each of its chapters takes its title as
 its first heading. Today the title is in the frontmatter.
 :::
 
-### A changelog
+### The changelog in a folder
 
 A project shows that it is alive: the date and the version of its last
 release on the home page, and its changes on a page of their own. The
-format of `CHANGELOG.md`, and the `release` and `changelog` components
-that read it, are on [the blocks' Changelog page](./blocks.html#changelog).
-They come after step 6.
+format of `CHANGELOG.md` and the two blocks that read it are on [the
+blocks' Changelog page](./blocks.html#changelog). A folder uses them in
+two places.
+
+In a page, write the block. Its path is relative to the page's file, as
+an image's path is:
+
+```markdown
+# Changes
+
+::: changelog ../../tilia/CHANGELOG.md
+:::
+```
+
+In the template, name a component, and give the file in `data-file`. Its
+path is relative to `index.html`, as the template's links are:
+
+```html
+<div class="latest" data-component="release" data-file="../tilia/CHANGELOG.md"></div>
+```
+
+You get:
+
+- `release` draws the last release: its version, its date and its
+  changes. `changelog` draws every entry, the newest first.
+- The file can be outside the folder. A package keeps its changelog
+  beside its `package.json`, and its site reads it there.
+- minidoc reads the file and never writes it. You edit the path in the
+  page, not the changes.
+- `dev` follows the file. A release written to `CHANGELOG.md` reloads
+  the open pages, once their edits are saved, as a change of the template
+  does.
+- A path that leads to no file shows its reason in place of the block or
+  the element. Later, the build stops on it.
+- An element that names `release` or `changelog` with no `data-file` is
+  refused, with the name.
+- The element holds the drawing, so make it a `<div>`, not a `<p>`: a
+  release is a paragraph, and a paragraph cannot hold another.
+
+::: settled
+**minidoc reads a changelog for its blocks and its two components** 2026-11-18
+The croquis gives the blocks their `read` option, `(path, page) =>
+text`: it resolves the path from the file that holds the block. `dev`
+reads each file that a block or a component names before it draws a
+page, and watches it, in the folder or outside it. The page carries the
+texts it read, so it hydrates with them.
+`release` and `changelog` are components of minidoc, in ReScript, as
+`contents` and `menu`. They draw the same HTML as the blocks.
+
+Rejected: a component of the site that reads the file. A `.jsx` file
+gets plain values, and cannot read the disk.
+
+Cost: a component of minidoc reads an attribute, `data-file`. The other
+components read no attribute.
+:::
+
+The fixtures:
+
+- **`folder.test.yaml`**, 5 new scenarios: a `::: changelog` block reads
+  its file relative to the page, and the page carries its text; a
+  `::: release` block in a page of a sub-folder; the `release` component
+  reads `data-file`; a path to no file shows its reason; a `release`
+  with no `data-file` is refused.
+- **`sync.test.yaml`**, 2 new scenarios: a change of a file outside the
+  folder that a block reads reloads every page; a markdown file of the
+  folder that a block reads is a page too, and its change reloads every
+  page.
+
+Chrome checks, on a copy of tilia with its `CHANGELOG.md`:
+
+1. The home shows the last release in its header, and the changelog in
+   its text, hydrated with no error.
+2. A new release written to `CHANGELOG.md` shows at once.
+
+::: settled
+**The changelog in a folder is built** 2026-11-18
+The 5 scenarios of the folder and the 2 of the sync pass, and `node
+test2/chrome.mjs` checks the 2 above in Chrome, with the 30 before them.
+Put `<div data-component="release" data-file="CHANGELOG.md"></div>` in
+`index.html`, and each page shows the last release.
+
+What it showed:
+
+- A change of tilia's changelog holds quotes. linkedom, on the server,
+  cut that text in two at each `&quot;`, and the page did not hydrate.
+  `@minidoc/live` now joins the texts in a row of a block's HTML, so the
+  server and the browser draw one text.
+
+Not done: a block typed in the page that names a new file shows "leads
+to no file" until the page loads again.
+:::
+
+### Step 7: a template for each kind of page
+
+tilia has four kinds of page: the home, the guide, the API and the
+error page. They share the head, the header with the package switcher,
+and the footer. They differ in the rest. The guide has a list of its
+chapters beside the chapters. The API has an index of its entries,
+group by group. The home has a hero with a code example.
+
+All the kinds stay in the one `index.html`. Any element that belongs
+to one kind names it in `data-template`: a `<div>`, a `<nav>`, a
+`<section>`, a `<script>`, whatever the design needs. The kinds share
+the rest:
+
+```html
+<body>
+  <header>tilia, the package switcher, the menu</header>
+
+  <section class="hero" data-template="home">The hero, with its code example</section>
+  <nav class="toc" data-template="guide" data-component="contents"></nav>
+  <div class="api-index" data-template="api" data-component="entries"></div>
+
+  <main>
+    <p class="eyebrow" data-template="guide" data-front="eyebrow"></p>
+    <article></article>
+  </main>
+
+  <footer>npm, GitHub, the license</footer>
+  <script data-template="api" src="scroll-spy.js"></script>
+</body>
+```
+
+A page names its kind in its frontmatter:
+
+```markdown
+---
+template: guide
+sections: guide/*.md
+eyebrow: Guide · v6.x
+---
+# The Guide
+```
+
+You get:
+
+- `template: guide` keeps each element whose `data-template` names
+  `guide`, and removes each element that names another kind. An element
+  with no `data-template` stays on every page.
+- A page with no `template` is a `default` page.
+- `data-template` can be on any element, at any depth: the hero, the
+  guide's list of chapters, the API's script. It can name several
+  kinds: `data-template="guide errors"`.
+- `<html>` takes the page's kind, `data-template="guide"`, so the
+  stylesheet styles an element that the kinds share, such as
+  `<article>`, by kind.
+- Open `index.html` in a browser, and you see every kind, one under the
+  other, with their parts and their blocks. You style them side by side.
+- A page of a sub-folder uses the same kinds. `react/api.md` with
+  `template: api` is an API page too.
+- A folder whose `index.html` has no `data-template` works as before:
+  each page is a `default` page, and keeps every element.
+
+These are refused, with the reason:
+
+- a `template` that no element of `index.html` names;
+- a kind that keeps no `<article>`, or keeps two.
+
+::: settled
+**The kinds of page are in the one `index.html`, marked by `data-template`** 2026-11-18
+`index.html` stays the one template of the site, as at level 1. Any
+element, of any tag, names the kinds it belongs to in `data-template`;
+the kinds share every other element. A page picks
+its kind with `template` in its frontmatter, as the frontmatter holds
+the rest of a page's settings. The kinds are plain HTML, side by side,
+in the file that a designer already opens in a browser.
+
+Rejected: a file for each kind, in a `templates/` folder. The kinds are
+then apart, and the parts they share are repeated, or kept in a frame
+that holds only `<main>`. Rejected: the file name picks the kind,
+`api.md` is an API page. A note named `api.md` would then take the API's
+look, with nothing written to say so.
+
+Cost: `index.html` grows with each kind. tilia's has four.
+:::
+
+#### A frame for each section
+
+tilia's files stay as they are. An API entry keeps its `label`, its
+`summary`, its two signatures and its version in its frontmatter, and
+its text has no heading. A chapter keeps its `title`, its `chapter`
+number and its `refs`. The template draws them, in a frame around each
+section.
+
+```markdown
+---
+label: make(gc?)
+module: core
+since: "1.0"
+summary: Create an isolated Tilia context with its own reactive world.
+signature.ts: "function make(gc?: number): Tilia"
+signature.res: "let make: (~gc: int=?, unit) => tilia"
+---
+`make` creates a context object containing the Tilia API.
+```
+
+A `<section>` in the template's `<article>` is the frame. `data-front`
+in it reads the section's frontmatter, and `<slot>` is the place of the
+section's text. Each kind keeps its own frame by `data-template`, in
+the one `<article>`:
+
+```html
+<article>
+  <section class="entry" data-template="api">
+    <header>
+      <h2><a href="#" data-front="label"></a></h2>
+      <p class="tags"><span data-front="module"></span><span class="since" data-front="since"></span></p>
+    </header>
+    <p class="summary" data-front="summary"></p>
+    <pre><code class="language-typescript" data-front="signature.ts"></code></pre>
+    <pre><code class="language-rescript" data-front="signature.res"></code></pre>
+    <slot></slot>
+  </section>
+
+  <section class="chapter" data-template="guide">
+    <p class="kicker" data-front="chapter"></p>
+    <h2><a href="#" data-front="title"></a></h2>
+    <slot></slot>
+    <p class="xref" data-component="refs"></p>
+  </section>
+</article>
+```
+
+You get:
+
+- Each section of the page is drawn in a copy of the frame. The
+  `<section>` takes the section's slug as its `id`, and keeps its own
+  attributes.
+- An element with `data-front` shows that key of the section's
+  frontmatter, by the rules of the page's: a text, a number, a date or a
+  yes or no shows as written; a missing key keeps the template's text.
+- `<slot>` takes the section's text, the editor on its file. A frame with
+  no `<slot>` takes the text at its end.
+- `href="#"` in a frame leads to the section: `#make`.
+- A component in a frame gets a third prop, `section`: its `slug`,
+  `title`, `file` and `front`. A list, such as `refs`, is drawn by a
+  component: `components/refs.jsx`.
+- The frame is not edited in the page. A value changed in the file, by
+  you or an agent, lands through the sync, and the frame draws it again.
+- A section whose text has no heading takes `title` of its frontmatter
+  as its title, in `page.sections` and in the menu of sections.
+- After step 8, the two `<pre>` are coloured, and they make a pair, as
+  two code blocks in a row do.
+- A page with no section, and an `<article>` with no `<section>`, work
+  as before. The rest of the template's article is still an example.
+- A kind that keeps two frames in its `<article>` is refused, with the
+  reason.
+
+::: settled
+**A section's frame reads its frontmatter, and the source files stay as they are** 2026-11-18
+The frontmatter holds the facts of an entry: its label, its version, its
+signatures. The frame of the template places them, as `data-front` does
+for a page. The text of the file stays the prose. So tilia's 74 entries
+and 12 chapters move with no change, and an agent edits a fact in the
+frontmatter, where it is easy to find.
+
+Rejected: the entry writes its tags and version as a line of its text.
+It changes 86 files, and mixes the facts with the prose. Rejected: a
+component for the whole frame. A designer then writes JSX for what is
+plain HTML.
+
+Cost: the frame is drawn from the frontmatter, so the person edits those
+values in the file, not in the page. The todo "tilia's chapters open
+with their title as a first heading" goes: the frame draws the title.
+:::
+
+The fixtures:
+
+- **`templates.test.yaml`**: a page of a kind keeps its elements and
+  loses the others' kinds; an element with no `data-template` stays; a
+  page with no `template` is `default`; `data-template` on a `<div>`, a
+  `<nav>` and a `<script>`, at any depth; an element of two kinds;
+  `<html>` takes the kind; a page of a sub-folder with a kind;
+  `data-front` and a component in a kind; an `index.html` with no
+  `data-template`; and the two refusals.
+- **`frames.test.yaml`**: each section in a copy of the frame, with its
+  slug as `id`; `data-front` reads the section's frontmatter; `<slot>`
+  holds the text, and a frame with none takes it at its end; `href="#"`
+  leads to the section; a component gets `section`; a section with no
+  heading takes `title` of its frontmatter; a frame for each kind in one
+  `<article>`; an `<article>` with no `<section>`; a kind with two
+  frames, refused.
+
+Chrome checks, on a copy of tilia's guide and API:
+
+1. The guide shows its own kind: each chapter in its frame, with its
+   number, its title and its refs, hydrated with no error.
+2. The API shows its own kind: each entry in its frame, with its label,
+   its version and its signatures, hydrated with no error.
+3. A version changed in an entry's file shows in its frame, with no
+   reload.
+4. A change of the API's frame in `index.html` shows on the open API
+   page.
+
+::: settled
+**Step 7 is built** 2026-11-18
+The 10 scenarios of `templates.test.yaml` and the 8 of
+`frames.test.yaml` pass, and `node test2/chrome.mjs` checks the 4 above
+in Chrome, with the 32 before them. tilia's 12 chapters and 19 entries
+of its core API show in their frames, copied with no change.
+
+What it showed:
+
+- A component in a frame hydrates with the article, not as a part of
+  the template. A part and a `data-front` element of the template are
+  those outside `<article>`.
+- Each component that `index.html` names is checked in every kind, so a
+  name typed wrong in the API's frame is refused on a guide page too.
+- A page whose `template` changes in its frontmatter loads again, in its
+  new kind.
+:::
+
+### Step 8: code in colours
+
+minidoc colours each code block by its language, at render and in the
+page while you type:
+
+````markdown
+```typescript
+const card = tilia({ front: "gato", interval: 3 });
+```
+````
+
+- The languages: `ts` or `typescript`, `js`, `jsx`, `json`, `yaml`,
+  `sh`, `html`, `css`, `markdown`, `res` or `rescript`, and `gherkin`. A
+  block in another language, or with none, shows as plain text.
+- Each word takes a class, such as `token keyword`. The default style
+  colours them, light and dark. A site's stylesheet gives its own
+  colours.
+- The page in `dev` and the built page draw the same HTML.
+
+#### A pair of languages
+
+tilia shows each example in TypeScript and in ReScript, one at a time.
+The reader picks one, and each page of the site keeps that choice. The
+template names the languages of the pair, one `<meta>` each, the
+language first and then its label:
+
+```html
+<meta name="code-pair" content="typescript TS">
+<meta name="code-pair" content="rescript RES">
+```
+
+Write the two blocks one after the other, with nothing between them:
+
+````markdown
+```typescript
+const card = tilia({ front: "gato" });
+```
+
+```rescript
+let card = tilia({front: "gato"})
+```
+````
+
+You get:
+
+- The two blocks are one example. One shows at a time, with a switch
+  that shows the two labels.
+- A click on the switch changes each pair of the page. The browser
+  keeps the choice, for every page of the site and after a reload.
+- `?code=rescript` in a link opens the page with ReScript.
+- The choice is set before the page paints, so a ReScript reader never
+  sees the TypeScript first.
+- In `dev`, the switch also shows the other block, so you edit it.
+- A block alone, or two blocks of languages that no `<meta>` names,
+  shows as before.
+
+::: settled
+**Two blocks in a row make a pair when the template names their languages** 2026-11-18
+The template names the two languages with `<meta name="code-pair">`. We
+did not pair any two blocks in a row of two languages: a shell command
+followed by its output in JSON would then become a pair by accident.
+:::
+
+::: technical
+**How step 8 colours code**
+- Prism, as minidoc's docs and tiliajs.dev do today. It runs in Node
+  and in the browser, and it is synchronous, so the page colours a block
+  at each key. Prism has a ReScript grammar.
+- Rejected: Shiki. It loads its grammars and its engine before it draws,
+  and it is much larger.
+- The editor's code block must take a `highlight` from minidoc. When it
+  has none, the editor session (editor-af) adds it first.
+- A pair is `<figure class="code-pair">` around the two `<pre>`. The
+  choice is `data-code` on `<html>`, and the stylesheet hides the other
+  block.
+:::
+
+Cost: tiliajs.dev reads `?lang=res` and `data-lang` today. Its links
+with `?lang=` change to `?code=`, and its stylesheet to `data-code`.
+
+The fixtures:
+
+- **`code.test.yaml`**: a block in each language, a block in an unknown
+  language, a pair, a block alone of a pair's language, two blocks in a
+  row of languages that no `<meta>` names, and a `<meta name="code-pair">`
+  with no label, refused.
+
+Chrome checks, on a copy of tilia's guide:
+
+1. Each example shows TypeScript, in colours, with the switch.
+2. A click on the switch shows ReScript on every example. A reload
+   keeps it, and so does the API page.
+3. A word typed in a code block keeps its colours.
+
+### Step 9: the build
+
+```sh
+minidoc build tilia/ dist/
+```
+
+The build writes the site as plain files, for any static host.
+
+- Each page is an HTML file at its place: `guide.md` is
+  `dist/guide.html`, and `react/api.md` is `dist/react/api.html`.
+- A page is what `dev` draws, with no editor: the template, the text and
+  the components, drawn once. It loads no React, no editor and no
+  socket. Each heading takes its slug as its `id`, and each section its
+  `<section id>`.
+- The scripts of your template stay. minidoc adds only the small script
+  of the code pairs.
+- Each other file of the folder is copied at its place: `images/`,
+  `style.css`, `fonts/`, `NOTICE.txt`. The markdown files, `index.html`,
+  `components/` and the hidden files are not copied.
+- A symbolic link is copied as the file that it leads to. tilia's
+  `llms.txt` is the package's own file, outside the folder: a link to it
+  copies it.
+- The build empties `dist/` first. It refuses an output folder that is
+  the folder itself or holds it.
+- A refused folder stops the build with the reason, and nothing is
+  written.
+
+When the folder holds no `llms.txt`, minidoc writes one: the site's
+title, then a link to each page in the menu's order, with its
+`description` from the frontmatter.
+
+#### Old links still land
+
+tilia has moved its pages and anchors many times. `docs.html#carve` is
+now `api.html#carve`. `guide.html#leaf` is now `react/api.html#leaf`. A
+page or a section names the old places that lead to it, in `moved`:
+
+```markdown
+---
+moved: [docs.html#carve, guide.html#carve]
+---
+## carve
+```
+
+```markdown
+---
+template: guide
+sections: guide/*.md
+moved: [docs.html, guide-fr.html]
+---
+# The Guide
+```
+
+You get:
+
+- An old place is a file, `docs.html`, or a file and a place in it,
+  `docs.html#carve`. Its path is relative to the folder.
+- When the old file is no page of the site, the build writes it: a small
+  page that leads to the new place, with `<meta http-equiv="refresh">`
+  and a script for its places. `docs.html#carve` leads to the `carve`
+  section, and `docs.html` alone to the Guide.
+- When the old file is a page, that page leads the old place to the new
+  one, when no element of the page has that `id` any more:
+  `guide.html#tilia` leads to `api.html#tilia`.
+- `dev` leads them too, so you try an old link before the build.
+- Two pages that name the same old place are refused, with both names.
+
+::: settled
+**A site writes its old links in `moved`, in the frontmatter** 2026-11-18
+The page or the section that took their place names them. We did not
+keep one `moved.yaml` file for the folder. The old place stays with
+what replaced it. A section that moves to another file takes its old
+links with it, and a section that is deleted takes them away.
+:::
+
+::: settled
+**A built page does not hydrate its components** 2026-11-18
+A component is drawn once, to plain HTML. A part that moves in the
+browser, as tilia's package switcher and scroll-spy, is a `<script>` of
+the template. tilia's components only draw. We did not load React and
+the site's components in a built page. That can come with radif, if a
+component of its own needs it.
+:::
+
+#### tilia moves
+
+tilia's `docs/content/` becomes one folder: tilia's pages at its root,
+`react/` and `query/` in it. Each part of today's site has a place:
+
+| tiliajs.dev today | In the folder |
+| --- | --- |
+| `config.yaml`: `shell`, `header`, `footer` | `index.html` |
+| `homeMain`, `guideMain`, `apiMain`, `errorsMain` | the elements of each kind in `index.html`, marked by `data-template` |
+| `home/index.html` | the home's elements with `data-template="home"`, and `index.md` with `template: home` |
+| A chapter's `title`, `chapter` and `refs` | the same frontmatter, drawn by the guide's frame; `refs` by `components/refs.jsx` |
+| An entry's `label`, `summary`, `module`, `since`, `signature.ts` and `signature.res` | the same frontmatter, drawn by the API's frame |
+| `slug` and `sort` of each file | they stay, and change nothing: the file name gives both |
+| The API index, group by group | `components/entries.jsx`, which reads `page.sections` |
+| `content/packages/*.md` and the package switcher | `components/packages.jsx`, which reads each package's `index.md` |
+| The scripts of the language choice | the code pairs of step 8 |
+| The scripts of the switcher and the scroll-spy | `<script>` in `index.html`, the scroll-spy's with `data-template="guide"` |
+| `redirects.mjs`, and the routes in each page's script | `moved` |
+| `llms.txt`, copied from `../../../tilia/llms.txt` | a symbolic link `llms.txt` |
+| `assets/style.css`, `assets/fonts/`, `NOTICE.txt` | files of the folder |
+| `transform-md.mjs` and the transforms `same`, `tagSpans`, `refsBlock` | nothing: minidoc does it |
+| `pnpm build`: `node src/build.mjs` | `minidoc build content/ dist/` |
+
+tilia's own tests say when the move is done. `site.test.mjs`,
+`output.test.mjs` and `redirects.test.mjs` run on the new `dist/`, and
+pass: the same pages, the same anchors, and every old link lands.
+
+The fixtures of step 9:
+
+- **`build.test.yaml`**: each page at its place, a page of a sub-folder,
+  the ids of headings and sections, no editor and no socket in a page,
+  the files copied and the files not copied, a symbolic link, the
+  `llms.txt` written and the one kept, the output folder emptied, the
+  output folder refused, and a refused folder that writes nothing.
+- **`moved.test.yaml`**: an old file written, an old place in an old
+  file, an old place in a page, an old place that an `id` still holds,
+  and two pages that name one old place.
+
+Chrome checks, on a build of a copy of tilia's site, served by a static
+server:
+
+1. Each page shows with its styles and no error, with no editor.
+2. The code pairs switch, and the choice holds from page to page.
+3. `docs.html#carve` opens the API at `carve`.
+4. `guide.html#leaf` opens `react/api.html` at `leaf`.
 
 ::: technical
 **Choices of the croquis**

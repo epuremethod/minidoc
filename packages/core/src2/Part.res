@@ -18,7 +18,8 @@ type page = {
 /** A page of the site, in the menu's order: its address is relative to the current page. */
 type link = {title: string, href: string, nav?: string, front: dict<JSON.t>}
 
-type given = {page: page, pages: array<link>}
+/** `section` is given to a component in a section's frame: the section it draws in. */
+type given = {page: page, pages: array<link>, section?: Site.section}
 
 type component = React.component<given>
 
@@ -30,7 +31,13 @@ let menu = "menu"
 
 /** A part: it reads the site and the headings through tilia, and hands the component their values. */
 @react.component
-let make = (~component: component, ~site: Site.t, ~current: string, ~outline: Outline.t) => {
+let make = (
+  ~component: component,
+  ~site: Site.t,
+  ~current: string,
+  ~outline: Outline.t,
+  ~section: option<Site.section>=?,
+) => {
   TiliaReact.useTilia()
   let href = Site.relative(~from=current, ...)
   let pages = site.pages->Array.map(({title, href: to_, ?nav, front}) => {title, href: href(to_), ?nav, front})
@@ -44,5 +51,5 @@ let make = (~component: component, ~site: Site.t, ~current: string, ~outline: Ou
     }
   | None => {title: "", href: href(current), headings: [], front: Dict.make(), sections: []}
   }
-  React.createElement(component, {page, pages})
+  React.createElement(component, {page, pages, ?section})
 }

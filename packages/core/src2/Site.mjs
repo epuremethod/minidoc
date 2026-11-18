@@ -9,6 +9,8 @@ import * as Primitive_string from "@rescript/runtime/lib/es6/Primitive_string.js
 import * as Yaml$TiliaEditor from "@tilia/editor/src/view/Yaml.mjs";
 import * as Frontmatter$Editor from "@epure/editor/src/domain/feature/Frontmatter.mjs";
 
+let templateFile = "index.html";
+
 function isMarkdown(name) {
   if (name.endsWith(".md")) {
     return name.split("/").every(part => {
@@ -225,7 +227,7 @@ function pagesOf(texts) {
             return {
               file: file,
               slug: slug$1,
-              title: Stdlib_Option.getOr(titleOf(texts[file]), slug$1),
+              title: Stdlib_Option.getOr(Stdlib_Option.orElse(titleOf(texts[file]), Stdlib_Option.flatMap(front["title"], scalar)), slug$1),
               nav: navOf(front),
               front: front
             };
@@ -241,6 +243,80 @@ function pagesOf(texts) {
       })
     };
   }
+}
+
+function resolve(from, path) {
+  return Stdlib_Array.reduce(from.split("/").slice(0, -1).concat(path.split("/")), [], (done, part) => {
+    switch (part) {
+      case "" :
+      case "." :
+        return done;
+      case ".." :
+        let last = done.at(-1);
+        if (last !== undefined) {
+          if (last !== "..") {
+            return done.slice(0, -1);
+          } else {
+            return done.concat([".."]);
+          }
+        } else {
+          return done.concat([".."]);
+        }
+      default:
+        return done.concat([part]);
+    }
+  }).join("/");
+}
+
+let reading = [
+  "changelog",
+  "release"
+];
+
+function readsIn(file, text) {
+  let fenced = {
+    contents: false
+  };
+  return Stdlib_Array.filterMap(text.split("\n"), line => {
+    if (/^(`{3,}|~{3,})/.test(line)) {
+      fenced.contents = !fenced.contents;
+      return;
+    } else if (fenced.contents) {
+      return;
+    } else {
+      return Stdlib_Option.flatMap(Primitive_option.fromNullable(/^:{3,}[ \t]*(\S+)[ \t]+(\S+)[ \t]*$/.exec(line)), found => {
+        let part = index => Stdlib_Option.getOr(Stdlib_Option.flatMap(found.slice(1)[index], x => x), "");
+        if (reading.includes(part(0))) {
+          return resolve(file, part(1));
+        }
+      });
+    }
+  });
+}
+
+function isRead(name) {
+  if (!isMarkdown(name) && !isImage(name) && !isComponent(name)) {
+    return name !== templateFile;
+  } else {
+    return false;
+  }
+}
+
+function readsOf(folder) {
+  return Object.fromEntries(Object.entries(folder).filter(param => isRead(param[0])));
+}
+
+function lookup(site, path) {
+  let file = site.files[path];
+  if (file !== undefined) {
+    return file.text;
+  } else {
+    return site.reads[path];
+  }
+}
+
+function reader(site, from) {
+  return (path, param) => lookup(site, resolve(from, path));
 }
 
 function imagesOf(folder) {
@@ -265,7 +341,8 @@ function read(folder) {
       ])),
       pages: pages,
       images: imagesOf(folder),
-      versions: {}
+      versions: {},
+      reads: readsOf(folder)
     }));
   }
 }
@@ -275,6 +352,7 @@ function pageAt(site, href) {
 }
 
 export {
+  templateFile,
   isMarkdown,
   imagesFolder,
   isImage,
@@ -295,6 +373,13 @@ export {
   relative,
   rootOf,
   pagesOf,
+  resolve,
+  reading,
+  readsIn,
+  isRead,
+  readsOf,
+  lookup,
+  reader,
   imagesOf,
   read,
   pageAt,

@@ -40,8 +40,7 @@ function read(kit, text) {
   return Page$Editor.read(text, kit.kindNames, kit.blocks, undefined, undefined, undefined, undefined, undefined);
 }
 
-function rules(param, host) {
-  let options = param.options;
+function rules(options, host) {
   return Object.fromEntries([
     [
       Page$Editor.imageFormat,
@@ -154,7 +153,12 @@ function Article(props) {
     sending: undefined,
     save: () => {}
   }), []);
-  let notes = React.useMemo(() => Markdown$TiliaEditor.make(text, param => held.save(), engineOptions(kit, rules(kit, host)), undefined, undefined, undefined, undefined), []);
+  let options = React.useMemo(() => {
+    let newrecord = {...kit.options};
+    newrecord.read = Site.reader(site, path);
+    return newrecord;
+  }, []);
+  let notes = React.useMemo(() => Markdown$TiliaEditor.make(text, param => held.save(), engineOptions(kit, rules(options, host)), undefined, undefined, undefined, undefined), []);
   let state = notes.state;
   let storage = notes.storage;
   let paste = Stdlib_Option.map(channel, channel => (file => {

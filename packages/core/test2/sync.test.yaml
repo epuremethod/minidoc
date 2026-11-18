@@ -234,3 +234,28 @@ examples:
       - { disk: images/a-1.png, removed: true }
     sent:
       - { to: all, images: [] }
+
+  - scenario: a change of a file that a block reads reloads every page, once its edits are saved
+    files:
+      index.md: |-
+        ::: release ../tilia/CHANGELOG.md
+        :::
+      ../tilia/CHANGELOG.md: "- 2026-11-14 **6.0.2**"
+    steps:
+      - { page: 1, opens: index.md }
+      - { disk: ../tilia/CHANGELOG.md, text: "- 2026-11-18 **6.0.3**\n- 2026-11-14 **6.0.2**" }
+      - { disk: ../tilia/CHANGELOG.md, text: "- 2026-11-18 **6.0.3**\n- 2026-11-14 **6.0.2**" }
+    sent:
+      - { to: all, reloads: ../tilia/CHANGELOG.md }
+
+  - scenario: a markdown file of the folder that a block reads is a page too, and its change reloads every page
+    files:
+      index.md: |-
+        ::: changelog CHANGELOG.md
+        :::
+      CHANGELOG.md: "- 2026-11-14 **0.2.0**"
+    steps:
+      - { page: 1, opens: index.md }
+      - { disk: CHANGELOG.md, text: "- 2026-11-18 **0.2.1**\n- 2026-11-14 **0.2.0**" }
+    sent:
+      - { to: all, reloads: CHANGELOG.md }

@@ -4,6 +4,7 @@ import * as Body from "./Body.mjs";
 import * as Part from "./Part.mjs";
 import * as Site from "./Site.mjs";
 import * as Tilia from "tilia/src/Tilia.mjs";
+import * as Island from "./Island.mjs";
 import * as Render from "./Render.mjs";
 import * as Article from "./Article.mjs";
 import * as Channel from "./Channel.mjs";
@@ -19,6 +20,10 @@ function setTitle(title) {
 }
 
 let elements = ((selector) => Array.from(document.querySelectorAll(selector)));
+
+function outside(element) {
+  return element.closest(`[data-minidoc="article"]`) == null;
+}
 
 let follow = ((headings) => {
   const go = (slug, smooth) => {
@@ -62,26 +67,28 @@ function start(components) {
   if (carried === undefined) {
     return;
   }
+  let frame = carried.frame;
+  let kind = carried.kind;
   let root = carried.root;
   let current = carried.current;
   let site = Tilia.tilia({
     files: carried.files,
     pages: carried.pages,
     images: carried.images,
-    versions: carried.versions
+    versions: carried.versions,
+    reads: carried.reads
   });
   let outline = Tilia.tilia({
     files: carried.outline
   });
   let kit = Article.kitOf(carried.callouts);
   let page = () => site.pages.find(page => page.href === current);
-  elements(`[` + Part.attribute + `]`).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => Render.componentOf(components, name)), component => {
-    Client.hydrateRoot(element, JsxRuntime.jsx(Part.make, {
-      component: component,
-      site: site,
-      current: current,
-      outline: outline
-    }));
+  elements(`[` + Part.attribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
+    let part = Island.partOf(components, name, Primitive_option.fromNullable(element.getAttribute(Island.fileAttribute)));
+    if (part.TAG !== "Ok") {
+      return;
+    }
+    Client.hydrateRoot(element, Island.draw(part._0, site, current, outline, undefined));
   }));
   follow(() => Stdlib_Option.mapOr(page(), [], page => Outline.page(page, outline.files)));
   markCaret();
@@ -156,14 +163,21 @@ function start(components) {
       kit: kit,
       root: root,
       channel: channel,
-      outline: outline
+      outline: outline,
+      frame: frame,
+      components: components
     }));
   });
   Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
     document.title = one.title;
   }));
   Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
-    elements(`[` + Render.frontAttribute + `]`).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Render.frontAttribute)), key => one.front[key]), Site.scalar), value => {
+    if (Render.kindOf(one) !== kind) {
+      return Channel.reload(channel);
+    }
+  }));
+  Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
+    elements(`[` + Render.frontAttribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Render.frontAttribute)), key => one.front[key]), Site.scalar), value => {
       if (element.textContent !== value) {
         element.textContent = value;
         return;
@@ -175,6 +189,7 @@ function start(components) {
 export {
   setTitle,
   elements,
+  outside,
   follow,
   markCaret,
   carried,

@@ -35,7 +35,8 @@ function Part(props) {
     });
   return React.createElement(props.component, {
     page: page,
-    pages: pages
+    pages: pages,
+    section: props.section
   });
 }
 

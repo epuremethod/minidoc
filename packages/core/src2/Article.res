@@ -43,8 +43,8 @@ let plain = kitOf(Dict.make())
 /** A file's markdown, read as the editor reads it. */
 let read = (kit: kit, text: string) => Editor.Page.read(text, ~kinds=kit.kindNames, ~blocks=kit.blocks)
 
-/** A block of the editor's markdown format, drawn by the blocks; an image, drawn by minidoc. */
-let rules = ({options}: kit, host: Picture.host) => Dict.fromArray([
+/** A block of the editor's markdown format, drawn by the blocks with `options`; an image, drawn by minidoc. */
+let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => Dict.fromArray([
   (Editor.Page.imageFormat, Picture.rule(host)),
   (
     Editor.Page.format,
@@ -156,8 +156,10 @@ let make = (
       ),
   })
   let held = React.useMemo0(() => {version, written: text, sending: None, save: () => ()})
+  // A block that names a file, such as a changelog, reads it from this file's folder.
+  let options = React.useMemo0(() => {...kit.options, read: Site.reader(site, ~from=path)})
   let notes = React.useMemo0(() =>
-    Markdown.make(~markdown=text, ~onChange=_ => held.save(), ~options=engineOptions(kit, rules(kit, host)))
+    Markdown.make(~markdown=text, ~onChange=_ => held.save(), ~options=engineOptions(kit, rules(options, host)))
   )
   let state = notes.state
   let storage = notes.storage

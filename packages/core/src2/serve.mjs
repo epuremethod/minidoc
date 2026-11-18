@@ -103,6 +103,34 @@ export async function serve(folder) {
   };
   await build();
 
+  // The files a block or a component reads, such as a changelog: read
+  // before a page needs them, and watched, in the folder or outside it. A
+  // markdown file of the folder is a page, which the sync holds already.
+  const watched = new Map();
+  const follow = (path) => {
+    const file = resolve(root, path);
+    if (watched.has(path) || file.startsWith(root + "/")) return;
+    try {
+      watched.set(path, watch(file, () => {
+        clearTimeout(settling.get(path));
+        settling.set(path, setTimeout(async () => {
+          settling.delete(path);
+          dispatch(Sync.changed(sync, path, await readFile(file, "utf8").catch(() => undefined)));
+        }, 40));
+      }));
+    } catch {
+      // A file that is not there yet: the page shows that it leads to no file.
+    }
+  };
+  const load = async () => {
+    for (const path of Sync.needs(sync)) {
+      follow(path);
+      if (Site.isMarkdown(path) || sync.reads[path] !== undefined) continue;
+      const text = await readFile(resolve(root, path), "utf8").catch(() => undefined);
+      if (text !== undefined) Sync.learns(sync, path, text);
+    }
+  };
+
   // The open pages, by the number the sync knows them by.
   const sockets = new Map();
   let opened = 0;
@@ -131,10 +159,11 @@ export async function serve(folder) {
   // A change on disk: each file once its events settle. An image is
   // there or not; its bytes stay on disk.
   const settling = new Map();
+  await load();
   watch(root, { recursive: true }, (_event, name) => {
     if (!name) return;
     name = name.split("\\").join("/");
-    if (!synced(name) && !Site.isImage(name)) return;
+    if (!synced(name) && !Site.isImage(name) && !Sync.isRead(sync, name)) return;
     clearTimeout(settling.get(name));
     settling.set(name, setTimeout(async () => {
       settling.delete(name);
@@ -162,6 +191,7 @@ export async function serve(folder) {
       if (path === "__minidoc/editor.css") return send(200, "text/css", await readFile(join(here, "editor.css")));
       if (path === "__minidoc/blocks.css") return send(200, "text/css", await readFile(join(blocks, "blocks.css")));
       if (path === "__minidoc/soft.css") return send(200, "text/css", await readFile(join(blocks, "themes/soft.css")));
+      await load();
       const site = Sync.site(sync);
       if (sync.refusal !== undefined) return send(500, "text/plain", `${folder}: ${sync.refusal}`);
       if (site.pages.length === 0) return send(404, "text/plain", `${folder}: the folder holds no markdown file`);

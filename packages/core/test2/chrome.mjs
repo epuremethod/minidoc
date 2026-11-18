@@ -4,7 +4,8 @@
 // system's temporary folder: a key writes the file, a save on disk lands
 // with the caret kept, both sides' changes stay, two pages follow each
 // other, and a renamed heading renames the page. Then a page of several
-// files, on a copy of tilia's guide. Chrome is driven through
+// files, on a copy of tilia's guide; then tilia's guide and API in their
+// kinds and frames. Chrome is driven through
 // its DevTools protocol, on Node's own WebSocket. Run it by hand:
 // `node test2/chrome.mjs [screenshot.png]`.
 import { spawn, spawnSync } from "node:child_process";
@@ -141,6 +142,48 @@ for (const name of chapters) {
 }
 const guide = { ...(await serve(guided)), folder: guided };
 const chapterOf = (name) => readFileSync(join(guided, "guide", name), "utf8");
+
+// A changelog outside the folder: a copy of tilia's, beside a site that
+// shows its last release in the header and every entry in a page.
+const tiliaChanges = join(core, "../../../tilia/tilia/CHANGELOG.md");
+const changed = mkdtempSync(join(tmpdir(), "minidoc-changes-"));
+mkdirSync(join(changed, "site"));
+mkdirSync(join(changed, "tilia"));
+const changes = existsSync(tiliaChanges) ? readFileSync(tiliaChanges, "utf8") : "- 2026-11-16 **6.0.3**\n  - Fix a leaf.\n";
+writeFileSync(join(changed, "tilia", "CHANGELOG.md"), changes);
+writeFileSync(
+  join(changed, "site", "index.html"),
+  '<!doctype html><html><head><title>t</title></head><body><header><div class="latest" data-component="release" data-file="../tilia/CHANGELOG.md"></div></header><nav></nav><article></article></body></html>',
+);
+writeFileSync(join(changed, "site", "index.md"), "# Changes\n\n::: changelog ../tilia/CHANGELOG.md\n:::\n");
+const changing = await serve(join(changed, "site"));
+
+// The folder of the kinds' checks: tilia's guide and API, copied as they
+// are. One index.html holds both kinds, and a frame for each: the guide's
+// chapter draws its number, its title and its refs, the API's entry its
+// label, its version, its summary and its two signatures.
+const tiliaApi = join(core, "../../../tilia/docs/content/tilia/api");
+const kinded = mkdtempSync(join(tmpdir(), "minidoc-kinds-"));
+for (const folder of ["guide", "api", "components"]) mkdirSync(join(kinded, folder));
+const kindsTemplate = (entry) =>
+  `<!doctype html><html><head><title>t</title><meta name="callout" content="story Story"><meta name="callout" content="pro Pro tip"><meta name="callout" content="def Definition"></head><body>
+<header class="top">tilia</header>
+<nav class="toc" data-template="guide" data-component="contents"></nav>
+<div class="api-index" data-template="api">The API</div>
+<main><article>
+<section class="entry" data-template="api"><header><h2><a href="#" data-front="label"></a></h2><p class="tags"><span data-front="module"></span> <span class="since" data-front="since"></span></p></header><p class="summary" data-front="summary"></p><pre><code class="language-typescript" data-front="signature.ts"></code></pre><pre><code class="language-rescript" data-front="signature.res"></code></pre>${entry}<slot></slot></section>
+<section class="chapter" data-template="guide"><p class="kicker" data-front="chapter"></p><h2><a href="#" data-front="title"></a></h2><slot></slot><p class="xref" data-component="refs"></p></section>
+</article></main></body></html>`;
+writeFileSync(join(kinded, "index.html"), kindsTemplate(""));
+writeFileSync(join(kinded, "components", "refs.jsx"), 'export default function Refs({ section }) {\n  return <span>{(section?.front.refs ?? []).join(" · ")}</span>;\n}\n');
+writeFileSync(join(kinded, "guide.md"), "---\ntemplate: guide\nsections: guide/*.md\nnav: Guide\n---\n# The Guide\n");
+writeFileSync(join(kinded, "api.md"), "---\ntemplate: api\nsections: api/*.md\nnav: API\n---\n# API\n");
+for (const name of chapters) writeFileSync(join(kinded, "guide", name), readFileSync(join(tilia, name), "utf8"));
+const entries = existsSync(tiliaApi)
+  ? readdirSync(tiliaApi).flatMap((group) => readdirSync(join(tiliaApi, group)).filter((name) => name.endsWith(".md")).map((name) => [group, name]))
+  : [];
+for (const [group, name] of entries) writeFileSync(join(kinded, "api", name), readFileSync(join(tiliaApi, group, name), "utf8"));
+const kinds = { ...(await serve(kinded)), folder: kinded };
 
 const profile = mkdtempSync(join(tmpdir(), "minidoc-croquis-"));
 const browser = spawn(chrome(), ["--headless=new", "--disable-gpu", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
@@ -600,6 +643,104 @@ try {
     report("guide.html#a-living-object opens at the chapter", opened, await linked.evaluate(`"scrollY " + scrollY + ", top " + Math.round(document.getElementById("a-living-object")?.getBoundingClientRect().top)`));
   }
 
+  // ── A changelog in a folder ──────────────────────────────────────────
+  {
+    const home = await tab();
+    const seen = messages.length;
+    await home.on("Page.navigate", { url: changing.base });
+    await pause(2000);
+    const homeErrors = messages
+      .slice(seen)
+      .filter((m) => m.sessionId === home.sessionId)
+      .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)))
+      .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+    const last = /\*\*([^*]+)\*\*/.exec(changes)?.[1];
+    const shownRelease = () => home.evaluate(`document.querySelector("header .latest .release__version")?.textContent`);
+    const shownBlock = () => home.evaluate(`document.querySelector("article .changelog .changelog__version")?.textContent`);
+    const header = await shownRelease();
+    const block = await shownBlock();
+    report(
+      "the home shows the last release in its header, and the changelog in its text, hydrated with no error",
+      header === last && block === last && homeErrors.length === 0,
+      `header ${header}, block ${block}, last ${last}${homeErrors.length ? `, errors: ${homeErrors.join(" | ").slice(-1500)}` : ""}`,
+    );
+    const changesFile = join(changed, "tilia", "CHANGELOG.md");
+    writeFileSync(changesFile, changes.replace(/^- \d{4}/m, "- 2026-11-18 **9.9.9**\n  - Add a release written by the check.\n$&"));
+    const landed = await waitFor(async () => (await shownRelease().catch(() => undefined)) === "9.9.9" && (await shownBlock().catch(() => undefined)) === "9.9.9", 5000);
+    report("a new release written to CHANGELOG.md shows at once", landed, `header ${await shownRelease().catch(() => "?")}, block ${await shownBlock().catch(() => "?")}`);
+  }
+
+  // ── Kinds of page and frames, on tilia's guide and API ───────────────
+  if (chapters.length === 0 || entries.length === 0) {
+    report("tilia's guide and API in their kinds and frames", false, `${tilia} or ${tiliaApi} is not there`);
+  } else {
+    const errorsOf = (one, seen) =>
+      messages
+        .slice(seen)
+        .filter((m) => m.sessionId === one.sessionId)
+        .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)))
+        .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+    const reader = await tab();
+    let seen = messages.length;
+    await reader.on("Page.navigate", { url: kinds.base + "guide.html" });
+    await pause(2000);
+    const firstChapter = readFileSync(join(tilia, chapters[0]), "utf8");
+    const guideShown = await reader.evaluate(`JSON.stringify({
+      kind: document.documentElement.dataset.template,
+      chapters: document.querySelectorAll("article section.chapter").length,
+      entries: document.querySelectorAll("article section.entry").length,
+      index: document.querySelectorAll(".api-index").length,
+      toc: document.querySelectorAll("nav.toc").length,
+      kicker: document.querySelector("section.chapter .kicker")?.textContent,
+      title: document.querySelector("section.chapter h2 a")?.textContent,
+      href: document.querySelector("section.chapter h2 a")?.getAttribute("href"),
+      xref: [...document.querySelectorAll("section.chapter .xref")].map((x) => x.textContent).find((x) => x),
+      editable: document.querySelector("section.chapter [contenteditable]")?.getAttribute("contenteditable"),
+    })`);
+    const guideErrors = errorsOf(reader, seen);
+    const g = JSON.parse(guideShown);
+    const chapterTitle = /^title:\s*(.+)$/m.exec(firstChapter)?.[1];
+    const chapterNumber = /^chapter:\s*"?([^"\n]+)"?$/m.exec(firstChapter)?.[1];
+    report(
+      "the guide shows its own kind: each chapter in its frame, with its number, its title and its refs, hydrated with no error",
+      g.kind === "guide" && g.chapters === chapters.length && g.entries === 0 && g.index === 0 && g.toc === 1 &&
+        g.kicker === chapterNumber && g.title === chapterTitle && g.href?.startsWith("#") && !!g.xref && g.editable === "true" && guideErrors.length === 0,
+      `${guideShown}${guideErrors.length ? `, errors: ${guideErrors.join(" | ").slice(-1500)}` : ""}`,
+    );
+    seen = messages.length;
+    await reader.on("Page.navigate", { url: kinds.base + "api.html" });
+    await pause(2000);
+    const apiShown = await reader.evaluate(`JSON.stringify({
+      kind: document.documentElement.dataset.template,
+      entries: document.querySelectorAll("article section.entry").length,
+      chapters: document.querySelectorAll("article section.chapter").length,
+      index: document.querySelectorAll(".api-index").length,
+      toc: document.querySelectorAll("nav.toc").length,
+      make: document.querySelector("section#make h2 a")?.textContent,
+      since: document.querySelector("section#make .since")?.textContent,
+      ts: document.querySelector("section#make code.language-typescript")?.textContent,
+    })`);
+    const apiErrors = errorsOf(reader, seen);
+    const a = JSON.parse(apiShown);
+    const makeEntry = readFileSync(join(kinded, "api", "010-make.md"), "utf8");
+    report(
+      "the API shows its own kind: each entry in its frame, with its label, its version and its signatures, hydrated with no error",
+      a.kind === "api" && a.entries === entries.length && a.chapters === 0 && a.index === 1 && a.toc === 0 &&
+        a.make === /^label:\s*(.+)$/m.exec(makeEntry)?.[1] && a.since === "1.0" && !!a.ts && apiErrors.length === 0,
+      `${apiShown}${apiErrors.length ? `, errors: ${apiErrors.join(" | ").slice(-1500)}` : ""}`,
+    );
+    // A value of an entry's frontmatter, changed on disk, lands in its frame.
+    await reader.evaluate("window.kept = true");
+    writeFileSync(join(kinded, "api", "010-make.md"), makeEntry.replace(/^since: .*$/m, 'since: "9.9"'));
+    const relanded = await waitFor(async () => (await reader.evaluate(`document.querySelector("section#make .since")?.textContent`).catch(() => "")) === "9.9", 5000);
+    const kept = await reader.evaluate("window.kept === true").catch(() => false);
+    report("a version changed in an entry's file shows in its frame, with no reload", relanded && kept, `${await reader.evaluate(`document.querySelector("section#make .since")?.textContent`).catch(() => "?")}, reloaded: ${!kept}`);
+    // A change of the API's frame in index.html shows on the open API page.
+    writeFileSync(join(kinded, "index.html"), kindsTemplate('<p class="changed">Changed</p>'));
+    const reframed = await waitFor(async () => (await reader.evaluate(`document.querySelectorAll("section.entry .changed").length`).catch(() => 0)) === entries.length, 6000);
+    report("a change of the API's frame in index.html shows on the open API page", reframed, `${await reader.evaluate(`document.querySelectorAll("section.entry .changed").length`).catch(() => "reloading")} of ${entries.length}`);
+  }
+
   // With a path, a screenshot of the page in light and one in dark.
   const shot = process.argv[2];
   if (shot) {
@@ -619,5 +760,7 @@ try {
   parts.child.kill();
   table.child.kill();
   guide.child.kill();
+  changing.child.kill();
+  kinds.child.kill();
 }
 process.exit(results.every(Boolean) ? 0 : 1);

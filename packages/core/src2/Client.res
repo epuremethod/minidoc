@@ -23,6 +23,10 @@ let elements: string => array<Dom.element> = %raw(`(selector) => Array.from(docu
 @send external attributeOf: (Dom.element, string) => Nullable.t<string> = "getAttribute"
 @set external setText: (Dom.element, string) => unit = "textContent"
 @get external text: Dom.element => string = "textContent"
+@send external closest: (Dom.element, string) => Nullable.t<Dom.element> = "closest"
+
+/** An element outside the article: a part of the template, not of a section's frame. */
+let outside = (element: Dom.element) => element->closest(`[data-minidoc="article"]`)->Nullable.isNullable
 
 /**
  A link to a slug leads to its heading: a click on it, a page opened with
@@ -87,18 +91,21 @@ let carried =
 let start = (components: dict<Part.component>) =>
   switch carried {
   | None => ()
-  | Some({current, root, files, pages, images, versions, outline, callouts}) =>
-    let site = Tilia.tilia(({files, pages, images, versions}: Site.t))
+  | Some({current, root, files, pages, images, versions, outline, callouts, reads, kind, ?frame}) =>
+    let site = Tilia.tilia(({files, pages, images, versions, reads}: Site.t))
     let outline: Outline.t = Tilia.tilia({Outline.files: outline})
     let kit = Article.kitOf(callouts)
     let page = () => site.pages->Array.find(page => page.href == current)
-    elements(`[${Part.attribute}]`)->Array.forEach(element =>
+    // A part in a section's frame hydrates with the article.
+    elements(`[${Part.attribute}]`)->Array.filter(outside)->Array.forEach(element =>
       element
       ->attributeOf(Part.attribute)
       ->Nullable.toOption
-      ->Option.flatMap(name => Render.componentOf(components, name))
-      ->Option.forEach(component =>
-        ReactDOM.Client.hydrateRoot(element, <Part component site current outline />)->ignore
+      ->Option.forEach(name =>
+        switch Island.partOf(components, ~name, ~file=element->attributeOf(Island.fileAttribute)->Nullable.toOption) {
+        | Ok(part) => ReactDOM.Client.hydrateRoot(element, Island.draw(part, ~site, ~current, ~outline))->ignore
+        | Error(_) => ()
+        }
       )
     )
     follow(() => page()->Option.mapOr([], page => Outline.page(page, outline.files)))
@@ -148,13 +155,21 @@ let start = (components: dict<Part.component>) =>
       select(`[data-minidoc="article"]`)
       ->Nullable.toOption
       ->Option.forEach(element =>
-        ReactDOM.Client.hydrateRoot(element, <Body site current kit root channel outline />)->ignore
+        ReactDOM.Client.hydrateRoot(element, <Body site current kit root channel outline ?frame components />)->ignore
       )
       Tilia.observe(() => page()->Option.forEach(one => setTitle(one.title)))->ignore
+      // The page names another kind: it loads again, in that kind.
+      Tilia.observe(() =>
+        page()->Option.forEach(one =>
+          if Render.kindOf(one) != kind {
+            channel->Channel.reload
+          }
+        )
+      )->ignore
       // Each element that names a key of the frontmatter follows its value.
       Tilia.observe(() =>
         page()->Option.forEach(one =>
-          elements(`[${Render.frontAttribute}]`)->Array.forEach(element =>
+          elements(`[${Render.frontAttribute}]`)->Array.filter(outside)->Array.forEach(element =>
             element
             ->attributeOf(Render.frontAttribute)
             ->Nullable.toOption

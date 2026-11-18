@@ -26,7 +26,8 @@ function make(folder) {
       path,
       1
     ])),
-    own: new Set()
+    own: new Set(),
+    reads: Site.readsOf(folder)
   };
 }
 
@@ -60,8 +61,21 @@ function site(sync) {
     files: sync.files,
     pages: pages(sync),
     images: images(sync),
-    versions: Object.fromEntries(Object.entries(sync.images).filter(param => param[1] > 1))
+    versions: Object.fromEntries(Object.entries(sync.images).filter(param => param[1] > 1)),
+    reads: sync.reads
   };
+}
+
+function needs(sync) {
+  return Render.needs(Stdlib_Dict.mapValues(sync.files, file => file.text), sync.template);
+}
+
+function isRead(sync, path) {
+  return needs(sync).includes(path);
+}
+
+function learns(sync, path, text) {
+  sync.reads[path] = text;
 }
 
 function writable(path) {
@@ -392,7 +406,7 @@ function imageChanged(sync, path, there) {
   }
 }
 
-function changed(sync, path, text) {
+function changedIn(sync, path, text) {
   if (Site.isImage(path)) {
     return imageChanged(sync, path, text !== undefined);
   }
@@ -477,6 +491,43 @@ function changed(sync, path, text) {
       _0: path
     }
   })).concat(titles(before, pages(sync)));
+}
+
+function changed(sync, path, text) {
+  if (needs(sync).includes(path) && !writable(path)) {
+    if (Primitive_object.equal(sync.reads[path], text)) {
+      return [];
+    } else {
+      if (text !== undefined) {
+        sync.reads[path] = text;
+      } else {
+        Stdlib_Dict.$$delete(sync.reads, path);
+      }
+      return [{
+          to: "All",
+          message: {
+            TAG: "Reloads",
+            _0: path
+          }
+        }];
+    }
+  }
+  if (!needs(sync).includes(path)) {
+    return changedIn(sync, path, text);
+  }
+  let before = Stdlib_Option.map(sync.files[path], file => file.text);
+  let sent = changedIn(sync, path, text);
+  if (Primitive_object.equal(before, text)) {
+    return sent;
+  } else {
+    return sent.concat([{
+        to: "All",
+        message: {
+          TAG: "Reloads",
+          _0: path
+        }
+      }]);
+  }
 }
 
 function wire(message) {
@@ -565,6 +616,9 @@ export {
   listed,
   pages,
   site,
+  needs,
+  isRead,
+  learns,
   writable,
   showing,
   titles,
@@ -578,6 +632,7 @@ export {
   renames,
   imageChanged,
   changed,
+  changedIn,
   wire,
   where,
 }

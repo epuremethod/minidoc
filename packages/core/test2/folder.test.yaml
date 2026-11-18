@@ -308,3 +308,76 @@ examples:
           headings:
             - { level: 1, text: First, slug: first }
             - { level: 2, text: A part, slug: a-part }
+
+  # A changelog in a folder: the blocks read a file by a path relative to
+  # the page's file, and the `release` and `changelog` components by
+  # `data-file`, relative to `index.html`. The file can be outside the
+  # folder: `../tilia/CHANGELOG.md` is a file beside it.
+  - scenario: "a ::: changelog block reads its file by a path relative to the page"
+    source:
+      index.md: |-
+        # Changes
+
+        ::: changelog ../tilia/CHANGELOG.md
+        :::
+      ../tilia/CHANGELOG.md: |-
+        # Changelog
+
+        - 2026-11-14 **6.0.2**
+          - Fix a derived value that stopped notifying.
+        - 2026-10-05 **6.0.1**
+          - Fix a read saved to target.
+    target:
+      index.html:
+        nav: [Changes (current)]
+        text:
+          article .changelog__version: 6.0.2
+          article .change--fix: Fix a derived value that stopped notifying.
+        carries:
+          reads:
+            ../tilia/CHANGELOG.md: "# Changelog\n\n- 2026-11-14 **6.0.2**\n  - Fix a derived value that stopped notifying.\n- 2026-10-05 **6.0.1**\n  - Fix a read saved to target."
+
+  - scenario: "a ::: release block in a page of a sub-folder reads a path from that sub-folder"
+    source:
+      notes/today.md: |-
+        # Today
+
+        ::: release ../CHANGELOG.md
+        :::
+      CHANGELOG.md: |-
+        - 2026-11-14 **0.2.0**
+          - Add the release block.
+    target:
+      notes/today.html:
+        text:
+          article .release__version: 0.2.0
+
+  - scenario: the release component reads data-file, relative to index.html, and keeps the element's attributes
+    source:
+      index.html: <html><head></head><body><header><div class="latest" data-component="release" data-file="../tilia/CHANGELOG.md"></div></header><article></article></body></html>
+      a.md: "# First"
+      ../tilia/CHANGELOG.md: |-
+        - 2026-11-14 **6.0.2**
+          - Fix a derived value that stopped notifying.
+    target:
+      a.html:
+        text:
+          header .latest .release__version: 6.0.2
+
+  - scenario: a path that leads to no file shows its reason in place of the block
+    source:
+      a.md: |-
+        # First
+
+        ::: changelog ../CHANGELOG.md
+        :::
+    target:
+      a.html:
+        text:
+          article .refused__reason: "::: changelog on line 1: ../CHANGELOG.md leads to no file"
+
+  - scenario: a release component with no data-file is refused
+    source:
+      index.html: <html><head></head><body><p data-component="release"></p><article></article></body></html>
+      a.md: "# First"
+    error: "index.html names the component \"release\" with no data-file"

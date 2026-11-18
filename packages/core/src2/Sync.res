@@ -48,6 +48,8 @@ type t = {
   images: dict<int>,
   /** The images `dev` wrote or moved itself: the watcher sees them once more, and they send nothing. */
   own: Set.t<string>,
+  /** The texts of the files a block or a component reads that are no markdown file of the folder, by their path from it. */
+  reads: dict<string>,
 }
 
 /** The folder at the start: each markdown file at version 1. */
@@ -64,6 +66,7 @@ let make = (folder: dict<string>): t => {
   components: folder->Dict.toArray->Array.filter(((name, _)) => Site.isComponent(name))->Dict.fromArray,
   images: Site.imagesOf(folder)->Array.map(path => (path, 1))->Dict.fromArray,
   own: Set.make(),
+  reads: Site.readsOf(folder),
 }
 
 /** The images of the folder, in order. */
@@ -89,7 +92,18 @@ let site = (sync: t): Site.t => {
   pages: pages(sync),
   images: images(sync),
   versions: sync.images->Dict.toArray->Array.filter(((_, version)) => version > 1)->Dict.fromArray,
+  reads: sync.reads,
 }
+
+/** The files that a block of a page, or a component of the template, reads now, by their path from the folder. */
+let needs = (sync: t): array<string> =>
+  Render.needs(sync.files->Dict.mapValues(file => file.text), sync.template)
+
+/** Whether a block or a component reads `path`. */
+let isRead = (sync: t, path: string) => needs(sync)->Array.includes(path)
+
+/** The text of a file that a block reads, read by `dev` before a page needs it: it sends nothing. */
+let learns = (sync: t, ~path: string, ~text: string) => sync.reads->Dict.set(path, text)
 
 /** A file of the folder that a page may write: a markdown file, by its path from the folder, with no way out of it. */
 let writable = (path: string) => Site.isMarkdown(path) && !(path->String.includes("\\"))
@@ -247,7 +261,27 @@ let imageChanged = (sync: t, ~path: string, ~there: bool): array<sent> =>
   }
 
 /** A file changed on disk: `None` when it was removed. */
-let changed = (sync: t, ~path: string, ~text: option<string>): array<sent> =>
+let rec changed = (sync: t, ~path: string, ~text: option<string>): array<sent> =>
+  if isRead(sync, path) && !writable(path) {
+    // A file a block reads, outside the pages: each page draws it again.
+    if sync.reads->Dict.get(path) == text {
+      []
+    } else {
+      switch text {
+      | Some(text) => sync.reads->Dict.set(path, text)
+      | None => sync.reads->Dict.delete(path)
+      }
+      [{to: All, message: Reloads(path)}]
+    }
+  } else if isRead(sync, path) {
+    // A page of the folder that a block reads: it changes as a page, and each page draws it again.
+    let before = sync.files->Dict.get(path)->Option.map(file => file.text)
+    let sent = changedIn(sync, ~path, ~text)
+    before == text ? sent : sent->Array.concat([{to: All, message: Reloads(path)}])
+  } else {
+    changedIn(sync, ~path, ~text)
+  }
+and changedIn = (sync: t, ~path: string, ~text: option<string>): array<sent> =>
   if Site.isImage(path) {
     imageChanged(sync, ~path, ~there=text != None)
   } else if Site.isComponent(path) {

@@ -25,6 +25,7 @@ type Shown = {
   text?: Record<string, string>;
   contents?: string;
   links?: Record<string, string[]>;
+  count?: Record<string, number>;
 };
 type Scenario = { source: Record<string, string>; target?: Record<string, Shown>; error?: string };
 type Result<T> = { TAG: "Ok"; _0: T } | { TAG: "Error"; _0: string };
@@ -83,6 +84,8 @@ Given("a folder", (_steps, data) => {
       ).toEqual(links);
     for (const [selector, text] of Object.entries(shown.text ?? {}))
       expect(document.querySelector(selector)?.textContent, `${name}: ${selector}`).toBe(text);
+    for (const [selector, count] of Object.entries(shown.count ?? {}))
+      expect(document.querySelectorAll(selector).length, `${name}: how many ${selector}`).toBe(count);
   }
 });
 

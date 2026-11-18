@@ -1,0 +1,207 @@
+feature: A frame for each section
+# For a person whose sections keep their facts in their frontmatter, as
+# tilia's API entries: a `<section>` in the template's `<article>` is the
+# frame of each section. `data-front` in it reads the section's
+# frontmatter, and `<slot>` is the place of the section's text. The
+# source files stay as they are.
+#
+# A target is as in templates.test.yaml.
+background:
+  given: a folder
+examples:
+  - scenario: each section is drawn in a copy of the frame, with its slug as id, its frontmatter, and its text in the slot
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section class="entry"><h2><a href="#" data-front="label">Label</a></h2><p class="since" data-front="since"></p><slot></slot><p class="end">End</p></section>
+        </article></body></html>
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/010-make.md: |-
+        ---
+        label: make(gc?)
+        since: "1.0"
+        ---
+        Creates a context.
+      api/020-tilia.md: |-
+        ---
+        label: tilia(value)
+        since: 2.5
+        ---
+        Wraps a value.
+    target:
+      api.html:
+        article: [API, Creates a context., Wraps a value.]
+        text:
+          section#make.entry .since: "1.0"
+          section#tilia.entry .since: "2.5"
+          section#make .end: End
+        links:
+          section#make h2: ["#make make(gc?)"]
+          section#tilia h2: ["#tilia tilia(value)"]
+        count:
+          article > section.entry: 2
+          article slot: 0
+          section#make > p.end:last-child: 1
+
+  - scenario: a key that the frontmatter lacks, or that holds a list, keeps the template's text
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section><p class="module" data-front="module">core</p><p class="tags" data-front="tags">no tags</p><slot></slot></section>
+        </article></body></html>
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/make.md: |-
+        ---
+        tags: []
+        ---
+        Creates a context.
+    target:
+      api.html:
+        text:
+          section#make .module: core
+          section#make .tags: no tags
+
+  - scenario: a frame with no slot takes the section's text at its end
+    source:
+      index.html: <html><head></head><body><article><section><h2 data-front="label"></h2></section></article></body></html>
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/make.md: |-
+        ---
+        label: make(gc?)
+        ---
+        Creates a context.
+    target:
+      api.html:
+        article: [API, Creates a context.]
+        text:
+          section#make h2: make(gc?)
+        count:
+          section#make > h2:first-child: 1
+
+  - scenario: a component in a frame gets the section, with its frontmatter
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section><slot></slot><p class="xref" data-component="refs"></p></section>
+        </article></body></html>
+      guide.md: |-
+        ---
+        sections: guide/*.md
+        ---
+        # The Guide
+      guide/01-carve.md: |-
+        ---
+        refs: [carve, derived]
+        ---
+        ## Carve
+      components/refs.jsx: |-
+        export default function Refs({ page, section }) {
+          return <span>{section.slug}: {section.front.refs.join(", ")} in {page.title}</span>;
+        }
+    target:
+      guide.html:
+        text:
+          section#carve .xref: "carve: carve, derived in The Guide"
+
+  - scenario: a section with no heading takes title of its frontmatter as its title; a heading wins
+    source:
+      index.html: <html><head></head><body><article><section><h2 data-front="title"></h2><slot></slot></section></article></body></html>
+      guide.md: |-
+        ---
+        sections: guide/*.md
+        ---
+        # The Guide
+      guide/01-intro.md: |-
+        ---
+        title: Introduction
+        ---
+        Some text.
+      guide/02-carve.md: |-
+        ---
+        title: Not this
+        ---
+        ## Carve
+    target:
+      guide.html:
+        text:
+          section#intro h2: Introduction
+        carries:
+          pages:
+            - href: guide.html
+              sections:
+                - { slug: intro, title: Introduction }
+                - { slug: carve, title: Carve }
+
+  - scenario: each kind keeps its own frame in the one article
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section class="entry" data-template="api"><h2 data-front="label"></h2><slot></slot></section>
+        <section class="chapter" data-template="guide"><p class="kicker" data-front="chapter"></p><slot></slot></section>
+        </article></body></html>
+      api.md: |-
+        ---
+        template: api
+        sections: api/*.md
+        ---
+        # API
+      api/make.md: |-
+        ---
+        label: make(gc?)
+        ---
+        Creates a context.
+      guide.md: |-
+        ---
+        template: guide
+        sections: guide/*.md
+        ---
+        # The Guide
+      guide/01-carve.md: |-
+        ---
+        chapter: 1
+        ---
+        ## Carve
+    target:
+      api.html:
+        text:
+          section#make.entry h2: make(gc?)
+        count:
+          section.chapter: 0
+      guide.html:
+        text:
+          section#carve.chapter .kicker: "1"
+        count:
+          section.entry: 0
+
+  - scenario: an article with no section draws each section as before, in a section of its id
+    source:
+      index.html: <html><head></head><body><article><p>An example</p></article></body></html>
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/make.md: "## make"
+    target:
+      api.html:
+        article: [API, make]
+        text:
+          article section#make h2: make
+
+  - scenario: a kind that keeps two frames is refused
+    source:
+      index.html: <html><head></head><body><article><section class="one"></section><section class="two"></section></article></body></html>
+      api.md: "# API"
+    error: the template "default" of index.html keeps two <section> frames in its <article>

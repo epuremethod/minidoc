@@ -8,8 +8,12 @@
 // win. A page in a sub-folder gets them, and the template's own links,
 // relative to it. An element with `data-front` shows that key of the page's
 // frontmatter, and each `<meta name="callout">` names a callout of the
-// site. The page carries, as JSON, the files its render read and the pages,
-// so that it hydrates with the values the server had.
+// site. An element that names kinds of page in `data-template` stays only on
+// the pages of those kinds, as `template` of their frontmatter names them,
+// and `<html>` takes the page's kind. A `<section>` of the `<article>` is
+// the frame of each section of the page. The page carries, as JSON, the
+// files its render read, the pages and the frame, so that it hydrates with
+// the values the server had.
 
 type document
 type element
@@ -48,6 +52,12 @@ type carried = {
   outline: dict<array<Outline.raw>>,
   /** The callouts the template names, by name with their label. */
   callouts: dict<string>,
+  /** The texts of the files a block or a component reads, outside the pages. */
+  reads: dict<string>,
+  /** The page's kind: `template` of its frontmatter, or `default`. */
+  kind: string,
+  /** The `<section>` of the template's article, which frames each section. */
+  frame?: Frame.node,
 }
 
 /** The id of the script that holds what a page carries. */
@@ -58,7 +68,7 @@ let scriptJson = (value: carried) =>
   JSON.stringifyAny(value)->Option.getOr("{}")->String.replaceAll("<", "\\u003c")
 
 /** The template's file in the folder. */
-let templateFile = "index.html"
+let templateFile = Site.templateFile
 
 /** minidoc's stylesheets, first in every page: the blocks', their theme, and the editor's. */
 let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/editor.css"]
@@ -67,7 +77,27 @@ let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/editor.cs
 let fromFolder = (link: string) => link != "" && !RegExp.test(/^([a-z][a-z0-9+.-]*:|\/|#|\?)/i, link)
 
 /** The attribute that names a key of the frontmatter. */
-let frontAttribute = "data-front"
+let frontAttribute = Frame.frontAttribute
+
+/** The attribute that names the kinds of page an element belongs to. */
+let kindAttribute = "data-template"
+
+/** The kind of a page that names none in `template`. */
+let defaultKind = "default"
+
+/** The kind of a page: `template` of its frontmatter, or `default`. */
+let kindOf = (page: Site.page) =>
+  page.front->Dict.get("template")->Option.flatMap(Site.scalar)->Option.getOr(defaultKind)
+
+/** The kinds an element names in `data-template`. */
+let kindsOf = (element: element) =>
+  element
+  ->getAttribute(kindAttribute)
+  ->Nullable.toOption
+  ->Option.getOr("")
+  ->String.split(" ")
+  ->Array.map(String.trim)
+  ->Array.filter(kind => kind != "")
 
 /**
  The callouts a template names: `<meta name="callout" content="pro Pro tip">`,
@@ -96,22 +126,110 @@ let calloutsOf = (document: document): result<dict<string>, string> => {
 /** The theme of the blocks' drawings, when the template names none. */
 let theme = "soft"
 
-/** The components minidoc gives, by name. */
-let builtin: dict<Part.component> = Dict.fromArray([
-  ("contents", Contents.make),
-  (Part.menu, Menu.make),
-  ("pager", Pager.make),
-])
+/** The attribute that names the file a component of minidoc reads. */
+let fileAttribute = Island.fileAttribute
 
-/** A component by its name: the folder's, or minidoc's. */
-let componentOf = (components: dict<Part.component>, name: string) =>
-  switch components->Dict.get(name) {
-  | Some(component) => Some(component)
-  | None => builtin->Dict.get(name)
+/** The files that the blocks of the pages and the components of the template read, by their path from the folder. */
+let needs = (texts: dict<string>, template: option<string>): array<string> => {
+  let inPages =
+    texts
+    ->Dict.toArray
+    ->Array.filter(((name, _)) => Site.isMarkdown(name))
+    ->Array.flatMap(((name, text)) => Site.readsIn(~file=name, text))
+  let inTemplate = switch template {
+  | None => []
+  | Some(template) =>
+    parseHTML(template).document
+    ->querySelectorAll(`[${Part.attribute}][${fileAttribute}]`)
+    ->Array.filterMap(element =>
+      switch (element->getAttribute(Part.attribute)->Nullable.toOption, element->getAttribute(fileAttribute)->Nullable.toOption) {
+      | (Some(name), Some(file)) if Site.reading->Array.includes(name) => Some(Site.resolve(~from=templateFile, file))
+      | _ => None
+      }
+    )
   }
+  inPages->Array.concat(inTemplate)->Set.fromArray->Set.values->Array.fromIterator->Array.toSorted(String.compare)
+}
 
 /** The headings of a file's markdown, as its editor reads them. */
 let headingsOf = (kit: Article.kit, text: string) => Outline.raws(Editor.Storage.read(Article.read(kit, text).section))
+
+/** A frame, as plain values: its elements and texts; texts in a row are one text, as the browser reads them. */
+let nodeOf: element => Frame.node = %raw(`(element) => {
+  const read = (node) => {
+    if (node.nodeType === 3) return { kind: "text", text: node.textContent }
+    if (node.nodeType !== 1) return null
+    const attributes = {}
+    for (const attribute of node.attributes) attributes[attribute.name] = attribute.value
+    const children = []
+    for (const child of node.childNodes) {
+      const one = read(child)
+      const last = children[children.length - 1]
+      if (!one) continue
+      if (one.kind === "text" && last && last.kind === "text") last.text += one.text
+      else children.push(one)
+    }
+    return { kind: "element", tag: node.localName, attributes, children }
+  }
+  return read(element)
+}`)
+
+@send external remove: element => unit = "remove"
+@send external closest: (element, string) => Nullable.t<element> = "closest"
+@get external children: element => array<element> = "children"
+@get external localName: element => string = "localName"
+
+/** An element outside the article: a part of the template, not of a section's frame. */
+let outside = (element: element) => element->closest("article")->Nullable.isNullable
+
+/** Each element the template names a component in, with the part that draws it. */
+let partsOf = (document: document, components) =>
+  document
+  ->querySelectorAll(`[${Part.attribute}]`)
+  ->Array.map(element => {
+    let name = element->getAttribute(Part.attribute)->Nullable.toOption->Option.getOr("")
+    let file = element->getAttribute(fileAttribute)->Nullable.toOption
+    (element, Island.partOf(components, ~name, ~file))
+  })
+
+/** The first refusal of `results`, if any. */
+let refusal = (results: array<result<'a, string>>) =>
+  results->Array.findMap(result =>
+    switch result {
+    | Error(message) => Some(message)
+    | Ok(_) => None
+    }
+  )
+
+/**
+ The kind `kind` of the template: each element that names other kinds in
+ `data-template` is removed, and `<html>` takes the kind. Its one
+ `<article>`, and the `<section>` of the article that frames each section.
+*/
+let keep = (document: document, ~page: Site.page, ~kind: string): result<(element, option<element>), string> => {
+  let marked = document->querySelectorAll(`[${kindAttribute}]`)
+  let named = marked->Array.flatMap(kindsOf)
+  if kind != defaultKind && !(named->Array.includes(kind)) {
+    Error(`${page.file} names the template "${kind}", which no element of ${templateFile} names`)
+  } else {
+    marked->Array.forEach(element =>
+      if !(kindsOf(element)->Array.includes(kind)) {
+        element->remove
+      }
+    )
+    document->documentElement->setAttribute(kindAttribute, kind)
+    switch document->querySelectorAll("article") {
+    | [] => Error(`the template "${kind}" of ${templateFile} keeps no <article>`)
+    | [article] =>
+      switch article->children->Array.filter(child => child->localName == "section") {
+      | [] => Ok((article, None))
+      | [frame] => Ok((article, Some(frame)))
+      | _ => Error(`the template "${kind}" of ${templateFile} keeps two <section> frames in its <article>`)
+      }
+    | _ => Error(`the template "${kind}" of ${templateFile} keeps two <article>`)
+    }
+  }
+}
 
 /**
  The HTML of `page`, in `template`. With `live`, the page loads the
@@ -125,10 +243,16 @@ let page = (
   ~components: dict<Part.component>=Dict.make(),
 ): result<string, string> => {
   let {document} = parseHTML(template)
-  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document)) {
-  | (None, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
-  | (_, Error(message)) => Error(message)
-  | (Some(article), Ok(callouts)) =>
+  let kind = kindOf(page)
+  // Each component of the template is known, in every kind.
+  let named = refusal(partsOf(document, components)->Array.map(((_, part)) => part))
+  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document), named) {
+  | (None, _, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
+  | (_, Error(message), _) | (_, _, Some(message)) => Error(message)
+  | (Some(_), Ok(callouts), None) =>
+    switch keep(document, ~page, ~kind) {
+    | Error(message) => Error(message)
+    | Ok((article, frame)) =>
     let kit = Article.kitOf(callouts)
     let root = Site.rootOf(page.href)
     let files =
@@ -154,29 +278,20 @@ let page = (
         )
       )
     }
+    let frame = frame->Option.map(nodeOf)
     // `<nav>` is `menu` when it names no component.
     document
-    ->querySelector("nav")
-    ->Nullable.toOption
+    ->querySelectorAll("nav")
+    ->Array.find(outside)
     ->Option.forEach(nav =>
       if nav->getAttribute(Part.attribute)->Nullable.isNullable {
         nav->setAttribute(Part.attribute, Part.menu)
       }
     )
-    let parts =
-      document
-      ->querySelectorAll(`[${Part.attribute}]`)
-      ->Array.map(element => {
-        let name = element->getAttribute(Part.attribute)->Nullable.toOption->Option.getOr("")
-        (element, name, componentOf(components, name))
-      })
-    switch parts->Array.find(((_, _, component)) => component->Option.isNone) {
-    | Some((_, name, _)) =>
-      Error(`${templateFile} names the component "${name}", which neither minidoc nor components/ has`)
-    | None =>
     // A text, a number or a yes or no of the frontmatter shows; else the element keeps what the template wrote.
     document
     ->querySelectorAll(`[${frontAttribute}]`)
+    ->Array.filter(outside)
     ->Array.forEach(element =>
       element
       ->getAttribute(frontAttribute)
@@ -185,15 +300,17 @@ let page = (
       ->Option.flatMap(Site.scalar)
       ->Option.forEach(text => element->setTextContent(text))
     )
-    parts->Array.forEach(((element, _, component)) =>
-      component->Option.forEach(component =>
-        element->setInnerHTML(
-          ReactDOMServer.renderToString(<Part component site current=page.href outline />),
-        )
+    partsOf(document, components)
+    ->Array.filter(((element, _)) => outside(element))
+    ->Array.forEach(((element, part)) =>
+      part->Result.forEach(part =>
+        element->setInnerHTML(ReactDOMServer.renderToString(Island.draw(part, ~site, ~current=page.href, ~outline)))
       )
     )
     article->setAttribute("data-minidoc", "article")
-    article->setInnerHTML(ReactDOMServer.renderToString(<Body site current=page.href kit root />))
+    article->setInnerHTML(
+      ReactDOMServer.renderToString(<Body site current=page.href kit root outline ?frame components />),
+    )
     if document->querySelector("title")->Nullable.isNullable {
       document->head->append(document->createElement("title"))
     }
@@ -224,6 +341,9 @@ let page = (
         headings: Outline.page(page, outline.files),
         outline: outline.files,
         callouts,
+        reads: site.reads,
+        kind,
+        ?frame,
       }),
     )
     document->body->append(data)
