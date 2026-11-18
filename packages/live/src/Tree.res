@@ -43,15 +43,22 @@ let inner = (props, html) => Object.assign(props, {"dangerouslySetInnerHTML": {"
 
 // HTML beside other children, split into its top-level nodes by the
 // browser's own parser. Each element keeps its tag and attributes, and
-// takes its own inner HTML.
+// takes its own inner HTML. Texts in a row are one text: a parser on the
+// server, such as linkedom, splits a text at each entity, and React would
+// draw two texts where the browser hydrates one.
 let split: (
   string,
   (string, dict<JSON.t>, string) => React.element,
 ) => array<React.element> = %raw(`(html, make) => {
   const template = document.createElement("template");
   template.innerHTML = html;
-  return [...template.content.childNodes].flatMap((node) => {
-    if (node.nodeType === 3) return [node.textContent];
+  const nodes = [];
+  for (const node of template.content.childNodes) {
+    if (node.nodeType === 3 && typeof nodes[nodes.length - 1] === "string") nodes[nodes.length - 1] += node.textContent;
+    else nodes.push(node.nodeType === 3 ? node.textContent : node);
+  }
+  return nodes.flatMap((node) => {
+    if (typeof node === "string") return [node];
     if (node.nodeType !== 1) return [];
     const attributes = {};
     for (const a of node.attributes) attributes[a.name] = a.value;

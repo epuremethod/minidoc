@@ -36,8 +36,13 @@ function inner(props, html) {
 let split = ((html, make) => {
   const template = document.createElement("template");
   template.innerHTML = html;
-  return [...template.content.childNodes].flatMap((node) => {
-    if (node.nodeType === 3) return [node.textContent];
+  const nodes = [];
+  for (const node of template.content.childNodes) {
+    if (node.nodeType === 3 && typeof nodes[nodes.length - 1] === "string") nodes[nodes.length - 1] += node.textContent;
+    else nodes.push(node.nodeType === 3 ? node.textContent : node);
+  }
+  return nodes.flatMap((node) => {
+    if (typeof node === "string") return [node];
     if (node.nodeType !== 1) return [];
     const attributes = {};
     for (const a of node.attributes) attributes[a.name] = a.value;
