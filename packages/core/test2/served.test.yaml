@@ -1,0 +1,32 @@
+feature: The home page of a served folder
+# For a person who runs `minidoc <folder>` and opens its address. `/` is
+# the home page: index.md when the folder has one, else a redirect to the
+# first page, so that the links of a page in a sub-folder hold.
+#
+# `home` is the answer to `/`: its `status`, the `location` of a redirect,
+# or the `title` of the page drawn.
+background:
+  given: a served folder
+examples:
+  - scenario: with no index.md, / sends the browser to the first page, in its sub-folder
+    source:
+      2026-11-19/b.md: "# B"
+      2026-11-19/a.md: "# A"
+    home:
+      status: 302
+      location: 2026-11-19/a.html
+
+  - scenario: with no index.md, / sends the browser to the first page at the root
+    source:
+      a.md: "# A"
+    home:
+      status: 302
+      location: a.html
+
+  - scenario: index.md is the home page, drawn at /
+    source:
+      index.md: "# Home"
+      sub/a.md: "# A"
+    home:
+      status: 200
+      title: Home

@@ -1,4 +1,8 @@
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { Given } from "@epure/vitest";
 import { parseHTML } from "linkedom";
 import { expect } from "vitest";
@@ -163,4 +167,31 @@ Given("a landing", (_steps, data) => {
   if (atoms !== undefined) expect(sorted(section.atoms.map((atom) => [named(atom.id), atom.value])), "atoms").toEqual(sorted(atoms));
   expect(notes.text(), "writes").toBe(writes);
   notes.close();
+});
+
+type Home = { status: number; location?: string; title?: string };
+
+/**
+ * A `source` folder, written to disk and served as `minidoc <folder>`
+ * serves it. `home` is the answer to `/`, with no redirect followed.
+ */
+Given("a served folder", async (_steps, data) => {
+  const { source, home } = data as { source: Record<string, string>; home: Home };
+  const root = await mkdtemp(join(tmpdir(), "minidoc-served-"));
+  for (const [name, text] of Object.entries(source)) {
+    await mkdir(dirname(join(root, name)), { recursive: true });
+    await writeFile(join(root, name), text);
+  }
+  const { serve } = await import("../src2/serve.mjs");
+  const server = await serve(root);
+  try {
+    const { port } = server.address() as AddressInfo;
+    const answer = await fetch(`http://127.0.0.1:${port}/`, { redirect: "manual" });
+    expect(answer.status, "status").toBe(home.status);
+    if (home.location !== undefined) expect(answer.headers.get("location"), "location").toBe(home.location);
+    if (home.title !== undefined) expect(parseHTML(await answer.text()).document.title, "title").toBe(home.title);
+  } finally {
+    server.close();
+    await rm(root, { recursive: true, force: true });
+  }
 });

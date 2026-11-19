@@ -195,7 +195,13 @@ export async function serve(folder) {
       const site = Sync.site(sync);
       if (sync.refusal !== undefined) return send(500, "text/plain", `${folder}: ${sync.refusal}`);
       if (site.pages.length === 0) return send(404, "text/plain", `${folder}: the folder holds no markdown file`);
-      const href = path === "" ? (Site.pageAt(site, "index.html") ? "index.html" : site.pages[0].href) : path;
+      // With no index.md, `/` sends the browser to the first page: drawn at
+      // `/`, a page in a sub-folder would lead its relative links astray.
+      if (path === "" && !Site.pageAt(site, "index.html")) {
+        res.writeHead(302, { location: site.pages[0].href });
+        return res.end();
+      }
+      const href = path === "" ? "index.html" : path;
       const page = Site.pageAt(site, href);
       if (page) {
         if (broken) return send(500, "text/plain", `components/ does not build:\n${broken}`);
