@@ -171,9 +171,14 @@ article blockquote {
 }
 article .display { margin: 0 0 1.1em; }
 
+/* A table wider than the article scrolls in its own box: the page
+   never scrolls sideways. A short table takes the width of its text. */
 article table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
-  width: 100%;
   font-size: .94em;
   font-variant-numeric: tabular-nums;
 }
@@ -184,6 +189,9 @@ article th {
   padding: .45em .9em .45em 0;
 }
 article td { border-bottom: 1px solid var(--rule); padding: .45em .9em .45em 0; vertical-align: top; }
+/* An identifier in a cell, such as CVE-2026-106446 or @angular/router,
+   never breaks at a hyphen or a slash: a list wraps between them. */
+article td a, article td code { white-space: nowrap; }
 
 article img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 4px; }
 
