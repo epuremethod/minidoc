@@ -42,6 +42,8 @@ type t = {
   mutable refusal: option<string>,
   /** The folder's `index.html`, when it has one. */
   mutable template: option<string>,
+  /** The folder's `styles.css`, when it has one. */
+  mutable styles: option<string>,
   /** The text of each component of `components/`. */
   components: dict<string>,
   /** The images of `images/`, each at its version. */
@@ -63,6 +65,7 @@ let make = (folder: dict<string>): t => {
   stood: [],
   refusal: None,
   template: folder->Dict.get(Render.templateFile),
+  styles: folder->Dict.get(Site.stylesFile),
   components: folder->Dict.toArray->Array.filter(((name, _)) => Site.isComponent(name))->Dict.fromArray,
   images: Site.imagesOf(folder)->Array.map(path => (path, 1))->Dict.fromArray,
   own: Set.make(),
@@ -299,6 +302,14 @@ and changedIn = (sync: t, ~path: string, ~text: option<string>): array<sent> =>
       []
     } else {
       sync.template = text
+      [{to: All, message: Reloads(path)}]
+    }
+  } else if path == Site.stylesFile {
+    // A page loads the stylesheet once: a reload takes the new rules.
+    if sync.styles == text {
+      []
+    } else {
+      sync.styles = text
       [{to: All, message: Reloads(path)}]
     }
   } else if !writable(path) {

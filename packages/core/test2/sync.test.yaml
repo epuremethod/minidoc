@@ -136,6 +136,28 @@ examples:
       - { to: all, reloads: index.html }
       - { to: all, reloads: index.html }
 
+  - scenario: a change of styles.css reloads every open page, and the same text again does not
+    files:
+      a.md: "# First"
+      styles.css: ":root { --measure: 60rem; }"
+    steps:
+      - { page: 1, opens: a.md }
+      - { disk: styles.css, text: ":root { --measure: 50rem; }" }
+      - { disk: styles.css, text: ":root { --measure: 50rem; }" }
+    sent:
+      - { to: all, reloads: styles.css }
+
+  - scenario: a new styles.css, or a removed one, reloads every open page
+    files:
+      a.md: "# First"
+    steps:
+      - { page: 1, opens: a.md }
+      - { disk: styles.css, text: ":root { --measure: 60rem; }" }
+      - { disk: styles.css, removed: true }
+    sent:
+      - { to: all, reloads: styles.css }
+      - { to: all, reloads: styles.css }
+
   - scenario: a change of a file of components/ reloads every open page, and the same text again does not
     files:
       a.md: "# First"

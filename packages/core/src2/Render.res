@@ -70,6 +70,16 @@ let scriptJson = (value: carried) =>
 /** The template's file in the folder. */
 let templateFile = Site.templateFile
 
+/**
+ The default template, with the folder's `styles.css` last in its head
+ when the folder holds one, so that its rules win. A folder's own
+ `index.html` links the stylesheets it wants: minidoc adds none.
+*/
+let builtin = (template: string, ~styles: bool) =>
+  styles
+    ? template->String.replace("</head>", `<link rel="stylesheet" href="./${Site.stylesFile}">\n</head>`)
+    : template
+
 /** minidoc's stylesheets, first in every page: the blocks', their theme, and the editor's. */
 let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/editor.css"]
 
@@ -365,7 +375,10 @@ let folder = (
   ~live=false,
   ~components: dict<Part.component>=Dict.make(),
 ): result<dict<string>, string> => {
-  let template = folder->Dict.get(templateFile)->Option.getOr(template)
+  let template = switch folder->Dict.get(templateFile) {
+  | Some(own) => own
+  | None => builtin(template, ~styles=folder->Dict.get(Site.stylesFile)->Option.isSome)
+  }
   switch Site.read(folder) {
   | Error(message) => Error(message)
   | Ok(site) =>

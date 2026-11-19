@@ -11,6 +11,8 @@ import * as Frontmatter$Editor from "@epure/editor/src/domain/feature/Frontmatte
 
 let templateFile = "index.html";
 
+let stylesFile = "styles.css";
+
 function isMarkdown(name) {
   if (name.endsWith(".md")) {
     return name.split("/").every(part => {
@@ -295,8 +297,8 @@ function readsIn(file, text) {
 }
 
 function isRead(name) {
-  if (!isMarkdown(name) && !isImage(name) && !isComponent(name)) {
-    return name !== templateFile;
+  if (!isMarkdown(name) && !isImage(name) && !isComponent(name) && name !== templateFile) {
+    return name !== stylesFile;
   } else {
     return false;
   }
@@ -353,6 +355,7 @@ function pageAt(site, href) {
 
 export {
   templateFile,
+  stylesFile,
   isMarkdown,
   imagesFolder,
   isImage,

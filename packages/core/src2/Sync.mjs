@@ -21,6 +21,7 @@ function make(folder) {
     stood: [],
     refusal: undefined,
     template: folder[Render.templateFile],
+    styles: folder[Site.stylesFile],
     components: Object.fromEntries(Object.entries(folder).filter(param => Site.isComponent(param[0]))),
     images: Object.fromEntries(Site.imagesOf(folder).map(path => [
       path,
@@ -433,6 +434,20 @@ function changedIn(sync, path, text) {
       return [];
     } else {
       sync.template = text;
+      return [{
+          to: "All",
+          message: {
+            TAG: "Reloads",
+            _0: path
+          }
+        }];
+    }
+  }
+  if (path === Site.stylesFile) {
+    if (Primitive_object.equal(sync.styles, text)) {
+      return [];
+    } else {
+      sync.styles = text;
       return [{
           to: "All",
           message: {

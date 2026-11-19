@@ -140,6 +140,26 @@ examples:
       a.html:
         head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css]
 
+  - scenario: styles.css changes the default style, loaded after it, by every page
+    source:
+      styles.css: ":root { --measure: 60rem; }"
+      a.md: "# First"
+      sub/b.md: "# Second"
+    target:
+      a.html:
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css, ./styles.css]
+      sub/b.html:
+        head: [../__minidoc/blocks.css, ../__minidoc/soft.css, ../__minidoc/editor.css, ../__minidoc/minidoc.css, ../styles.css]
+
+  - scenario: with index.html, styles.css is not added, and the template's head stays as written
+    source:
+      index.html: <html><head><title>x</title><link rel="stylesheet" href="./notes.css"></head><body><article></article></body></html>
+      styles.css: ":root { --measure: 60rem; }"
+      a.md: "# First"
+    target:
+      a.html:
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./notes.css]
+
   - scenario: index.html is the template, with the page in article, links in nav, and the rest as written
     source:
       index.html: |-

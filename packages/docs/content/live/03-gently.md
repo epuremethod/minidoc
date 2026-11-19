@@ -10,6 +10,7 @@ gives them more control. They learn a level only when they need it.
 | You add | You get |
 | --- | --- |
 | nothing | `minidoc notes/`: each markdown file is a page, with a sober style, a menu of the pages, and the editor |
+| `styles.css` | the sober style, with your changes: other colours, a wider page, a table of your own |
 | `index.html` with `<article>` and `<nav>` | your page and your styles: the markdown in `<article>`, the links in `<nav>`, the rest as you wrote it |
 | `data-component` in `index.html`, and a `components/` folder | a part of your own in any element: the contents, a count of the pages, a diagram |
 | a React layout | everything |
@@ -1574,6 +1575,74 @@ server:
 2. The code pairs switch, and the choice holds from page to page.
 3. `docs.html#carve` opens the API at `carve`.
 4. `guide.html#leaf` opens `react/api.html` at `leaf`.
+
+### Step 10: `styles.css`
+
+A scan report has a table with some big cells: a list of nine CVE links
+in one cell. The sober style breaks each identifier at its hyphens, so
+the column is narrow and very tall. A person who wants the sober style
+with one change must not write a whole `index.html` for it.
+
+```text
+notes/
+  styles.css   ← your changes to the sober style
+  a.md
+  2026-11-19/b.md
+```
+
+```css
+:root { --measure: 60rem; --accent: #7a3b00; }
+td:nth-child(6) a { white-space: nowrap; }
+```
+
+::: proposed
+**The default template loads `styles.css`**
+- When the folder holds `styles.css` at its root, the default template
+  loads it after `minidoc.css`, so its rules win. Every page loads the
+  same file, in a sub-folder too.
+- `styles.css` changes the sober style through its variables: `--page`,
+  `--ink`, `--muted`, `--rule`, `--accent`, `--sans`, `--mono`,
+  `--size`, `--leading`, `--measure`. Any other rule works too.
+- With an `index.html`, minidoc adds nothing: the template links the
+  stylesheets it wants. `index.html` is the whole layout, `styles.css`
+  only changes the defaults.
+- A change of `styles.css` reloads the open pages, as a change of
+  `index.html` does, each once its edits are saved.
+- The build copies `styles.css` as any other file of the folder.
+:::
+
+::: proposed
+**A link or code in a table cell stays on one line**
+`minidoc.css` sets `white-space: nowrap` on a link and on code in a
+table cell. An identifier, such as `CVE-2026-106446` or
+`@angular/router`, then never breaks at a hyphen or a slash. The
+column takes the width of its longest identifier, and the cell's list
+wraps between the identifiers.
+
+Rejected: a `colspan`, or a new syntax for groups of rows. GitHub and
+the other readers of the markdown do not know them, and the file must
+read well everywhere. A very big cell is a sign for the writer: put a
+count in the table, and the list in a section under it.
+:::
+
+::: settled
+**A table wider than the article scrolls in its own box** 2026-11-19
+With whole identifiers, the scan table was wider than the page on a
+600px screen, and the page scrolled sideways. Now a table is
+`display: block`, `width: max-content`, `max-width: 100%` and
+`overflow-x: auto`, as on GitHub. The page never scrolls sideways. The
+cost: a short table takes the width of its text, not the whole article.
+
+Rejected: identifiers kept whole only on a wide screen. A table with
+many columns can still pass the article on a wide screen.
+:::
+
+::: settled
+**Step 10 is built** 2026-11-19
+The 2 new scenarios of the folder and the 2 of the sync pass. Put a
+`styles.css` in the folder, and the default template loads it after
+`minidoc.css`. The scan reports of BPE use it for a wider page.
+:::
 
 ::: technical
 **Choices of the croquis**

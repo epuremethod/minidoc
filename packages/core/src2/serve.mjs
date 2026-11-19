@@ -31,8 +31,9 @@ const one = {
   },
 };
 
-/** Whether the sync reads a file of the folder: a markdown file, the template, or a component. */
-const synced = (name) => Site.isMarkdown(name) || name === Render.templateFile || Site.isComponent(name);
+/** Whether the sync reads a file of the folder: a markdown file, the template, its styles, or a component. */
+const synced = (name) =>
+  Site.isMarkdown(name) || name === Render.templateFile || name === Site.stylesFile || Site.isComponent(name);
 
 /** The files of a folder at any depth, by their path from it. A folder that holds no page is not read: `node_modules`, or a name that starts with a dot. */
 async function walk(folder, under = "") {
@@ -205,7 +206,8 @@ export async function serve(folder) {
       const page = Site.pageAt(site, href);
       if (page) {
         if (broken) return send(500, "text/plain", `components/ does not build:\n${broken}`);
-        const html = Render.page(site, page, sync.template ?? builtin, true, components);
+        const template = sync.template ?? Render.builtin(builtin, sync.styles !== undefined);
+        const html = Render.page(site, page, template, true, components);
         return html.TAG === "Ok" ? send(200, "text/html", html._0) : send(500, "text/plain", html._0);
       }
       // The template is never a page, nor a file to serve.

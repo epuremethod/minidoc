@@ -25,6 +25,14 @@ function scriptJson(value) {
   return Stdlib_Option.getOr(JSON.stringify(value), "{}").replaceAll("<", "\\u003c");
 }
 
+function builtin(template, styles) {
+  if (styles) {
+    return template.replace("</head>", `<link rel="stylesheet" href="./` + Site.stylesFile + `">\n</head>`);
+  } else {
+    return template;
+  }
+}
+
 let sheets = [
   "__minidoc/blocks.css",
   "__minidoc/soft.css",
@@ -332,7 +340,8 @@ function page(site, page$1, template, live, componentsOpt) {
 function folder(folder$1, template, liveOpt, componentsOpt) {
   let live = liveOpt !== undefined ? liveOpt : false;
   let components = componentsOpt !== undefined ? componentsOpt : ({});
-  let template$1 = Stdlib_Option.getOr(folder$1[Site.templateFile], template);
+  let own = folder$1[Site.templateFile];
+  let template$1 = own !== undefined ? own : builtin(template, Stdlib_Option.isSome(folder$1[Site.stylesFile]));
   let message = Site.read(folder$1);
   if (message.TAG !== "Ok") {
     return {
@@ -377,6 +386,7 @@ export {
   dataId,
   scriptJson,
   templateFile,
+  builtin,
   sheets,
   fromFolder,
   frontAttribute,

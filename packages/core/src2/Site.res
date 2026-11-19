@@ -49,6 +49,9 @@ type t = {
 /** The template's file in the folder. */
 let templateFile = "index.html"
 
+/** The folder's changes to the default template's style, loaded after it. */
+let stylesFile = "styles.css"
+
 /** A markdown file at any depth, outside `node_modules` and any folder or file whose name starts with a dot. */
 let isMarkdown = (name: string) =>
   name->String.endsWith(".md") &&
@@ -302,9 +305,9 @@ let readsIn = (~file: string, text: string): array<string> => {
   )
 }
 
-/** A file that the folder holds for a block to read: neither a page, nor an image, nor a component, nor the template. */
+/** A file that the folder holds for a block to read: neither a page, nor an image, nor a component, nor the template, nor its styles. */
 let isRead = (name: string) =>
-  !isMarkdown(name) && !isImage(name) && !isComponent(name) && name != templateFile
+  !isMarkdown(name) && !isImage(name) && !isComponent(name) && name != templateFile && name != stylesFile
 
 /** The texts of the files a block reads, of a folder. */
 let readsOf = (folder: dict<string>) => folder->Dict.toArray->Array.filter(((name, _)) => isRead(name))->Dict.fromArray
