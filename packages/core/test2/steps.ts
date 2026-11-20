@@ -13,6 +13,7 @@ import * as Parts from "../src2/parts.mjs";
 import * as Article from "../src2/Article.mjs";
 import * as Page from "@epure/editor/src/domain/feature/Page.mjs";
 import * as Storage from "@epure/editor/src/domain/feature/Storage.mjs";
+import * as Blocks from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown from "@tilia/editor/src/view/Markdown.mjs";
 import * as View from "@tilia/editor/src/view/View.mjs";
 
@@ -150,7 +151,7 @@ Given("a landing", (_steps, data) => {
   const known = new Set([...shown().blocks.map(([id]) => id), ...shown().atoms.map((atom) => atom.id)]);
   if (typed !== undefined) {
     let next = 0;
-    const page = Page.read(typed, Article.plain.kindNames, Article.plain.blocks, undefined, undefined, undefined, shown(), () => `t${++next}`);
+    const page = Page.read(typed, [Blocks.core(Article.plain.blocks)], undefined, shown(), () => `t${++next}`);
     View.act(notes.state, notes.storage, () => Storage.read(page.section));
   }
   // A typed text that was sent: the engine gave it, and the server did not take it.

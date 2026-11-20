@@ -14,7 +14,8 @@ import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js
 import * as Rule$TiliaEditor from "@tilia/editor/src/view/Rule.mjs";
 import * as View$TiliaEditor from "@tilia/editor/src/view/View.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
-import * as Blocks$MinidocBlocks from "@minidoc/blocks/src/Blocks.mjs";
+import * as Blocks$MinidocLive from "@minidoc/live/src/edit/Blocks.mjs";
+import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
 
 function kitOf(callouts) {
@@ -22,59 +23,58 @@ function kitOf(callouts) {
   let options = {
     callouts: options_callouts
   };
-  let kinds = Blocks$MinidocBlocks.callouts(options);
   return {
     options: options,
-    kinds: kinds,
-    kindNames: kinds.map(param => param[0]),
-    blocks: Object.fromEntries(Blocks$MinidocBlocks.keys(options).map(key => [
-      key,
-      Page$Editor.format
-    ]))
+    blocks: Blocks$MinidocLive.make(options)
   };
 }
 
 let plain = kitOf({});
 
 function read(kit, text) {
-  return Page$Editor.read(text, kit.kindNames, kit.blocks, undefined, undefined, undefined, undefined, undefined);
+  return Page$Editor.read(text, [Blocks$TiliaEditor.core(kit.blocks)], undefined, undefined, undefined);
 }
 
 function rules(options, host) {
+  let drawn = Rule$TiliaEditor.make({
+    data: {
+      parse: value => {
+        if (typeof value === "string") {
+          return {
+            TAG: "Ok",
+            _0: Live$MinidocLive.read(value, options)
+          };
+        } else {
+          return {
+            TAG: "Error",
+            _0: "A block is its markdown"
+          };
+        }
+      },
+      encode: value => (value.source)
+    },
+    view: {
+      render: param => JsxRuntime.jsx("div", {
+        children: JsxRuntime.jsx(Live$MinidocLive.Drawing.make, {
+          value: param.value,
+          options: options
+        }),
+        className: "edit-block"
+      })
+    }
+  });
   return Object.fromEntries([
     [
       Page$Editor.imageFormat,
       Picture.rule(host)
     ],
     [
-      Page$Editor.format,
-      Rule$TiliaEditor.make({
-        data: {
-          parse: value => {
-            if (typeof value === "string") {
-              return {
-                TAG: "Ok",
-                _0: Live$MinidocLive.read(value, options)
-              };
-            } else {
-              return {
-                TAG: "Error",
-                _0: "A block is its markdown"
-              };
-            }
-          },
-          encode: value => (value.source)
-        },
-        view: {
-          render: param => JsxRuntime.jsx("div", {
-            children: JsxRuntime.jsx(Live$MinidocLive.Drawing.make, {
-              value: param.value,
-              options: options
-            }),
-            className: "edit-block"
-          })
-        }
-      })
+      Blocks$MinidocLive.blockFormat,
+      drawn
+    ],
+    [
+      Blocks$MinidocLive.planFormat,
+      drawn
     ]
   ]);
 }
@@ -112,9 +112,12 @@ function nameFor(host, path, extension) {
 
 function engineOptions(param, drawn) {
   return {
-    kinds: param.kinds,
-    blocks: param.blocks,
-    rules: drawn
+    blocks: [
+      param.blocks,
+      {
+        rules: drawn
+      }
+    ]
   };
 }
 
@@ -364,8 +367,7 @@ function Article(props) {
     storage: storage,
     paste: paste,
     editable: match[0],
-    prefix: __prefix_value,
-    kinds: notes.kinds
+    prefix: __prefix_value
   });
 }
 

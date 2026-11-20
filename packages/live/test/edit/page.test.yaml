@@ -34,7 +34,7 @@ examples:
       - "row: md / markdown to HTML"
       - "code sh: pnpm add -D @minidoc/core"
 
-  - scenario: a numbered list, a quote, a `####` title and a callout that holds one of them are each one block drawn by minidoc, and a change through the panel is written in its place
+  - scenario: a quote and a `####` title are each one block drawn by minidoc, a numbered list is the editor's, and a change through the panel is written in its place
     file: |
       #### Options
 
@@ -59,10 +59,12 @@ examples:
       - "markdown: #### Options"
       - "table: Name / Does"
       - "row: md / markdown to HTML"
-      - "markdown: 1. **Design** the layout first."
+      - "numbered 1: Design the layout first."
+      - "numbered 2: Install minidoc."
       - "markdown: > A **context** is a tree of templates."
       - "code js: await dev({ glob: \"content/config.yaml\" })"
-      - "markdown: ::: note"
+      - "callout note"
+      - "> numbered 1: Mara keeps the dev server open."
     edits:
       - replace: "markdown to HTML"
         with: "markdown to HTML, with Prism"

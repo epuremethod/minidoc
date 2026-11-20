@@ -191,7 +191,7 @@ let rules = (options: options, ~section: unit => option<Dom.element>) =>
   Dict.fromArray([
     (Editor.Page.imageFormat, image),
     (
-      Page.blockFormat,
+      Blocks.blockFormat,
       Rule.make({
         data: data(options),
         view: {
@@ -204,7 +204,7 @@ let rules = (options: options, ~section: unit => option<Dom.element>) =>
       }),
     ),
     (
-      Page.planFormat,
+      Blocks.planFormat,
       Rule.make({
         data: data(options),
         view: {
@@ -433,17 +433,16 @@ type key = {key: string, metaKey: bool, ctrlKey: bool}
 module Section = {
   @react.component
   let make = (~page: Page.t, ~path: string, ~base: string, ~options: options, ~restored=false) => {
-    let kinds = React.useMemo0(() => Live.Blocks.callouts(options))
     let host = React.useRef(Nullable.null)
+    // `::: states` and a space, or Enter, makes the drawing, and its source
+    // opens in the panel.
     let state = React.useMemo0(() =>
       View.prepare(
         page.section,
-        ~rules=rules(options, ~section=() => host.current->Nullable.toOption),
-        // `::: states` and a space, or Enter, makes the drawing, and its
-        // source opens in the panel.
-        ~shortcuts=[Editor.Shortcut.colon(~blocks=Page.blocks(options))]
-        ->Array.concat(Editor.Shortcut.markdown)
-        ->Array.concat([Editor.Shortcut.callout(~kinds=kinds->Array.map(Pair.first))]),
+        ~blocks=[
+          Blocks.make(options),
+          {rules: rules(options, ~section=() => host.current->Nullable.toOption)},
+        ],
       )
     )
     // Each section keys its blocks' DOM ids with a prefix of its own, so the
@@ -549,7 +548,7 @@ module Section = {
       None
     })
     <div className="edit-section" ref={ReactDOM.Ref.domRef(host)}>
-      <View state storage paneAt=slot prefix kinds removable=Live.Blocks.removable />
+      <View state storage paneAt=slot prefix />
     </div>
   }
 }

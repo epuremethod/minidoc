@@ -8,7 +8,6 @@ import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
 import * as Stdlib_Promise from "@rescript/runtime/lib/es6/Stdlib_Promise.js";
 import * as Storage$Editor from "@epure/editor/src/domain/feature/Storage.mjs";
-import * as Shortcut$Editor from "@epure/editor/src/domain/feature/Shortcut.mjs";
 import * as Live$MinidocLive from "../Live.mjs";
 import * as Page$MinidocLive from "./Page.mjs";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
@@ -17,6 +16,7 @@ import * as View$TiliaEditor from "@tilia/editor/src/view/View.mjs";
 import * as Client from "react-dom/client";
 import * as Block$TiliaEditor from "@tilia/editor/src/view/Block.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
+import * as Blocks$MinidocLive from "./Blocks.mjs";
 import * as Blocks$MinidocBlocks from "@minidoc/blocks/src/Blocks.mjs";
 
 function text(prim) {
@@ -293,7 +293,7 @@ function rules(options, section) {
       image
     ],
     [
-      Page$MinidocLive.blockFormat,
+      Blocks$MinidocLive.blockFormat,
       Rule$TiliaEditor.make({
         data: data(options),
         view: {
@@ -311,7 +311,7 @@ function rules(options, section) {
       })
     ],
     [
-      Page$MinidocLive.planFormat,
+      Blocks$MinidocLive.planFormat,
       Rule$TiliaEditor.make({
         data: data(options),
         view: {
@@ -523,9 +523,13 @@ function Edit$Section(props) {
   let path = props.path;
   let page = props.page;
   let __restored_value = __restored !== undefined ? __restored : false;
-  let kinds = React.useMemo(() => Blocks$MinidocBlocks.callouts(options), []);
   let host = React.useRef(null);
-  let state = React.useMemo(() => View$TiliaEditor.prepare(page.section, rules(options, () => Primitive_option.fromNullable(host.current)), [Shortcut$Editor.colon(Page$MinidocLive.blocks(options))].concat(Shortcut$Editor.markdown).concat([Shortcut$Editor.callout(kinds.map(prim => prim[0]))]), undefined), []);
+  let state = React.useMemo(() => View$TiliaEditor.prepare(page.section, [
+    Blocks$MinidocLive.make(options),
+    {
+      rules: rules(options, () => Primitive_option.fromNullable(host.current))
+    }
+  ], undefined), []);
   let prefix = Block$TiliaEditor.prefixOf(React.useId());
   let storage_sections = [];
   let storage_update = param => {};
@@ -641,9 +645,7 @@ function Edit$Section(props) {
       state: state,
       storage: storage,
       paneAt: Primitive_option.some(slot),
-      prefix: prefix,
-      kinds: kinds,
-      removable: Blocks$MinidocBlocks.removable
+      prefix: prefix
     }),
     ref: Primitive_option.some(host),
     className: "edit-section"

@@ -27,6 +27,7 @@ function named(form: unknown): string {
   if (typeof form === "object" && form !== null && "TAG" in form) {
     const { TAG, _0 } = form as { TAG: string; _0: unknown };
     if (TAG === "Heading") return `title ${_0}`;
+    if (TAG === "Numbered") return `numbered ${(_0 as { number: number }).number}`;
     if (TAG === "Callout") return `callout ${(_0 as { kind: string }).kind}`;
     if (TAG === "Code") return "code";
     if (TAG === "Table") return "table";

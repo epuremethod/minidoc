@@ -7,12 +7,6 @@
 module Scan = MinidocBlocks.Scan
 module Section = Editor.Section
 
-/** The format of a block the editor draws through minidoc. */
-let blockFormat = Editor.Page.format
-
-/** The format of a plan, which is edited where it stands. */
-let planFormat = "plan"
-
 type t = {
   file: Editor.Page.t,
   /** The section as minidoc read it. */
@@ -21,18 +15,9 @@ type t = {
   good: dict<string>,
 }
 
-/** The callout kinds of a site, which the editor draws in place. */
-let kinds = options => MinidocBlocks.Blocks.callouts(options)->Array.map(Pair.first)
-
-/** The `:::` blocks minidoc draws, by key, with their format: a plan is edited where it stands. */
-let blocks = options =>
-  MinidocBlocks.Blocks.keys(options)
-  ->Array.map(key => (key, key == "plan" ? planFormat : blockFormat))
-  ->Dict.fromArray
-
 /** A page's markdown, read as the editor's section. */
 let read = (text: string, ~options: MinidocBlocks.Blocks.options): t => {
-  let file = Editor.Page.read(text, ~kinds=kinds(options), ~blocks=blocks(options))
+  let file = Editor.Page.read(text, ~blocks=[TiliaEditor.Blocks.core(Blocks.make(options))])
   let good =
     file.section.atoms
     ->Array.map(atom => (atom.id, atom.value->JSON.Decode.string->Option.getOr("")))

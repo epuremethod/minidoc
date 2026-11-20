@@ -17,23 +17,18 @@ module Markdown = TiliaEditor.Markdown
 module Rule = TiliaEditor.Rule
 module Live = MinidocLive.Live
 
-/** What the site knows of its text: the blocks' options with its own callouts, the callouts the editor draws itself, and the blocks. */
+/** What the site knows of its text: the blocks' options with its own callouts, and minidoc's blocks as the editor takes them. */
 type kit = {
   options: MinidocBlocks.Blocks.options,
-  kinds: array<(string, string)>,
-  kindNames: array<string>,
-  blocks: dict<string>,
+  blocks: TiliaEditor.Blocks.t,
 }
 
 /** The kit of a site whose template names `callouts`, by name with their label. */
 let kitOf = (callouts: dict<string>): kit => {
   let options: MinidocBlocks.Blocks.options = {callouts: callouts}
-  let kinds = MinidocBlocks.Blocks.callouts(options)
   {
     options,
-    kinds,
-    kindNames: kinds->Array.map(((kind, _)) => kind),
-    blocks: MinidocBlocks.Blocks.keys(options)->Array.map(key => (key, Editor.Page.format))->Dict.fromArray,
+    blocks: MinidocLive.Blocks.make(options),
   }
 }
 
@@ -41,31 +36,32 @@ let kitOf = (callouts: dict<string>): kit => {
 let plain = kitOf(Dict.make())
 
 /** A file's markdown, read as the editor reads it. */
-let read = (kit: kit, text: string) => Editor.Page.read(text, ~kinds=kit.kindNames, ~blocks=kit.blocks)
+let read = (kit: kit, text: string) => Editor.Page.read(text, ~blocks=[TiliaEditor.Blocks.core(kit.blocks)])
 
-/** A block of the editor's markdown format, drawn by the blocks with `options`; an image, drawn by minidoc. */
-let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => Dict.fromArray([
-  (Editor.Page.imageFormat, Picture.rule(host)),
-  (
-    Editor.Page.format,
-    Rule.make({
-      data: {
-        parse: value =>
-          switch value {
-          | String(markdown) => Ok(Live.read(markdown, options))
-          | _ => Error("A block is its markdown")
-          },
-        encode: value => JSON.String(value.source),
-      },
-      view: {
-        render: ({value}: Rule.shown<Live.value>) =>
-          <div className="edit-block">
-            <Live.Drawing value options />
-          </div>,
-      },
-    }),
-  ),
-])
+/** A block of minidoc, a plan too, drawn by the blocks with `options`; an image, drawn by minidoc. */
+let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => {
+  let drawn = Rule.make({
+    data: {
+      parse: value =>
+        switch value {
+        | String(markdown) => Ok(Live.read(markdown, options))
+        | _ => Error("A block is its markdown")
+        },
+      encode: value => JSON.String(value.source),
+    },
+    view: {
+      render: ({value}: Rule.shown<Live.value>) =>
+        <div className="edit-block">
+          <Live.Drawing value options />
+        </div>,
+    },
+  })
+  Dict.fromArray([
+    (Editor.Page.imageFormat, Picture.rule(host)),
+    (MinidocLive.Blocks.blockFormat, drawn),
+    (MinidocLive.Blocks.planFormat, drawn),
+  ])
+}
 
 type timer
 @val external later: (unit => unit, int) => timer = "setTimeout"
@@ -111,8 +107,8 @@ let nameFor = (host: Picture.host, ~path: string, ~extension: string) => {
 }
 external heard: JSON.t => heard = "%identity"
 
-/** The engine's options: the callouts, the blocks, and the rules that draw them. */
-let engineOptions = ({kinds, blocks}: kit, drawn): Markdown.options => {kinds, blocks, rules: drawn}
+/** The engine's options: minidoc's blocks, and the rules that draw them. */
+let engineOptions = ({blocks}: kit, drawn): Markdown.options => {blocks: [blocks, {rules: drawn}]}
 
 /** What the page holds of the sync. */
 type held = {
@@ -283,5 +279,5 @@ let make = (
       }
     })
   )
-  <View state storage editable prefix kinds=notes.kinds ?paste />
+  <View state storage editable prefix ?paste />
 }

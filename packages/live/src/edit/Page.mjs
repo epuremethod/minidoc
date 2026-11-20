@@ -4,23 +4,11 @@ import * as Page$Editor from "@epure/editor/src/domain/feature/Page.mjs";
 import * as Stdlib_JSON from "@rescript/runtime/lib/es6/Stdlib_JSON.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Storage$Editor from "@epure/editor/src/domain/feature/Storage.mjs";
-import * as Blocks$MinidocBlocks from "@minidoc/blocks/src/Blocks.mjs";
-
-let planFormat = "plan";
-
-function kinds(options) {
-  return Blocks$MinidocBlocks.callouts(options).map(prim => prim[0]);
-}
-
-function blocks(options) {
-  return Object.fromEntries(Blocks$MinidocBlocks.keys(options).map(key => [
-    key,
-    key === "plan" ? planFormat : Page$Editor.format
-  ]));
-}
+import * as Blocks$MinidocLive from "./Blocks.mjs";
+import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 
 function read(text, options) {
-  let file = Page$Editor.read(text, kinds(options), blocks(options), undefined, undefined, undefined, undefined, undefined);
+  let file = Page$Editor.read(text, [Blocks$TiliaEditor.core(Blocks$MinidocLive.make(options))], undefined, undefined, undefined);
   let good = Object.fromEntries(file.section.atoms.map(atom => [
     atom.id,
     Stdlib_Option.getOr(Stdlib_JSON.Decode.string(atom.value), "")
@@ -62,17 +50,11 @@ let Scan;
 
 let Section;
 
-let blockFormat = Page$Editor.format;
-
 export {
   Scan,
   Section,
-  blockFormat,
-  planFormat,
-  kinds,
-  blocks,
   read,
   held,
   write,
 }
-/* Blocks-MinidocBlocks Not a pure module */
+/* Page-Editor Not a pure module */
