@@ -22,6 +22,26 @@ examples:
       <brace>{</brace><attr>legend</attr><brace>}</brace>
       <fence>:::</fence>
 
+  - scenario: a state machine's edges and dotted relations
+    before: |-
+      ::: states
+      user team org
+
+      user -- team  member
+      team .. org
+      team ..> org
+      team <..> org
+      :::
+    after: |-
+      <fence>:::</fence> <key>states</key>
+      <name>user</name> <name>team</name> <name>org</name>
+
+      <name>user</name> <link>--</link> <name>team</name>  <label>member</label>
+      <name>team</name> <link>..</link> <name>org</name>
+      <name>team</name> <link>..></link> <name>org</name>
+      <name>team</name> <link><..></link> <name>org</name>
+      <fence>:::</fence>
+
   - scenario: a model's tables, tenants in the hue their names hash to, columns with their types and values, and relations
     before: |-
       ::: model Access

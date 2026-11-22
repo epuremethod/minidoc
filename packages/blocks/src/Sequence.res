@@ -270,11 +270,12 @@ let read = (text, caption, kinds: dict<string>): drawing<SequenceOp.t> => {
       )
       ->unique
     [
-      ...used->Array.map(kind => {kind, text: kinds->Dict.get(kind)->Option.getOr(kind), move: false}),
+      ...used->Array.map(kind => {kind, text: kinds->Dict.get(kind)->Option.getOr(kind), move: false, dotted: false}),
       ...lines->Array.map(kind => {
         kind,
         text: lineKeys->Array.find(((k, _)) => k == kind)->Option.mapOr("", Pair.second),
         move: false,
+        dotted: false,
       }),
     ]
   } else {

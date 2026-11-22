@@ -338,12 +338,14 @@ function read(text, caption, kinds) {
       used.map(kind => ({
         kind: kind,
         text: Stdlib_Option.getOr(kinds[kind], kind),
-        move: false
+        move: false,
+        dotted: false
       })),
       lines.map(kind => ({
         kind: kind,
         text: Stdlib_Option.mapOr(lineKeys.find(param => param[0] === kind), "", prim => prim[1]),
-        move: false
+        move: false,
+        dotted: false
       }))
     ]);
   } else {

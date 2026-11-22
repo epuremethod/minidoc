@@ -12,6 +12,19 @@ sits in the middle of its move, unless it says where in braces:
 `{submit, 0.2}` puts it a fifth of the way, and `{submit, 0.2 right}` on
 the right of the way.
 
+The arrow gives the form of the line, so a drawing of nodes can tell an
+edge from a relation:
+
+| Arrow | Line | Tip |
+| --- | --- | --- |
+| `a -> b`, `a <-> b` | solid | at `b`, or at each end: a move |
+| `a -- b` | solid | none: an edge between two nodes |
+| `a .. b` | dotted | none: a relation |
+| `a ..> b`, `a <..> b` | dotted | at `b`, or at each end |
+
+Each line takes a label, a place, a colour and a kind, as a move does. The
+legend draws a kind's line dotted when each line of that kind is dotted.
+
 A state machine reads left to right. A move to a later column on another
 row leaves its box's right side, so a step can fork: the moves out of one
 right side start from one point and part after it.

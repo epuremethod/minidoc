@@ -153,7 +153,7 @@ let body = (tokens, key, line, ~grid, ~first) =>
   | None =>
     switch key {
     | "states" =>
-      if grid || !linked(tokens, line, "<->|->") {
+      if grid || !linked(tokens, line, "<->|->|--|<\\.\\.>|\\.\\.>|\\.\\.") {
         tokens->words(line)
       }
     | "sequence" =>

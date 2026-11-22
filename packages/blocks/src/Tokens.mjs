@@ -171,7 +171,7 @@ function body(tokens, key, line, grid, first) {
           return push(tokens, "label", part(m$1, 5));
         }
       case "states" :
-        if (grid || !linked(tokens, line, "<->|->")) {
+        if (grid || !linked(tokens, line, "<->|->|--|<\\.\\.>|\\.\\.>|\\.\\.")) {
           return words(tokens, line);
         } else {
           return;

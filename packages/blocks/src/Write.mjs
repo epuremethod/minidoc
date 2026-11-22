@@ -42,7 +42,7 @@ function markdown(text, pad) {
 function keys(drawing, pad) {
   return Belt_Array.concatMany([
     Stdlib_Option.mapOr(drawing.caption, [], c => [pad + `caption ` + quote(c)]),
-    drawing.keys.map(k => pad + `key ` + k.kind + ` ` + quote(k.text) + flag("move", k.move))
+    drawing.keys.map(k => pad + `key ` + k.kind + ` ` + quote(k.text) + flag("move", k.move) + flag("dotted", k.dotted))
   ]);
 }
 
@@ -113,8 +113,9 @@ function statesOp(op, pad) {
           op.active ? " active" : ""
         ) + field("color", op.color)];
     case "Move" :
+      let tips = op.tips;
       return Belt_Array.concatMany([
-        [pad + `move` + Stdlib_Option.mapOr(op.kind, "", k => ` ` + k) + flag("both", op.both) + ` ` + nums(op.points) + field("color", op.color)],
+        [pad + `move` + Stdlib_Option.mapOr(op.kind, "", k => ` ` + k) + flag("both", tips === "AtBoth") + flag("untipped", tips === "NoTip") + flag("dotted", op.dotted) + ` ` + nums(op.points) + field("color", op.color)],
         Stdlib_Option.mapOr(op.label, [], param => {
           let l = param[0];
           return [pad + `  label ` + nums([

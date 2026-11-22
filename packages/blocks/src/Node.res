@@ -28,6 +28,8 @@ module SequenceOp = {
 
 /** One operation of a `states` drawing. */
 module StatesOp = {
+  /** The tips of a line: at its end, at each end, or none. */
+  type tips = AtEnd | AtBoth | NoTip
   type t =
     | Frame(frame)
     | Box({
@@ -40,10 +42,15 @@ module StatesOp = {
         active: bool,
         color: option<string>,
       })
+    /**
+     * A move with a tip at its end, `->`, or at each end, `<->`; or an edge
+     * with no tip, `--`. A dotted line, `..`, `..>` or `<..>`, is a relation.
+     */
     | Move({
         kind: option<string>,
         color: option<string>,
-        both: bool,
+        tips: tips,
+        dotted: bool,
         points: array<float>,
         label: option<(label, string)>,
       })
@@ -104,8 +111,11 @@ module ModelOp = {
     | Process({points: array<float>, label: option<(label, string)>, color: option<string>})
 }
 
-/** One entry of a legend: a kind and its text. A `move` entry is drawn as a line. */
-type key = {kind: string, text: string, move: bool}
+/**
+ * One entry of a legend: a kind and its text. A `move` entry is drawn as a
+ * line, and a `dotted` one as a dotted line.
+ */
+type key = {kind: string, text: string, move: bool, dotted: bool}
 
 /** A drawing: its operations, its caption, and its legend when asked for. */
 type drawing<'op> = {ops: array<'op>, caption: option<string>, keys: array<key>}

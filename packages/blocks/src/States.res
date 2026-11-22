@@ -25,14 +25,23 @@ type move = {
   right: bool,
   kind: option<string>,
   color: option<string>,
-  both: bool,
+  tips: tips,
+  dotted: bool,
 }
 
 let cellLine = RegExp.fromString("^[\\p{L}\\p{N}_.\\-]+(?::[\\p{L}]+)?$", ~flags="u")
 // A name in braces holds spaces and its attributes: `{en attente, active}`.
 let name = "(\\{[^}]*\\}|\\S+)"
-// `a -> b` goes one way, `a <-> b` goes both: one line, a tip at each end.
-let moveLine = RegExp.fromString(`^ *${name} +(<?->) +${name}(?: +(.*))?$`)
+// The arrow gives the form of the line. `a -> b` goes one way, and `a <-> b`
+// both: one line, a tip at each end. `a -- b` is an edge, with no tip. A
+// dotted line is a relation: `a .. b`, `a ..> b` or `a <..> b`.
+let moveLine = RegExp.fromString(`^ *${name} +(<?->|--|<?\\.\\.>|\\.\\.) +${name}(?: +(.*))?$`)
+let form = arrow =>
+  switch arrow {
+  | "<->" | "<..>" => AtBoth
+  | "--" | ".." => NoTip
+  | _ => AtEnd
+  }
 
 let readText = (text, keys: dict<string>) => {
   let rows: array<array<option<cell>>> = []
@@ -91,6 +100,7 @@ let readText = (text, keys: dict<string>) => {
         switch RegExp.exec(moveLine, line) {
         | None => fail(`states: cannot read the move at ${at}`)
         | Some(m) =>
+          let arrow = capture(m, 1)->Option.getOr("")
           let (from, _) = named(capture(m, 0)->Option.getOr(""), at)
           let (to, _) = named(capture(m, 2)->Option.getOr(""), at)
           let (label, where, right, kind, color) = Braced.label(
@@ -107,7 +117,8 @@ let readText = (text, keys: dict<string>) => {
             right,
             kind,
             color,
-            both: capture(m, 1) == Some("<->"),
+            tips: form(arrow),
+            dotted: String.includes(arrow, ".."),
           })
         }
       }
@@ -174,7 +185,14 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
   )
   let used = boxes->Array.map(b => b.data)->Sequence.unique
   let marked = moves->Array.filterMap(m => m.kind)->Sequence.unique
-  let key = (kind, move) => {kind, text: keys->Dict.get(kind)->Option.getOr(kind), move}
+  // The legend draws a kind's line dotted when each of its lines is dotted.
+  let dotted = kind => moves->Array.every(m => m.kind != Some(kind) || m.dotted)
+  let key = (kind, move) => {
+    kind,
+    text: keys->Dict.get(kind)->Option.getOr(kind),
+    move,
+    dotted: move && dotted(kind),
+  }
   {
     ops: [
       Frame(Grid.frame(boxes, drawn, right)),
@@ -193,7 +211,8 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
         Move({
           kind: move.kind,
           color: move.color,
-          both: move.both,
+          tips: move.tips,
+          dotted: move.dotted,
           points: d.points,
           label: Grid.placedText(d),
         })
@@ -255,25 +274,30 @@ let draw = (drawing: drawing<StatesOp.t>) => {
   let paths = pick(op =>
     switch op {
     // A move reaches its tip in a straight piece, as a model's link does:
-    // else the line still curves under the tip, and the tip looks askew.
-    | Move({kind, color, both, points: [x0, y0, x1, y1, x2, y2, x3, y3], label}) =>
+    // else the line still curves under the tip, and the tip looks askew. An
+    // edge with no tip is one curve.
+    | Move({kind, color, tips, dotted, points: [x0, y0, x1, y1, x2, y2, x3, y3], label}) =>
       let marked = mark(kind, color)
       let tip = `url(#${marked->Option.mapOr("states-tip", m => `states-tip-${m}`)})`
-      let (s3x, s3y) = Grid.stub(x3, y3, x2, y2, tipReach *. Model.straight)
+      let both = tips == AtBoth
+      let tipped = tips != NoTip
+      let (s3x, s3y) = tipped ? Grid.stub(x3, y3, x2, y2, tipReach *. Model.straight) : (x3, y3)
       let start = if both {
         let (s0x, s0y) = Grid.stub(x0, y0, x1, y1, tipReach *. Model.straight)
         `M ${n(x0)} ${n(y0)} L ${n(s0x)} ${n(s0y)}`
       } else {
         `M ${n(x0)} ${n(y0)}`
       }
+      let finish = tipped ? ` L ${n(x3)} ${n(y3)}` : ""
       Some(
         <path
           className={`states__move${kind->Option.mapOr("", k => ` states__move--${k}`)}`}
           style=?{marked->Option.flatMap(markTone)}
           markerStart=?{both ? Some(tip) : None}
-          markerEnd=tip
-          d={`${start} C ${n(x1)} ${n(y1)}, ${n(x2)} ${n(y2)}, ${n(s3x)} ${n(s3y)} L ${n(x3)} ${n(y3)}`}
+          markerEnd=?{tipped ? Some(tip) : None}
+          d={`${start} C ${n(x1)} ${n(y1)}, ${n(x2)} ${n(y2)}, ${n(s3x)} ${n(s3y)}${finish}`}
           dataMove={label->Option.mapOr("", ((l, _)) => l.text)}
+          dataDotted=?{dotted ? Some("") : None}
         />,
       )
     | _ => None
@@ -324,9 +348,11 @@ let draw = (drawing: drawing<StatesOp.t>) => {
       : Some(
           <span className="states__keys">
             {drawing.keys
-            ->Array.map(({kind, text: said, move}) =>
+            ->Array.map(({kind, text: said, move, dotted}) =>
               <span
-                className={`states__key states__key--${kind}${move ? " states__key--move" : ""}`}
+                className={`states__key states__key--${kind}${move ? " states__key--move" : ""}${dotted
+                    ? " states__key--dotted"
+                    : ""}`}
                 style=?{tone(kind)}
               >
                 {text(said)}

@@ -17,7 +17,7 @@ let markdown = (text, pad) =>
 let keys = (drawing: drawing<_>, pad) =>
   [
     ...drawing.caption->Option.mapOr([], c => [`${pad}caption ${quote(c)}`]),
-    ...drawing.keys->Array.map(k => `${pad}key ${k.kind} ${quote(k.text)}${flag("move", k.move)}`),
+    ...drawing.keys->Array.map(k => `${pad}key ${k.kind} ${quote(k.text)}${flag("move", k.move)}${flag("dotted", k.dotted)}`),
   ]
 
 let sequenceOp = (op: SequenceOp.t, pad) =>
@@ -42,8 +42,11 @@ let statesOp = (op: StatesOp.t, pad) =>
   | Box({kind, x, y, width, height, name, active, color}) => [
       `${pad}box ${kind} ${nums([x, y, width, height])} ${quote(name)}${active ? " active" : ""}${field("color", color)}`,
     ]
-  | Move({kind, color, both, points, label}) => [
-      `${pad}move${kind->Option.mapOr("", k => ` ${k}`)}${flag("both", both)} ${nums(points)}${field("color", color)}`,
+  | Move({kind, color, tips, dotted, points, label}) => [
+      `${pad}move${kind->Option.mapOr("", k => ` ${k}`)}${flag("both", tips == StatesOp.AtBoth)}${flag(
+          "untipped",
+          tips == StatesOp.NoTip,
+        )}${flag("dotted", dotted)} ${nums(points)}${field("color", color)}`,
       ...label->Option.mapOr([], ((l, anchor)) => [
         `${pad}  label ${nums([l.x, l.y])} ${anchor} ${quote(l.text)}`,
       ]),

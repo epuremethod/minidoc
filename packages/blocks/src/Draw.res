@@ -113,6 +113,7 @@ module Elements = {
     @as("data-ends") dataEnds?: string,
     @as("data-parent") dataParent?: string,
     @as("data-process") dataProcess?: string,
+    @as("data-dotted") dataDotted?: string,
     children?: element,
   }
 

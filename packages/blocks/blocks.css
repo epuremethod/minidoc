@@ -339,6 +339,9 @@ marker[style*="--tone"] .model__end, marker[style*="--tone"] .model__ring, marke
 .model__table rect.model__region--foot { clip-path: inset(0 round 0 0 var(--drawing-radius) var(--drawing-radius)); }
 .model__table rect.model__outline { fill: none; }
 .states__key--move::before { width: 18px; height: 0; border: none; border-top: 2px solid color-mix(in srgb, var(--tone) var(--drawing-edge-amount), var(--blocks-surface)); border-radius: 0; background: none; }
+/* A relation is a dotted line, in the drawing and in the legend. */
+.states__move[data-dotted] { stroke-dasharray: 3 4; }
+.states__key--dotted::before { border-top-style: dashed; }
 
 /* A changelog: the changes not released yet and the last release, then
    the earlier ones in a closed details. Each release is a line with its

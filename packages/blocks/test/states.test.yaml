@@ -164,6 +164,61 @@ examples:
         move both 145 15 179 15 157 15 191 15
           label 168 -3 middle "messages"
 
+  - scenario: the arrow gives the form of the line, an edge with no tip and a dotted relation
+    before: |-
+      ::: states
+      user team org
+      .    .    policy
+
+      user -- team  member
+      team .. org  belongs
+      team ..> policy  follows
+      org <..> policy  shares
+      :::
+    after: |-
+      states
+        frame -10 -25 397.22 179
+        box step 0 0 52 30 "user"
+        box step 148 0 57 30 "team"
+        box step 301 0 64 30 "org"
+        box step 301 114 64 30 "policy"
+        move untipped 52 15 95.2 15 104.8 15 148 15
+          label 100 -3 middle "member"
+        move untipped dotted 205 15 248.2 15 257.8 15 301 15
+          label 253 -3 middle "belongs"
+        move dotted 205 15 253 15 253 129 301 129
+          label 263 72 start "follows"
+        move both dotted 333 30 333 67.8 333 76.2 333 114
+          label 344 76 start "shares"
+
+  - scenario: the legend draws a kind's line dotted when each of its lines is dotted
+    options:
+      states:
+        kinds:
+          parent: a parent
+          edge: an edge
+    before: |-
+      ::: states
+      Root Child Leaf
+      {legend}
+
+      Root .. Child  {owns, parent}
+      Child -- Leaf  {links, edge}
+      :::
+    after: |-
+      states
+        frame -10 -25 273 65
+        box step 0 0 52 30 "Root"
+        box step 98 0 57 30 "Child"
+        box step 201 0 52 30 "Leaf"
+        move parent untipped dotted 52 15 86 15 64 15 98 15
+          label 75 -3 middle "owns"
+        move edge untipped 155 15 189 15 167 15 201 15
+          label 178 -3 middle "links"
+        key step "a step"
+        key parent "a parent" move dotted
+        key edge "an edge" move
+
   - scenario: a move to a later column on another row forks off the right side in an S, over a wider gap, and `active` marks a step
     before: |-
       ::: states

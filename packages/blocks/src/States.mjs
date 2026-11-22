@@ -18,7 +18,20 @@ let cellLine = new RegExp("^[\\p{L}\\p{N}_.\\-]+(?::[\\p{L}]+)?$", "u");
 
 let name = "(\\{[^}]*\\}|\\S+)";
 
-let moveLine = new RegExp(`^ *` + name + ` +(<?->) +` + name + `(?: +(.*))?$`);
+let moveLine = new RegExp(`^ *` + name + ` +(<?->|--|<?\\.\\.>|\\.\\.) +` + name + `(?: +(.*))?$`);
+
+function form(arrow) {
+  switch (arrow) {
+    case "--" :
+    case ".." :
+      return "NoTip";
+    case "<->" :
+    case "<..>" :
+      return "AtBoth";
+    default:
+      return "AtEnd";
+  }
+}
 
 function readText(text, keys) {
   let rows = [];
@@ -68,6 +81,7 @@ function readText(text, keys) {
       if (m == null) {
         return Html$MinidocBlocks.fail(`states: cannot read the move at ` + at);
       }
+      let arrow = Stdlib_Option.getOr(Sequence$MinidocBlocks.capture(m, 1), "");
       let match = named(Stdlib_Option.getOr(Sequence$MinidocBlocks.capture(m, 0), ""), at);
       let match$1 = named(Stdlib_Option.getOr(Sequence$MinidocBlocks.capture(m, 2), ""), at);
       let match$2 = Braced$MinidocBlocks.label(Stdlib_Option.getOr(Sequence$MinidocBlocks.capture(m, 3), ""), "states", at, keys);
@@ -79,7 +93,8 @@ function readText(text, keys) {
         right: match$2[2],
         kind: match$2[3],
         color: match$2[4],
-        both: Primitive_object.equal(Sequence$MinidocBlocks.capture(m, 1), "<->")
+        tips: form(arrow),
+        dotted: arrow.includes("..")
       });
       return;
     }
@@ -181,10 +196,18 @@ function read(text, caption, kinds) {
   })), boxes);
   let used = Sequence$MinidocBlocks.unique(boxes.map(b => b.data));
   let marked = Sequence$MinidocBlocks.unique(Stdlib_Array.filterMap(moves, m => m.kind));
+  let dotted = kind => moves.every(m => {
+    if (Primitive_object.notequal(m.kind, kind)) {
+      return true;
+    } else {
+      return m.dotted;
+    }
+  });
   let key = (kind, move) => ({
     kind: kind,
     text: Stdlib_Option.getOr(keys[kind], kind),
-    move: move
+    move: move,
+    dotted: move && dotted(kind)
   });
   return {
     ops: Belt_Array.concatMany([
@@ -209,7 +232,8 @@ function read(text, caption, kinds) {
           TAG: "Move",
           kind: move.kind,
           color: move.color,
-          both: move.both,
+          tips: move.tips,
+          dotted: move.dotted,
           points: d.points,
           label: Grid$MinidocBlocks.placedText(d)
         };
@@ -286,7 +310,7 @@ function draw(drawing) {
         if (match.length !== 8) {
           return;
         }
-        let both = op.both;
+        let tips = op.tips;
         let kind = op.kind;
         let x0 = match[0];
         let y0 = match[1];
@@ -298,7 +322,12 @@ function draw(drawing) {
         let y3 = match[7];
         let marked = mark(kind, op.color);
         let tip = `url(#` + Stdlib_Option.mapOr(marked, "states-tip", m => `states-tip-` + m) + `)`;
-        let match$1 = Grid$MinidocBlocks.stub(x3, y3, x2, y2, 14 * Model$MinidocBlocks.straight);
+        let both = tips === "AtBoth";
+        let tipped = tips !== "NoTip";
+        let match$1 = tipped ? Grid$MinidocBlocks.stub(x3, y3, x2, y2, 14 * Model$MinidocBlocks.straight) : [
+            x3,
+            y3
+          ];
         let start;
         if (both) {
           let match$2 = Grid$MinidocBlocks.stub(x0, y0, x1, y1, 14 * Model$MinidocBlocks.straight);
@@ -306,13 +335,15 @@ function draw(drawing) {
         } else {
           start = `M ` + x0.toString() + ` ` + y0.toString();
         }
+        let finish = tipped ? ` L ` + x3.toString() + ` ` + y3.toString() : "";
         return Draw$MinidocBlocks.Elements.jsx("path", {
           class: `states__move` + Stdlib_Option.mapOr(kind, "", k => ` states__move--` + k),
           style: Stdlib_Option.flatMap(marked, markTone),
           "marker-start": both ? tip : undefined,
-          "marker-end": tip,
-          d: start + ` C ` + x1.toString() + ` ` + y1.toString() + `, ` + x2.toString() + ` ` + y2.toString() + `, ` + match$1[0].toString() + ` ` + match$1[1].toString() + ` L ` + x3.toString() + ` ` + y3.toString(),
-          "data-move": Stdlib_Option.mapOr(op.label, "", param => param[0].text)
+          "marker-end": tipped ? tip : undefined,
+          d: start + ` C ` + x1.toString() + ` ` + y1.toString() + `, ` + x2.toString() + ` ` + y2.toString() + `, ` + match$1[0].toString() + ` ` + match$1[1].toString() + finish,
+          "data-move": Stdlib_Option.mapOr(op.label, "", param => param[0].text),
+          "data-dotted": op.dotted ? "" : undefined
         });
     }
   });
@@ -383,6 +414,8 @@ function draw(drawing) {
         return Draw$MinidocBlocks.Elements.jsx("span", {
           class: `states__key states__key--` + kind + (
             param.move ? " states__key--move" : ""
+          ) + (
+            param.dotted ? " states__key--dotted" : ""
           ),
           style: tone(kind),
           children: Draw$MinidocBlocks.string(param.text)
@@ -456,6 +489,7 @@ export {
   cellLine,
   name,
   moveLine,
+  form,
   readText,
   read,
   n,
