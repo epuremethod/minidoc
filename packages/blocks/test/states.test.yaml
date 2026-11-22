@@ -410,3 +410,10 @@ examples:
         move 183.5 144 183.5 181.8 183.5 190.2 183.5 228
           label 195 190 start "no reply in 30 days"
         caption "A support ticket"
+
+  - scenario: a row of the grid in quotes is refused, and the message says that quotes are for a grid block
+    before: |-
+      ::: states
+      "draft review"
+      :::
+    error: "states: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, line 1"

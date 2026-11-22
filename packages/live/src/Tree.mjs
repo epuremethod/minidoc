@@ -16,7 +16,10 @@ let props = ((attributes) => {
       const style = {};
       for (const rule of String(value).split(";")) {
         const at = rule.indexOf(":");
-        if (at > 0) style[rule.slice(0, at).trim()] = rule.slice(at + 1).trim();
+        if (at <= 0) continue;
+        // A custom property keeps its name; React names any other in camelCase.
+        const key = rule.slice(0, at).trim();
+        style[key.startsWith("--") ? key : key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = rule.slice(at + 1).trim();
       }
       props.style = style;
     } else if (name.includes("-") && !name.startsWith("aria-") && !name.startsWith("data-")) {

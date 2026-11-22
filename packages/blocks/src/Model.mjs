@@ -6,10 +6,10 @@ import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Draw$MinidocBlocks from "./Draw.mjs";
-import * as Grid$MinidocBlocks from "./Grid.mjs";
 import * as Html$MinidocBlocks from "./Html.mjs";
 import * as Braced$MinidocBlocks from "./Braced.mjs";
 import * as Sequence$MinidocBlocks from "./Sequence.mjs";
+import * as Placement$MinidocBlocks from "./Placement.mjs";
 
 let nameLine = new RegExp("^[\\p{L}\\p{N}_.\\-]+$", "u");
 
@@ -308,6 +308,8 @@ function readText(text) {
         return;
       } else if (c.startsWith("{") || nameLine.test(c)) {
         return named(marks, c, at);
+      } else if (c.startsWith("\"")) {
+        return Html$MinidocBlocks.fail(`model: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, ` + at);
       } else {
         return Html$MinidocBlocks.fail(`model: cannot read the grid at ` + at);
       }
@@ -441,7 +443,7 @@ function read(text, caption) {
     columns: [],
     groups: []
   });
-  let match$1 = Grid$MinidocBlocks.place(96, grid.map(row => row.map(c => Stdlib_Option.map(c, name => {
+  let match$1 = Placement$MinidocBlocks.place(96, grid.map(row => row.map(c => Stdlib_Option.map(c, name => {
     let table = described(name);
     let match = measure(table);
     return {
@@ -455,17 +457,17 @@ function read(text, caption) {
     };
   }))));
   let boxes = match$1[0];
-  let drawn = Grid$MinidocBlocks.route(undefined, relations.map(r => r.way), boxes);
+  let drawn = Placement$MinidocBlocks.route(undefined, relations.map(r => r.way), boxes);
   return {
     ops: Belt_Array.concatMany([
       [{
           TAG: "Frame",
-          _0: Grid$MinidocBlocks.frame(boxes, drawn, match$1[1])
+          _0: Placement$MinidocBlocks.frame(boxes, drawn, match$1[1])
         }],
       drawn.map((d, index) => {
         let relation = relations[index];
         let color = relation.color;
-        let label = Grid$MinidocBlocks.placedText(d);
+        let label = Placement$MinidocBlocks.placedText(d);
         let match = relation.join;
         if (typeof match !== "object") {
           if (match === "Parent") {
@@ -722,8 +724,8 @@ function draw(drawing) {
         let x3 = match[6];
         let y3 = match[7];
         let color = op.color;
-        let match$1 = Grid$MinidocBlocks.stub(x0, y0, x1, y1, reach(from) * 0.7);
-        let match$2 = Grid$MinidocBlocks.stub(x3, y3, x2, y2, reach(to) * 0.7);
+        let match$1 = Placement$MinidocBlocks.stub(x0, y0, x1, y1, reach(from) * 0.7);
+        let match$2 = Placement$MinidocBlocks.stub(x3, y3, x2, y2, reach(to) * 0.7);
         return Draw$MinidocBlocks.Elements.jsx("path", {
           class: "model__link",
           style: Stdlib_Option.map(color, Braced$MinidocBlocks.tone),
@@ -746,7 +748,7 @@ function draw(drawing) {
         let x3$1 = match$3[6];
         let y3$1 = match$3[7];
         let color$1 = op.color;
-        let match$4 = Grid$MinidocBlocks.stub(x3$1, y3$1, x2$1, y2$1, 14 * 0.7);
+        let match$4 = Placement$MinidocBlocks.stub(x3$1, y3$1, x2$1, y2$1, 14 * 0.7);
         return Draw$MinidocBlocks.Elements.jsx("path", {
           class: "model__link",
           style: Stdlib_Option.map(color$1, Braced$MinidocBlocks.tone),
@@ -768,7 +770,7 @@ function draw(drawing) {
         let x3$2 = match$5[6];
         let y3$2 = match$5[7];
         let color$2 = op.color;
-        let match$6 = Grid$MinidocBlocks.stub(x3$2, y3$2, x2$2, y2$2, 14 * 0.7);
+        let match$6 = Placement$MinidocBlocks.stub(x3$2, y3$2, x2$2, y2$2, 14 * 0.7);
         return Draw$MinidocBlocks.Elements.jsx("path", {
           class: "model__link",
           style: Stdlib_Option.map(color$2, Braced$MinidocBlocks.tone),
@@ -1020,7 +1022,7 @@ let text = Draw$MinidocBlocks.string;
 
 let straight = 0.7;
 
-let stub = Grid$MinidocBlocks.stub;
+let stub = Placement$MinidocBlocks.stub;
 
 let parentReach = 14;
 

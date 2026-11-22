@@ -305,6 +305,27 @@ function lines(node, pad) {
         drawing$2.ops.flatMap(op => modelOp(op, inner)),
         keys(drawing$2, inner)
       ]);
+    case "Grid" :
+      let match = node._0;
+      return Belt_Array.concatMany([
+        [pad + `grid`],
+        Stdlib_Option.mapOr(match.caption, [], c => [inner + `caption ` + quote(c)]),
+        [inner + `shape ` + quote(match.shape)],
+        match.areas.map(a => inner + `area ` + quote(a.name) + field("label", a.label) + flag("name", a.holdsName) + flag("prose", a.prose) + flag("secondary", a.secondary)),
+        match.records.flatMap(r => Belt_Array.concatMany([
+          [inner + `record ` + quote(r.name)],
+          r.cells.flatMap(param => Belt_Array.concatMany([
+            [inner + `  cell ` + quote(param[0])],
+            param[1].flatMap(item => {
+              if (item.TAG === "Plain") {
+                return markdown(item._0, inner + `    `);
+              } else {
+                return [inner + `    tag ` + quote(item.text) + ` color ` + quote(item.color)];
+              }
+            })
+          ]))
+        ]))
+      ]);
     case "Changelog" :
       return Belt_Array.concatMany([
         [pad + (

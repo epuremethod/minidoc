@@ -189,6 +189,24 @@ let rec lines = (node, pad) => {
       ...drawing.ops->Array.flatMap(op => modelOp(op, inner)),
       ...keys(drawing, inner),
     ]
+  | Grid({caption, shape, areas, records}) => [
+      `${pad}grid`,
+      ...caption->Option.mapOr([], c => [`${inner}caption ${quote(c)}`]),
+      `${inner}shape ${quote(shape)}`,
+      ...areas->Array.map(a => `${inner}area ${quote(a.name)}${field("label", a.label)}${flag("name", a.holdsName)}${flag("prose", a.prose)}${flag("secondary", a.secondary)}`),
+      ...records->Array.flatMap(r => [
+        `${inner}record ${quote(r.name)}`,
+        ...r.cells->Array.flatMap(((area, items)) => [
+          `${inner}  cell ${quote(area)}`,
+          ...items->Array.flatMap(item =>
+            switch item {
+            | Tag({text, color}) => [`${inner}    tag ${quote(text)} color ${quote(color)}`]
+            | Plain(text) => markdown(text, `${inner}    `)
+            }
+          ),
+        ]),
+      ]),
+    ]
   | Changelog({last, file, entries}) => [
       `${pad}${last ? "release" : "changelog"}${field("file", file)}`,
       ...entries->Array.flatMap(entry => [

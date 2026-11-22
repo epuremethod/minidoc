@@ -7,6 +7,7 @@ import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js
 import * as Api$MinidocBlocks from "./Api.mjs";
 import * as Draw$MinidocBlocks from "./Draw.mjs";
 import * as Flow$MinidocBlocks from "./Flow.mjs";
+import * as Grid$MinidocBlocks from "./Grid.mjs";
 import * as Html$MinidocBlocks from "./Html.mjs";
 import * as Plan$MinidocBlocks from "./Plan.mjs";
 import * as Scan$MinidocBlocks from "./Scan.mjs";
@@ -104,6 +105,7 @@ function keys(options) {
       "sequence",
       "states",
       "model",
+      "grid",
       "changelog",
       "release"
     ],
@@ -344,6 +346,11 @@ function readIn(ctx, page, source, offset) {
         return Api$MinidocBlocks.read(info, body, line);
       case "flow" :
         return Flow$MinidocBlocks.read(ctx.md, body, "Flow");
+      case "grid" :
+        return {
+          TAG: "Grid",
+          _0: Grid$MinidocBlocks.read(body, caption(info))
+        };
       case "model" :
         return {
           TAG: "Model",
@@ -512,6 +519,8 @@ function drawIn(ctx, nodes, env, filed, wholeOpt) {
             nl
           ])
         });
+      case "Grid" :
+        return Grid$MinidocBlocks.draw(ctx.md, node._0);
       case "Changelog" :
         return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
           children: Draw$MinidocBlocks.array([

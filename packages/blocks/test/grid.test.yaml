@@ -1,0 +1,341 @@
+feature: Grids
+# For a person who reads records, such as the packages of a security scan,
+# and wants each value in its own area, each column at its width, and the
+# words that mean something in colour.
+#
+# A grid has three parts, with a blank line between them: the shape, a CSS
+# grid-template value; the definitions, one word in braces on each line;
+# and the data, a name and an indented line for each area.
+#
+# The nodes: `shape` is the value given to grid-template, its lines joined
+# by a space. Each `area` is in the order of the shape, with its `label`
+# when it has one, `name` on the area that holds the record's name, and
+# `prose` on an area whose value is not split, and `secondary` on an area
+# drawn smaller, its plain text muted.
+# Each `record` has its name, then a `cell` for each area it fills. Each
+# item of a cell is a `|` line of markdown, or a `tag` with its hue.
+background:
+  given: a document
+examples:
+  - scenario: the shape places the areas, the definitions name them and give hues, and each record fills its areas
+    before: |-
+      ::: grid Par paquet
+      "sev package version use  direct"
+      "sev cves    cves    cves others"
+      / 6rem 1fr 5rem 6rem 4rem
+
+      {sev, label Gravité max.}
+      {package, label Paquet, name}
+      {version, label Versions}
+      {use, label Usage}
+      {cves, label Failles critiques et élevées}
+      {others, label Autres}
+      {critique, color red}
+      {production, color purple}
+
+      form-data
+        sev critique
+        version 2.3.3
+        use dev
+        direct non
+        cves [CVE-2025-7783](https://osv.dev/vulnerability/CVE-2025-7783), [CVE-2026-12143](https://osv.dev/vulnerability/CVE-2026-12143)
+
+      @angular/router
+        sev critique
+        version 20.3.30
+        use production
+        direct oui
+        cves [CVE-2026-111752](https://osv.dev/vulnerability/CVE-2026-111752)
+        others 3
+      :::
+    after: |-
+      grid
+        caption "Par paquet"
+        shape "\"sev package version use  direct\" \"sev cves    cves    cves others\" / 6rem 1fr 5rem 6rem 4rem"
+        area "sev" label "Gravité max."
+        area "package" label "Paquet" name
+        area "version" label "Versions"
+        area "use" label "Usage"
+        area "direct"
+        area "cves" label "Failles critiques et élevées"
+        area "others" label "Autres"
+        record "form-data"
+          cell "sev"
+            tag "critique" color "red"
+          cell "version"
+            | 2.3.3
+          cell "use"
+            | dev
+          cell "direct"
+            | non
+          cell "cves"
+            | [CVE-2025-7783](https://osv.dev/vulnerability/CVE-2025-7783)
+            | [CVE-2026-12143](https://osv.dev/vulnerability/CVE-2026-12143)
+        record "@angular/router"
+          cell "sev"
+            tag "critique" color "red"
+          cell "version"
+            | 20.3.30
+          cell "use"
+            tag "production" color "purple"
+          cell "direct"
+            | oui
+          cell "cves"
+            | [CVE-2026-111752](https://osv.dev/vulnerability/CVE-2026-111752)
+          cell "others"
+            | 3
+
+  - scenario: with no definitions, each header shows its area's word, and the first area holds the name
+    before: |-
+      ::: grid
+      "package version"
+      "notes   notes"
+
+      form-data
+        version 2.3.3
+        notes Used only in tests.
+      :::
+    after: |-
+      grid
+        shape "\"package version\" \"notes   notes\""
+        area "package" name
+        area "version"
+        area "notes"
+        record "form-data"
+          cell "version"
+            | 2.3.3
+          cell "notes"
+            | Used only in tests.
+
+  - scenario: a dot leaves a cell empty and a row size is CSS, and a record leaves an area empty when it does not name it
+    before: |-
+      ::: grid
+      "name  size" auto
+      "notes ."
+      / 1fr 6rem
+
+      tar
+        size 1.2 MB
+
+      zlib
+        size 90 kB
+        notes A dependency of `tar`.
+      :::
+    after: |-
+      grid
+        shape "\"name  size\" auto \"notes .\" / 1fr 6rem"
+        area "name" name
+        area "size"
+        area "notes"
+        record "tar"
+          cell "size"
+            | 1.2 MB
+        record "zlib"
+          cell "size"
+            | 90 kB
+          cell "notes"
+            | A dependency of `tar`.
+
+  - scenario: a value is split at its commas, but not at a comma inside a link's text or inside code
+    before: |-
+      ::: grid
+      "name links"
+
+      docs
+        links [Guide, part 1](guide.html), `a, b`, plain text
+      :::
+    after: |-
+      grid
+        shape "\"name links\""
+        area "name" name
+        area "links"
+        record "docs"
+          cell "links"
+            | [Guide, part 1](guide.html)
+            | `a, b`
+            | plain text
+
+  - scenario: a tag is drawn wherever its word is a whole item, and any word after color is hashed into the palette
+    before: |-
+      ::: grid
+      "name state"
+
+      {urgent, color important}
+      {done, color green}
+
+      deploy
+        state urgent, blocked
+
+      release
+        state done, urgent work
+      :::
+    after: |-
+      grid
+        shape "\"name state\""
+        area "name" name
+        area "state"
+        record "deploy"
+          cell "state"
+            tag "urgent" color "teal"
+            | blocked
+        record "release"
+          cell "state"
+            tag "done" color "green"
+            | urgent work
+
+  - scenario: an area marked prose keeps its value whole, commas included, and wraps it as text
+    before: |-
+      ::: grid
+      "sev id"
+      "sev desc"
+
+      {id, name}
+      {desc, label Description, prose}
+      {élevé, color orange}
+
+      CVE-2026-101911
+        sev élevé
+        desc Address6 builds a parse diagnostic with no length bound, allowing a single long string to stall the process
+      :::
+    after: |-
+      grid
+        shape "\"sev id\" \"sev desc\""
+        area "sev"
+        area "id" name
+        area "desc" label "Description" prose
+        record "CVE-2026-101911"
+          cell "sev"
+            tag "élevé" color "orange"
+          cell "desc"
+            | Address6 builds a parse diagnostic with no length bound, allowing a single long string to stall the process
+
+  - scenario: an area marked secondary says so, with prose or with items
+    before: |-
+      ::: grid
+      "package version"
+      "cves    notes"
+
+      {cves, secondary}
+      {notes, prose, secondary}
+
+      tar
+        version 6.2.1
+        cves [CVE-2026-59873](https://osv.dev/vulnerability/CVE-2026-59873), [CVE-2026-24842](https://osv.dev/vulnerability/CVE-2026-24842)
+        notes Used by the build, not shipped
+      :::
+    after: |-
+      grid
+        shape "\"package version\" \"cves    notes\""
+        area "package" name
+        area "version"
+        area "cves" secondary
+        area "notes" prose secondary
+        record "tar"
+          cell "version"
+            | 6.2.1
+          cell "cves"
+            | [CVE-2026-59873](https://osv.dev/vulnerability/CVE-2026-59873)
+            | [CVE-2026-24842](https://osv.dev/vulnerability/CVE-2026-24842)
+          cell "notes"
+            | Used by the build, not shipped
+
+  # ── Errors ────────────────────────────────────────────────────────────
+  # Each message says the right form, so that a person or an AI that wrote
+  # the other syntax learns this one.
+
+  - scenario: a row of the shape with no quotes is refused, with the form CSS gives it
+    before: |-
+      ::: grid
+      sev package
+      :::
+    error: 'grid: the shape is a CSS grid-template value. Put each row in quotes: "sev package", line 1'
+
+  - scenario: a shape that the CSS grammar of grid-template refuses is refused
+    before: |-
+      ::: grid
+      "name size"
+      / 1fr wide
+      :::
+    error: "grid: the shape is not a valid CSS grid-template value, line 2"
+
+  - scenario: rows of different lengths are refused, by the rule of the CSS spec
+    before: |-
+      ::: grid
+      "name size"
+      "notes"
+      :::
+    error: "grid: each row of the shape has the same number of cells, and row 2 has 1 where row 1 has 2, line 2"
+
+  - scenario: an area that is not a rectangle is refused, by the rule of the CSS spec
+    before: |-
+      ::: grid
+      "name size name"
+      :::
+    error: "grid: the area name is not a rectangle, line 1"
+
+  - scenario: a word defined twice is refused
+    before: |-
+      ::: grid
+      "name size"
+
+      {size, label Taille}
+      {size, label Poids}
+      :::
+    error: "grid: size is defined twice, line 4"
+
+  - scenario: an attribute that a definition does not know is refused
+    before: |-
+      ::: grid
+      "name size"
+
+      {size, labl Taille}
+      :::
+    error: "grid: no attribute called labl: a definition takes label, name, prose, secondary or color, line 3"
+
+  - scenario: a label or a name mark on a word that is no area is refused
+    before: |-
+      ::: grid
+      "name size"
+
+      {critique, label Critique}
+      :::
+    error: "grid: critique is no area of the shape, so it takes no label, line 3"
+
+  - scenario: secondary on a word that is no area is refused
+    before: |-
+      ::: grid
+      "name size"
+
+      {critique, secondary}
+      :::
+    error: "grid: critique is no area of the shape, so it takes no secondary, line 3"
+
+  - scenario: two areas that hold the name are refused
+    before: |-
+      ::: grid
+      "package version"
+
+      {package, name}
+      {version, name}
+      :::
+    error: "grid: package and version both hold the name, line 4"
+
+  - scenario: a record line whose word is no area of the shape is refused
+    before: |-
+      ::: grid
+      "name version"
+
+      tar
+        vers 6.2.1
+      :::
+    error: "grid: tar names no area called vers, line 4"
+
+  - scenario: a record that fills the area of its name is refused
+    before: |-
+      ::: grid
+      "sev package"
+
+      form-data
+        sev critique
+      :::
+    error: "grid: form-data fills sev, the area that holds its name. Mark another area with {package, name}, line 4"

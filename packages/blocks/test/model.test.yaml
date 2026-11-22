@@ -426,3 +426,10 @@ examples:
         statut  étape
       :::
     error: "model: a group has no column, line 5"
+
+  - scenario: a row of the grid in quotes is refused, and the message says that quotes are for a grid block
+    before: |-
+      ::: model
+      "Project Site"
+      :::
+    error: "model: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, line 1"

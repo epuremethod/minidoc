@@ -3,559 +3,490 @@
 import * as Belt_Array from "@rescript/runtime/lib/es6/Belt_Array.js";
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
+import * as Stdlib_String from "@rescript/runtime/lib/es6/Stdlib_String.js";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
-import * as Primitive_string from "@rescript/runtime/lib/es6/Primitive_string.js";
-import * as Sequence$MinidocBlocks from "./Sequence.mjs";
+import * as Draw$MinidocBlocks from "./Draw.mjs";
+import * as Html$MinidocBlocks from "./Html.mjs";
+import * as Braced$MinidocBlocks from "./Braced.mjs";
+import * as Markdown$MinidocBlocks from "./Markdown.mjs";
 
-function normal(side) {
-  switch (side) {
-    case "Right" :
-      return {
-        x: 1,
-        y: 0
-      };
-    case "Left" :
-      return {
-        x: -1,
-        y: 0
-      };
-    case "Top" :
-      return {
-        x: 0,
-        y: -1
-      };
-    case "Bottom" :
-      return {
-        x: 0,
-        y: 1
-      };
-  }
-}
+let block = "grid";
 
-function place(acrossOpt, rows) {
-  let across = acrossOpt !== undefined ? acrossOpt : 46;
-  let columns = Stdlib_Array.reduce(rows, 0, (most, row) => Math.max(most, row.length));
-  let all = Stdlib_Array.filterMap(rows.flat(), b => b);
-  let widths = Stdlib_Array.fromInitializer(columns, column => {
-    let held = Stdlib_Array.filterMap(rows, row => Stdlib_Option.flatMap(row[column], b => b));
-    if (Primitive_object.equal(held, [])) {
-      return 46;
-    } else {
-      return Math.ceil(Math.max(...held.map(b => b.w)));
-    }
-  });
-  let least = Primitive_object.equal(all, []) ? 0 : Math.min(...all.map(b => b.h));
-  let heights = rows.map(row => {
-    let held = Stdlib_Array.filterMap(row, b => b);
-    if (Primitive_object.equal(held, [])) {
-      return least;
-    } else {
-      return Math.max(...held.map(b => b.h));
-    }
-  });
-  let lefts = [];
-  let x = {
-    contents: 0
-  };
-  widths.forEach(w => {
-    lefts.push(x.contents);
-    x.contents = x.contents + w + across;
-  });
-  let tops = [];
-  let y = {
-    contents: 0
-  };
-  heights.forEach(h => {
-    tops.push(y.contents);
-    y.contents = y.contents + h + 84;
-  });
-  let bands = rows.map(row => {
-    let held = Stdlib_Array.filterMap(row, b => b);
-    if (Primitive_object.equal(held, [])) {
-      return least;
-    } else {
-      return Math.min(...held.map(b => b.h));
-    }
-  });
-  let boxes = [];
-  rows.forEach((row, line) => {
-    row.forEach((cell, column) => Stdlib_Option.forEach(cell, cell => {
-      let x = lefts[column];
-      let y = tops[line];
-      let w = widths[column];
-      boxes.push({
-        name: cell.name,
-        data: cell.data,
-        row: line,
-        column: column,
-        x: x,
-        y: y,
-        w: w,
-        h: cell.h,
-        band: bands[line],
-        middle: y + cell.h / 2,
-        centre: x + w / 2
-      });
+let valid = ((value) => {
+  if (globalThis.CSS && typeof globalThis.CSS.supports === "function")
+    return globalThis.CSS.supports("grid-template", value)
+  const require = process.getBuiltinModule("module").createRequire(import.meta.url)
+  const tree = require("css-tree")
+  return !tree.lexer.matchProperty("grid-template", tree.parse(value, { context: "value" })).error
+});
+
+let strings = ((line) => [...line.matchAll(/"([^"]*)"|'([^']*)'/g)].map(m => m[1] ?? m[2]));
+
+let shapeStart = new RegExp(`^["'\\[/]`);
+
+let dots = new RegExp("^\\.+$");
+
+let labelAttribute = new RegExp("^label\\s+(\\S.*)$");
+
+function rowsOf(lines) {
+  return lines.flatMap(param => {
+    let at = param[1];
+    return strings(param[0]).map(text => ({
+      cells: Stdlib_Array.filterMap(text.trim().split(/\s+/), x => x).filter(c => c !== "").map(c => {
+        if (dots.test(c)) {
+          return;
+        } else {
+          return c;
+        }
+      }),
+      at: at
     }));
   });
+}
+
+function checkRows(rows) {
+  let first = rows[0];
+  if (first !== undefined) {
+    let width = first.cells.length;
+    rows.forEach((row, index) => {
+      if (row.cells.length !== width) {
+        return Html$MinidocBlocks.fail(block + `: each row of the shape has the same number of cells, and row ` + (index + 1 | 0).toString() + ` has ` + row.cells.length.toString() + ` where row 1 has ` + width.toString() + `, ` + row.at);
+      }
+    });
+  }
+  let areas = [];
+  rows.forEach(row => {
+    row.cells.forEach(cell => Stdlib_Option.forEach(cell, name => {
+      if (!areas.includes(name)) {
+        areas.push(name);
+        return;
+      }
+    }));
+  });
+  areas.forEach(name => {
+    let found = [];
+    rows.forEach((row, r) => {
+      row.cells.forEach((cell, c) => {
+        if (Primitive_object.equal(cell, name)) {
+          found.push([
+            r,
+            c
+          ]);
+          return;
+        }
+      });
+    });
+    let rs = found.map(prim => prim[0]);
+    let cs = found.map(prim => prim[1]);
+    let top = Math.min(...rs);
+    let bottom = Math.max(...rs);
+    let left = Math.min(...cs);
+    let right = Math.max(...cs);
+    if (found.length !== (((bottom - top | 0) + 1 | 0) * ((right - left | 0) + 1 | 0) | 0)) {
+      return Html$MinidocBlocks.fail(block + `: the area ` + name + ` is not a rectangle, ` + rows[top].at);
+    }
+  });
+  return areas;
+}
+
+function items(value) {
+  let found = [];
+  let current = {
+    contents: ""
+  };
+  let depth = {
+    contents: 0
+  };
+  let code = {
+    contents: false
+  };
+  value.split("").forEach(c => {
+    let exit = 0;
+    switch (c) {
+      case "(" :
+      case "[" :
+        exit = 1;
+        break;
+      case ")" :
+      case "]" :
+        exit = 2;
+        break;
+      case "`" :
+        code.contents = !code.contents;
+        break;
+    }
+    switch (exit) {
+      case 1 :
+        if (!code.contents) {
+          depth.contents = depth.contents + 1 | 0;
+        }
+        break;
+      case 2 :
+        if (!code.contents) {
+          depth.contents = Math.max(0, depth.contents - 1 | 0);
+        }
+        break;
+    }
+    if (c === "," && depth.contents === 0 && !code.contents) {
+      found.push(current.contents);
+      current.contents = "";
+    } else {
+      current.contents = current.contents + c;
+    }
+  });
+  found.push(current.contents);
+  return found.map(prim => prim.trim()).filter(i => i !== "");
+}
+
+function readDefinition(line, at) {
+  let match = Braced$MinidocBlocks.read(line.trim(), block, at);
+  let definition = Stdlib_Array.reduce(match.attributes, {
+    label: undefined,
+    holdsName: false,
+    prose: false,
+    secondary: false,
+    color: undefined,
+    at: at
+  }, (d, attribute) => {
+    let match = labelAttribute.exec(attribute);
+    let match$1 = Braced$MinidocBlocks.color(attribute);
+    switch (attribute) {
+      case "name" :
+        return {
+          label: d.label,
+          holdsName: true,
+          prose: d.prose,
+          secondary: d.secondary,
+          color: d.color,
+          at: d.at
+        };
+      case "prose" :
+        return {
+          label: d.label,
+          holdsName: d.holdsName,
+          prose: true,
+          secondary: d.secondary,
+          color: d.color,
+          at: d.at
+        };
+      case "secondary" :
+        return {
+          label: d.label,
+          holdsName: d.holdsName,
+          prose: d.prose,
+          secondary: true,
+          color: d.color,
+          at: d.at
+        };
+      default:
+        if (!(match == null)) {
+          return {
+            label: Stdlib_Option.flatMap(match.slice(1)[0], x => x),
+            holdsName: d.holdsName,
+            prose: d.prose,
+            secondary: d.secondary,
+            color: d.color,
+            at: d.at
+          };
+        }
+        if (match$1 !== undefined) {
+          return {
+            label: d.label,
+            holdsName: d.holdsName,
+            prose: d.prose,
+            secondary: d.secondary,
+            color: match$1,
+            at: d.at
+          };
+        }
+        let first = attribute.split(" ")[0];
+        return Html$MinidocBlocks.fail(block + `: no attribute called ` + first + `: a definition takes label, name, prose, secondary or color, ` + at);
+    }
+  });
   return [
-    boxes,
-    Stdlib_Array.reduce(boxes, 0, (most, b) => Math.max(most, b.x + b.w))
+    match.text,
+    definition
   ];
 }
 
-function along(t, p0, p1, p2, p3) {
-  let u = 1 - t;
-  return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
-}
-
-function turns(p0, p1, p2, p3) {
-  let p = p1 - p0;
-  let q = p2 - p1;
-  let r = p3 - p2;
-  let a = p - 2 * q + r;
-  let b = 2 * (q - p);
-  let roots;
-  if (a === 0) {
-    roots = b === 0 ? [] : [- p / b];
-  } else {
-    let d = b * b - 4 * a * p;
-    roots = d < 0 ? [] : [
-        (- b + Math.sqrt(d)) / (2 * a),
-        (- b - Math.sqrt(d)) / (2 * a)
-      ];
-  }
-  return Belt_Array.concatMany([
-    [
-      0,
-      1
-    ],
-    roots.filter(t => {
-      if (t > 0) {
-        return t < 1;
-      } else {
-        return false;
-      }
-    })
-  ]).map(t => along(t, p0, p1, p2, p3));
-}
-
-function shape(way, boxes, forks) {
-  let get = name => Stdlib_Option.getOrThrow(boxes.findLast(b => b.name === name), undefined);
-  let from = get(way.from);
-  let to = get(way.to);
-  let match;
-  if (from.name === to.name) {
-    match = [
-      "Right",
-      "Top"
-    ];
-  } else if (from.row === to.row) {
-    let low = Math.min(from.column, to.column);
-    let high = Math.max(from.column, to.column);
-    let blocked = boxes.some(b => {
-      if (b.row === from.row && b.column > low) {
-        return b.column < high;
-      } else {
-        return false;
-      }
-    });
-    match = blocked ? [
-        "Top",
-        "Top"
-      ] : (
-        to.column > from.column ? [
-            "Right",
-            "Left"
-          ] : [
-            "Left",
-            "Right"
-          ]
-      );
-  } else {
-    match = forks && to.column > from.column ? [
-        "Right",
-        "Left"
-      ] : (
-        to.row > from.row ? [
-            "Bottom",
-            "Top"
-          ] : [
-            "Top",
-            "Bottom"
-          ]
-      );
-  }
-  return {
-    way: way,
-    from: from,
-    to: to,
-    fromSide: match[0],
-    toSide: match[1],
-    forks: forks,
-    tail: undefined,
-    head: undefined
+function read(text, caption) {
+  let shape = [];
+  let definitions = {};
+  let order = [];
+  let records = [];
+  let areas = {
+    contents: []
   };
-}
-
-function sign(x) {
-  if (x > 0) {
-    return 1;
-  } else if (x < 0) {
-    return -1;
-  } else {
-    return 0;
-  }
-}
-
-function orElse(first, second) {
-  if (first !== 0) {
-    return first;
-  } else {
-    return second;
-  }
-}
-
-function anchor(lines) {
-  let sides = [];
-  let put = (box, side, line, far) => {
-    let match = sides.find(param => {
-      if (param[0].name === box.name) {
-        return param[1] === side;
-      } else {
-        return false;
-      }
-    });
-    if (match !== undefined) {
-      match[2].push([
-        line,
-        far
-      ]);
-    } else {
-      sides.push([
-        box,
-        side,
-        [[
-            line,
-            far
-          ]]
-      ]);
+  let part = {
+    contents: 0
+  };
+  let endShape = () => {
+    let value = shape.map(prim => prim[0]).join(" ");
+    areas.contents = checkRows(rowsOf(shape));
+    if (!valid(value)) {
+      let prefix = index => shape.slice(0, index + 1 | 0).map(prim => prim[0]).join(" ");
+      let index = shape.findIndex((param, index) => !valid(prefix(index)));
+      let match = shape[index < 0 ? shape.length - 1 | 0 : index];
+      Html$MinidocBlocks.fail(block + `: the shape is not a valid CSS grid-template value, ` + match[1]);
     }
+    part.contents = 1;
   };
-  let loops = {};
-  lines.forEach(line => {
-    if (line.from.name === line.to.name) {
-      let box = line.from;
-      let index = Stdlib_Option.getOr(loops[box.name], 0);
-      loops[box.name] = index + 1 | 0;
-      let inset = 20 * (index + 1 | 0);
-      line.tail = {
-        x: box.x + box.w,
-        y: box.y + Math.min(inset, box.band / 2)
-      };
-      line.head = {
-        x: box.x + box.w - Math.min(inset, box.w / 2),
-        y: box.y
-      };
+  text.split("\n").forEach((raw, index) => {
+    let line = raw.trimEnd();
+    let at = `line ` + (index + 1 | 0).toString();
+    let trimmed = line.trim();
+    if (trimmed === "") {
+      if (part.contents === 0 && Primitive_object.notequal(shape, [])) {
+        return endShape();
+      } else {
+        return;
+      }
+    }
+    if (part.contents === 0) {
+      if (!shapeStart.test(trimmed)) {
+        Html$MinidocBlocks.fail(block + `: the shape is a CSS grid-template value. Put each row in quotes: "` + trimmed + `", ` + at);
+      }
+      shape.push([
+        trimmed,
+        at
+      ]);
       return;
     }
-    put(line.from, line.fromSide, line, line.to);
-    put(line.to, line.toSide, line, line.from);
-  });
-  sides.forEach(param => {
-    let ends = param[2];
-    let side = param[1];
-    let box = param[0];
-    let across = side === "Top" || side === "Bottom";
-    let reach = far => Math.abs(far.middle - box.middle) * sign(orElse(far.centre - box.centre, 1));
-    ends.sort((param, param$1) => {
-      let other = param$1[1];
-      let one = param[1];
-      if (across) {
-        return orElse(one.centre - other.centre, reach(other) - reach(one));
-      } else {
-        return one.middle - other.middle;
+    if (line.startsWith(" ") || line.startsWith("\t")) {
+      let record = records.at(-1);
+      if (record === undefined) {
+        return Html$MinidocBlocks.fail(block + `: a line for an area outside a record, ` + at);
       }
-    });
-    let leaves = param => {
-      let line = param[0];
-      if (line.forks && side === "Right" && line.from.name === box.name) {
-        return line.fromSide === "Right";
-      } else {
-        return false;
-      }
-    };
-    let fork = {
-      contents: undefined
-    };
-    let slots = {
-      contents: 0
-    };
-    let indices = ends.map(end => {
-      let take = () => {
-        let index = slots.contents;
-        slots.contents = index + 1 | 0;
-        return index;
-      };
-      let match = leaves(end);
-      let match$1 = fork.contents;
-      if (!match) {
-        return take();
-      }
-      if (match$1 !== undefined) {
-        return match$1;
-      }
-      let index = take();
-      fork.contents = index;
-      return index;
-    });
-    let run = across ? box.w : box.band;
-    let start = across ? box.x : box.y;
-    let count = slots.contents + 1 | 0;
-    ends.forEach((param, index) => {
-      let line = param[0];
-      let index$1 = indices[index];
-      let at = start + run * (index$1 + 1 | 0) / count;
-      let point = across ? ({
-          x: at,
-          y: side === "Top" ? box.y : box.y + box.h
-        }) : ({
-          x: side === "Left" ? box.x : box.x + box.w,
-          y: at
-        });
-      if (line.from.name === box.name && line.fromSide === side && Stdlib_Option.isNone(line.tail)) {
-        line.tail = point;
-      } else {
-        line.head = point;
-      }
-    });
-  });
-  return lines;
-}
-
-function stub(x, y, towardX, towardY, length) {
-  let run = Math.hypot(towardX - x, towardY - y);
-  if (run === 0) {
-    return [
-      x,
-      y
-    ];
-  } else {
-    return [
-      x + (towardX - x) / run * length,
-      y + (towardY - y) / run * length
-    ];
-  }
-}
-
-function draw(line, paired) {
-  let tail = Stdlib_Option.getOrThrow(line.tail, undefined);
-  let head = Stdlib_Option.getOrThrow(line.head, undefined);
-  let out = normal(line.fromSide);
-  let into = normal(line.toSide);
-  let span = Math.hypot(head.x - tail.x, head.y - tail.y);
-  let loop = line.from.name === line.to.name;
-  let pull = loop ? 64 : (
-      line.forks && line.fromSide === "Right" && line.toSide === "Left" && line.from.row !== line.to.row ? Math.abs(head.x - tail.x) / 2 : Math.min(Math.max(span * 0.45, 34), 96)
-    );
-  let one_x = tail.x + out.x * pull;
-  let one_y = tail.y + out.y * pull;
-  let other_x = head.x + into.x * pull;
-  let other_y = head.y + into.y * pull;
-  let at = t => ({
-    x: along(t, tail.x, one_x, other_x, head.x),
-    y: along(t, tail.y, one_y, other_y, head.y)
-  });
-  let where = line.way.at;
-  let middle = at(where);
-  let ahead = at(Math.min(where + 0.04, 1));
-  let behind = at(Math.max(where - 0.04, 0));
-  let run = orElse(Math.hypot(ahead.x - behind.x, ahead.y - behind.y), 1);
-  let left_x = (ahead.y - behind.y) / run;
-  let left_y = (behind.x - ahead.x) / run;
-  let left = {
-    x: left_x,
-    y: left_y
-  };
-  let away_x = middle.x - (line.from.centre + line.to.centre) / 2;
-  let away_y = middle.y - (line.from.middle + line.to.middle) / 2;
-  let outward = left_x * away_x + left_y * away_y >= 0;
-  let flipped = line.way.right || paired && !outward;
-  let side = flipped ? ({
-      x: - left_x,
-      y: - left_y
-    }) : left;
-  let match;
-  if (loop) {
-    let most = Math.max(...turns(tail.x, one_x, other_x, head.x));
-    let top = Math.min(...turns(tail.y, one_y, other_y, head.y));
-    match = [
-      most + 11,
-      (top + tail.y) / 2 + 4,
-      "start"
-    ];
-  } else {
-    match = [
-      middle.x + side.x * 11,
-      middle.y + side.y * 11 + (
-        side.y < -0.5 ? -7 : (
-            side.y > 0.5 ? 9 : 4
-          )
-      ),
-      side.x > 0.5 ? "start" : (
-          side.x < -0.5 ? "end" : "middle"
-        )
-    ];
-  }
-  return {
-    way: line.way,
-    points: [
-      tail.x,
-      tail.y,
-      one_x,
-      one_y,
-      other_x,
-      other_y,
-      head.x,
-      head.y
-    ],
-    x: match[0],
-    y: match[1],
-    anchor: match[2],
-    ridden: [
-      0,
-      0.25,
-      0.5,
-      0.75,
-      1
-    ].map(at)
-  };
-}
-
-function pairKey(one, other) {
-  return [
-    one,
-    other
-  ].toSorted(Primitive_string.compare).join(" ");
-}
-
-function route(forksOpt, ways, boxes) {
-  let forks = forksOpt !== undefined ? forksOpt : false;
-  let lines = anchor(ways.map(way => shape(way, boxes, forks)));
-  let pairs = {};
-  lines.forEach(line => {
-    let key = pairKey(line.from.name, line.to.name);
-    pairs[key] = Stdlib_Option.getOr(pairs[key], 0) + 1 | 0;
-  });
-  return lines.map(line => draw(line, Stdlib_Option.getOr(pairs[pairKey(line.from.name, line.to.name)], 0) > 1));
-}
-
-function frame(boxes, drawn, right) {
-  let ridden = drawn.flatMap(d => d.ridden.map(p => p.y));
-  let top = Math.min(...Belt_Array.concatMany([
-    boxes.map(b => b.y),
-    ridden,
-    drawn.map(d => d.y - 12)
-  ]));
-  let bottom = Math.max(...Belt_Array.concatMany([
-    boxes.map(b => b.y + b.h),
-    ridden,
-    drawn.map(d => d.y + 6)
-  ]));
-  let reaches = drawn.flatMap(d => {
-    if (d.way.label === "") {
-      return [];
+      let space = Stdlib_String.searchOpt(trimmed, /\s/);
+      let match = space !== undefined ? [
+          trimmed.slice(0, space),
+          trimmed.slice(space).trim()
+        ] : [
+          trimmed,
+          ""
+        ];
+      record.lines.push([
+        match[0],
+        match[1],
+        at
+      ]);
+      return;
     }
-    let run = Sequence$MinidocBlocks.width(d.way.label, 11);
-    let left = d.anchor === "start" ? d.x : (
-        d.anchor === "end" ? d.x - run : d.x - run / 2
-      );
-    return [
-      left,
-      left + run
-    ];
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      let match$1 = readDefinition(trimmed, at);
+      let definition = match$1[1];
+      let word = match$1[0];
+      if (word in definitions) {
+        Html$MinidocBlocks.fail(block + `: ` + word + ` is defined twice, ` + at);
+      }
+      if (!areas.contents.includes(word)) {
+        if (definition.label !== undefined) {
+          Html$MinidocBlocks.fail(block + `: ` + word + ` is no area of the shape, so it takes no label, ` + at);
+        }
+        if (definition.holdsName) {
+          Html$MinidocBlocks.fail(block + `: ` + word + ` is no area of the shape, so it takes no name, ` + at);
+        }
+        if (definition.prose) {
+          Html$MinidocBlocks.fail(block + `: ` + word + ` is no area of the shape, so it takes no prose, ` + at);
+        }
+        if (definition.secondary) {
+          Html$MinidocBlocks.fail(block + `: ` + word + ` is no area of the shape, so it takes no secondary, ` + at);
+        }
+      }
+      if (definition.holdsName) {
+        order.forEach(other => {
+          if (definitions[other].holdsName) {
+            return Html$MinidocBlocks.fail(block + `: ` + other + ` and ` + word + ` both hold the name, ` + at);
+          }
+        });
+      }
+      definitions[word] = definition;
+      order.push(word);
+      return;
+    }
+    records.push({
+      name: trimmed,
+      lines: [],
+      at: at
+    });
   });
-  let left = Math.min(...Belt_Array.concatMany([
-    [0],
-    reaches
-  ]));
-  let w = Math.max(...Belt_Array.concatMany([
-    [right],
-    reaches
-  ])) - left;
+  if (part.contents === 0 && Primitive_object.notequal(shape, [])) {
+    endShape();
+  }
+  let areas$1 = areas.contents;
+  let nameArea = Stdlib_Option.getOr(Stdlib_Option.orElse(areas$1.find(a => Stdlib_Option.mapOr(definitions[a], false, d => d.holdsName)), areas$1[0]), "");
+  let item = text => {
+    let color = Stdlib_Option.flatMap(definitions[text], d => d.color);
+    if (color !== undefined) {
+      return {
+        TAG: "Tag",
+        text: text,
+        color: color
+      };
+    } else {
+      return {
+        TAG: "Plain",
+        _0: text
+      };
+    }
+  };
   return {
-    left: left - 10,
-    top: top - 10,
-    width: w + 10 * 2,
-    height: bottom - top + 10 * 2
+    caption: caption,
+    shape: shape.map(prim => prim[0]).join(" "),
+    areas: areas$1.map(name => {
+      let d = definitions[name];
+      return {
+        name: name,
+        label: Stdlib_Option.flatMap(d, d => d.label),
+        holdsName: name === nameArea,
+        prose: Stdlib_Option.mapOr(d, false, d => d.prose),
+        secondary: Stdlib_Option.mapOr(d, false, d => d.secondary)
+      };
+    }),
+    records: records.map(record => {
+      let filled = {};
+      record.lines.forEach(param => {
+        let at = param[2];
+        let value = param[1];
+        let area = param[0];
+        if (!areas$1.includes(area)) {
+          Html$MinidocBlocks.fail(block + `: ` + record.name + ` names no area called ` + area + `, ` + at);
+        }
+        if (area === nameArea) {
+          let other = Stdlib_Option.getOr(areas$1.find(a => a !== nameArea), "another");
+          Html$MinidocBlocks.fail(block + `: ` + record.name + ` fills ` + area + `, the area that holds its name. Mark another area with {` + other + `, name}, ` + at);
+        }
+        if (area in filled) {
+          Html$MinidocBlocks.fail(block + `: ` + record.name + ` fills ` + area + ` twice, ` + at);
+        }
+        let prose = Stdlib_Option.mapOr(definitions[area], false, d => d.prose);
+        filled[area] = prose ? (
+            value === "" ? [] : [{
+                  TAG: "Plain",
+                  _0: value
+                }]
+          ) : items(value).map(item);
+      });
+      return {
+        name: record.name,
+        cells: Stdlib_Array.filterMap(areas$1, area => Stdlib_Option.map(filled[area], items => [
+          area,
+          items
+        ]))
+      };
+    })
   };
 }
 
-function placedText(d) {
-  if (d.way.label === "") {
-    return;
+let nl = Draw$MinidocBlocks.string("\n");
+
+function inline(md, source) {
+  return Draw$MinidocBlocks.raw(md.renderInline(source, Markdown$MinidocBlocks.env()));
+}
+
+function prose(item, md) {
+  if (item.TAG === "Plain") {
+    return inline(md, item._0);
   } else {
-    return [
-      {
-        x: Math.round(d.x),
-        y: Math.round(d.y),
-        text: d.way.label
-      },
-      d.anchor
-    ];
+    return Draw$MinidocBlocks.string(item.text);
   }
 }
 
-let width = Sequence$MinidocBlocks.width;
+function drawItem(md, item) {
+  if (item.TAG === "Plain") {
+    return Draw$MinidocBlocks.Elements.jsx("span", {
+      class: "grid__item",
+      children: inline(md, item._0)
+    });
+  } else {
+    return Draw$MinidocBlocks.Elements.jsx("span", {
+      class: "grid__item grid__tag",
+      style: Braced$MinidocBlocks.tone(item.color),
+      children: Draw$MinidocBlocks.string(item.text)
+    });
+  }
+}
 
-let capture = Sequence$MinidocBlocks.capture;
+function heading(area) {
+  return Stdlib_Option.getOr(area.label, area.name);
+}
 
-let gapX = 46;
+function cell(recordOpt, area, content) {
+  let record = recordOpt !== undefined ? recordOpt : false;
+  return Draw$MinidocBlocks.Elements.jsx("div", {
+    class: record && area.secondary ? "grid__cell grid__cell--secondary" : "grid__cell",
+    style: `grid-area: ` + area.name,
+    "data-label": heading(area),
+    children: content
+  });
+}
 
-let lane = 46;
+function draw(md, grid) {
+  let rows = Belt_Array.concatMany([
+    [Draw$MinidocBlocks.Elements.jsx("div", {
+        class: "grid__record grid__record--head",
+        "aria-hidden": "true",
+        children: Draw$MinidocBlocks.array(grid.areas.map(area => cell(undefined, area, Draw$MinidocBlocks.string(heading(area)))))
+      })],
+    grid.records.map(record => Draw$MinidocBlocks.Elements.jsx("div", {
+      class: "grid__record",
+      children: Draw$MinidocBlocks.array(Stdlib_Array.filterMap(grid.areas, area => {
+        if (area.holdsName) {
+          return cell(true, area, Draw$MinidocBlocks.Elements.jsx("span", {
+            class: "grid__name",
+            children: inline(md, record.name)
+          }));
+        } else {
+          return Stdlib_Option.map(record.cells.find(param => param[0] === area.name), param => {
+            let items = param[1];
+            return cell(true, area, area.prose ? Draw$MinidocBlocks.array(items.map(i => prose(i, md))) : Draw$MinidocBlocks.joined(items.map(i => drawItem(md, i)), ", "));
+          });
+        }
+      }))
+    }))
+  ]);
+  return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
+    children: Draw$MinidocBlocks.array([
+      Draw$MinidocBlocks.Elements.jsxs("figure", {
+        class: "grid",
+        style: `--grid: ` + grid.shape,
+        children: Draw$MinidocBlocks.array([
+          Stdlib_Option.mapOr(grid.caption, Draw$MinidocBlocks.$$null, c => Draw$MinidocBlocks.Elements.jsx("figcaption", {
+            class: "grid__caption",
+            children: Draw$MinidocBlocks.string(c)
+          })),
+          Draw$MinidocBlocks.array(rows)
+        ])
+      }),
+      nl
+    ])
+  });
+}
 
-let gapY = 84;
+let fail = Html$MinidocBlocks.fail;
 
-let margin = 10;
-
-let pull = 0.45;
-
-let pullLeast = 34;
-
-let pullMost = 96;
-
-let labelOff = 11;
-
-let loopInset = 20;
-
-let loopPull = 64;
+let text = Draw$MinidocBlocks.string;
 
 export {
-  width,
-  capture,
-  gapX,
-  lane,
-  gapY,
-  margin,
-  pull,
-  pullLeast,
-  pullMost,
-  labelOff,
-  normal,
-  place,
-  along,
-  turns,
-  shape,
-  sign,
-  orElse,
-  loopInset,
-  loopPull,
-  anchor,
-  stub,
+  fail,
+  block,
+  valid,
+  strings,
+  shapeStart,
+  dots,
+  labelAttribute,
+  rowsOf,
+  checkRows,
+  items,
+  readDefinition,
+  read,
+  text,
+  nl,
+  inline,
+  prose,
+  drawItem,
+  heading,
+  cell,
   draw,
-  pairKey,
-  route,
-  frame,
-  placedText,
 }
-/* Sequence-MinidocBlocks Not a pure module */
+/* shapeStart Not a pure module */

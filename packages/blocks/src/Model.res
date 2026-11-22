@@ -39,7 +39,7 @@ type table = {
 }
 /** What joins two tables: the two ends of a relation, a parent to its subclass, or a process. */
 type join = Ends(ModelOp.arity, ModelOp.arity) | Parent | Process
-type relation = {from: string, to: string, join: join, way: Grid.way, color: option<string>}
+type relation = {from: string, to: string, join: join, way: Placement.way, color: option<string>}
 
 let nameLine = RegExp.fromString("^[\\p{L}\\p{N}_.\\-]+$", ~flags="u")
 // A table's head line may name the tenant its rows carry: `Account #sonya`.
@@ -177,6 +177,8 @@ let readText = text => {
             None
           } else if String.startsWith(c, "{") || RegExp.test(nameLine, c) {
             Some(named(marks, c, at))
+          } else if String.startsWith(c, "\"") {
+            fail(`model: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, ${at}`)
           } else {
             fail(`model: cannot read the grid at ${at}`)
           }
@@ -342,11 +344,11 @@ let read = (text, caption): drawing<ModelOp.t> => {
       columns: [],
       groups: [],
     })
-  let (boxes, right) = Grid.place(
+  let (boxes, right) = Placement.place(
     ~across,
     grid->Array.map(row =>
       row->Array.map(c =>
-        c->Option.map((name): Grid.box<(table, widths)> => {
+        c->Option.map((name): Placement.box<(table, widths)> => {
           let table = described(name)
           let (widths, w, h) = measure(table)
           {name, w, h, data: (table, widths)}
@@ -354,14 +356,14 @@ let read = (text, caption): drawing<ModelOp.t> => {
       )
     ),
   )
-  let drawn = Grid.route(relations->Array.map(r => r.way), boxes)
+  let drawn = Placement.route(relations->Array.map(r => r.way), boxes)
   {
     ops: [
-      ModelOp.Frame(Grid.frame(boxes, drawn, right)),
+      ModelOp.Frame(Placement.frame(boxes, drawn, right)),
       ...drawn->Array.mapWithIndex((d, index) => {
         let relation = relations->Array.getUnsafe(index)
         let {color} = relation
-        let label = Grid.placedText(d)
+        let label = Placement.placedText(d)
         switch relation.join {
         | Ends(from, to) => ModelOp.Link({from, to, points: d.points, label, color})
         | Parent => ModelOp.Parent({points: d.points, label, color})
@@ -453,7 +455,7 @@ let reach = (arity: ModelOp.arity) =>
   | ModelOp.Any => 18.
   }
 
-let stub = Grid.stub
+let stub = Placement.stub
 
 // An end takes no colour from the line that uses it, so a coloured line
 // gets ends of its own hue: their ids end in `-hue-<hue>`.

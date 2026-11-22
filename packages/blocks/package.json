@@ -1,7 +1,7 @@
 {
   "name": "@minidoc/blocks",
   "version": "0.2.0",
-  "description": "Common ::: blocks for minidoc sites: callouts, quotes, flows, plans, screens, sequences, state machines, database models and API calls, written as HTML, and drawn in React by @minidoc/live",
+  "description": "Common ::: blocks for minidoc sites: callouts, quotes, flows, plans, screens, sequences, state machines, database models, grids of records and API calls, written as HTML, and drawn in React by @minidoc/live",
   "author": "Gaspard Anna Bucher <g.a.bucher@midasum.com>",
   "license": "MIT",
   "homepage": "https://minidoc.dev/blocks.html",
@@ -52,6 +52,7 @@
   },
   "dependencies": {
     "@rescript/runtime": "12.3.1",
+    "css-tree": "3.2.1",
     "markdown-it": "14.3.0",
     "markdown-it-anchor": "9.2.0",
     "yaml": "^2.8.0"

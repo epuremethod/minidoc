@@ -107,6 +107,7 @@ let keys = (options: options) => [
   "sequence",
   "states",
   "model",
+  "grid",
   "changelog",
   "release",
   ...options.extra->Option.getOr([])->Array.map(e => e.name),
@@ -287,6 +288,7 @@ let rec readIn = (ctx, page, source, offset) =>
       | "sequence" => Sequence(Sequence.read(body, caption(info), ctx.sequenceKinds))
       | "states" => States(States.read(body, caption(info), ctx.statesKinds))
       | "model" => Model(Model.read(body, caption(info)))
+      | "grid" => Grid(Grid.read(body, caption(info)))
       | "changelog" | "release" =>
         Changelog.read(~name, ~info, ~body, ~line, ~load=path =>
           switch ctx.read {
@@ -399,6 +401,7 @@ let rec drawIn = (ctx, nodes, env, filed, ~whole=false) =>
         {Model.draw(drawing)}
         nl
       </>
+    | Grid(grid) => Grid.draw(ctx.md, grid)
     | Changelog({last, entries}) =>
       <>
         {Changelog.draw(ctx.md, ctx.lang, ~last, entries)}

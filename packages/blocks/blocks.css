@@ -380,6 +380,35 @@ marker[style*="--tone"] .model__end, marker[style*="--tone"] .model__ring, marke
 .release__version { font-weight: 700; }
 .release__date { color: var(--blocks-muted); }
 
+/* A grid: a header, then a record per row, each laid out on the shape the
+   source gives, which `--grid` carries to `grid-template`. An item never
+   breaks inside: a cell wraps between its items. A word with a hue is a
+   chip, mixed as a callout's label is. A grid narrower than 30em stacks
+   each record's areas, each after its label. */
+.grid { container-type: inline-size; min-width: 0; margin: 1.25em 0; padding: 0; color: var(--blocks-ink); font-size: .9em; line-height: 1.5; font-variant-numeric: tabular-nums; print-color-adjust: exact; }
+.grid__caption { margin: 0 0 .5em; font-weight: 650; }
+.grid__record { display: grid; grid-template: var(--grid); gap: .1em 1em; align-items: baseline; padding: .5em 0; border-bottom: 1px solid var(--blocks-line); }
+.grid__record--head { padding-top: 0; color: var(--blocks-muted); font-size: .92em; font-weight: 650; border-bottom-color: var(--blocks-stroke); }
+.grid__cell { min-width: 0; }
+.grid__name { font-weight: 650; }
+.grid__item { white-space: nowrap; }
+.grid__cell--secondary { color: var(--blocks-muted); font-size: .88em; }
+.grid__tag {
+  display: inline-block;
+  padding: 0 .45em;
+  border: 1px solid color-mix(in srgb, var(--tone) var(--edge-amount), var(--blocks-surface));
+  border-radius: var(--callout-radius);
+  background: color-mix(in srgb, var(--tone) var(--fill-amount), var(--blocks-surface));
+  color: color-mix(in srgb, var(--tone) var(--drawing-ink-amount, 80%), var(--blocks-ink));
+  font-size: .94em;
+  line-height: 1.45;
+}
+@container (max-width: 30em) {
+  .grid__record { display: block; }
+  .grid__record--head { display: none; }
+  .grid__cell::before { content: attr(data-label) " "; color: var(--blocks-muted); font-weight: 650; }
+}
+
 /* The page around the blocks */
 
 :not(pre) > code.code--mark { padding: .12em .35em; border-radius: 3px; background: var(--tone-mark); color: var(--mark-ink); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; print-color-adjust: exact; }

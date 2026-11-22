@@ -1555,3 +1555,43 @@ entry of ten keys a form. Refused: the callouts in a page's frontmatter,
 in a `callouts/` folder, or in a config file.
 
 Costs: a folder with no `index.html` has only the common callouts.
+
+## 2026-11-19: A grid of records takes its shape as CSS grid-template, to the letter
+
+`::: grid` draws records, such as the packages of a security scan, on a
+shape of the writer's own. It has three parts, with a blank line between
+them: the shape, a CSS `grid-template` value written as CSS writes it;
+the definitions, one word in braces on each line, with `label`, `name`
+or `color`; and the data, a name and one indented line for each area. A
+value is split at its commas, outside a link and outside code, and a
+line wraps only between two items. An area marked `prose` keeps its
+value whole and wraps it as text. An area marked `secondary` is drawn
+smaller, its plain text muted: the source names the role, and the theme
+gives the look, as `--blocks-muted` does elsewhere. A word with a
+`color` is a chip.
+
+The editor's table stays a GitHub table. Areas, widths and coloured tags
+have no GitHub syntax, so they are a block of `@minidoc/blocks`, and the
+editor changes nothing.
+
+The shape is CSS because an AI and a developer know it already. A
+dialect with no quotes looked like CSS and like the grid of `states`,
+and was neither. Two different things now look different: in `states`
+and `model` a word is a box and the drawing finds its size; in `grid` a
+word is an area and the shape gives the sizes. Each refuses the other's
+form with a message that teaches it. In Node, `css-tree` checks the
+value against the grammar of the spec; in a browser, `CSS.supports`
+does. minidoc checks the two rules the grammar does not hold: rows of
+one length, and areas that are rectangles.
+
+Refused: tags declared at their first mention in the data, or labels
+inside the shape; the definitions keep the shape pure CSS and the data
+plain values. Refused: the name in the first area that a record leaves
+empty, which moved when a record had no line for it. Refused: a colspan,
+or groups of rows, in the editor's table. Refused: items that wrap inside
+themselves only when wider than their cell, in place of `prose`: a
+sentence split at a comma jumps to the next line.
+
+Costs: on GitHub the block shows as plain paragraphs. `css-tree` is a
+dependency of the package, loaded only in Node. The two checks are not
+the same code.

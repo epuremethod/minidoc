@@ -6,11 +6,11 @@ import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Draw$MinidocBlocks from "./Draw.mjs";
-import * as Grid$MinidocBlocks from "./Grid.mjs";
 import * as Html$MinidocBlocks from "./Html.mjs";
 import * as Model$MinidocBlocks from "./Model.mjs";
 import * as Braced$MinidocBlocks from "./Braced.mjs";
 import * as Sequence$MinidocBlocks from "./Sequence.mjs";
+import * as Placement$MinidocBlocks from "./Placement.mjs";
 
 let defaultKind = "step";
 
@@ -110,7 +110,11 @@ function readText(text, keys) {
         };
       }
       if (!cellLine.test(c)) {
-        return Html$MinidocBlocks.fail(`states: cannot read the grid at ` + at);
+        if (c.startsWith("\"")) {
+          return Html$MinidocBlocks.fail(`states: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, ` + at);
+        } else {
+          return Html$MinidocBlocks.fail(`states: cannot read the grid at ` + at);
+        }
       }
       let match$1 = c.split(":");
       if (match$1.length !== 2) {
@@ -180,14 +184,14 @@ function read(text, caption, kinds) {
       return false;
     }
   });
-  let match$1 = Grid$MinidocBlocks.place(forks ? Model$MinidocBlocks.across : Grid$MinidocBlocks.gapX, rows.map(row => row.map(c => Stdlib_Option.map(c, c => ({
+  let match$1 = Placement$MinidocBlocks.place(forks ? Model$MinidocBlocks.across : Placement$MinidocBlocks.gapX, rows.map(row => row.map(c => Stdlib_Option.map(c, c => ({
     name: c.name,
     w: Sequence$MinidocBlocks.width(c.name, 13) + 13 * 2,
     h: 30,
     data: c.kind
   })))));
   let boxes = match$1[0];
-  let drawn = Grid$MinidocBlocks.route(true, moves.map(m => ({
+  let drawn = Placement$MinidocBlocks.route(true, moves.map(m => ({
     from: m.from,
     to: m.to,
     label: m.label,
@@ -213,7 +217,7 @@ function read(text, caption, kinds) {
     ops: Belt_Array.concatMany([
       [{
           TAG: "Frame",
-          _0: Grid$MinidocBlocks.frame(boxes, drawn, match$1[1])
+          _0: Placement$MinidocBlocks.frame(boxes, drawn, match$1[1])
         }],
       boxes.map(b => ({
         TAG: "Box",
@@ -235,7 +239,7 @@ function read(text, caption, kinds) {
           tips: move.tips,
           dotted: move.dotted,
           points: d.points,
-          label: Grid$MinidocBlocks.placedText(d)
+          label: Placement$MinidocBlocks.placedText(d)
         };
       })
     ]),
@@ -324,13 +328,13 @@ function draw(drawing) {
         let tip = `url(#` + Stdlib_Option.mapOr(marked, "states-tip", m => `states-tip-` + m) + `)`;
         let both = tips === "AtBoth";
         let tipped = tips !== "NoTip";
-        let match$1 = tipped ? Grid$MinidocBlocks.stub(x3, y3, x2, y2, 14 * Model$MinidocBlocks.straight) : [
+        let match$1 = tipped ? Placement$MinidocBlocks.stub(x3, y3, x2, y2, 14 * Model$MinidocBlocks.straight) : [
             x3,
             y3
           ];
         let start;
         if (both) {
-          let match$2 = Grid$MinidocBlocks.stub(x0, y0, x1, y1, 14 * Model$MinidocBlocks.straight);
+          let match$2 = Placement$MinidocBlocks.stub(x0, y0, x1, y1, 14 * Model$MinidocBlocks.straight);
           start = `M ` + x0.toString() + ` ` + y0.toString() + ` L ` + match$2[0].toString() + ` ` + match$2[1].toString();
         } else {
           start = `M ` + x0.toString() + ` ` + y0.toString();

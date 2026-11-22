@@ -170,6 +170,20 @@ type change = {kind: changeKind, said: bool, breaking: bool, text: string}
 /** An entry of a changelog: a release with its version and date, or the changes not released yet, with neither. */
 type entry = {version: option<string>, date: option<string>, changes: array<change>}
 
+/** An item of a grid's cell: markdown, or a word the grid gives a hue, drawn as a chip. */
+type gridItem =
+  | Plain(string)
+  | Tag({text: string, color: string})
+
+/** An area of a grid's shape: its word, the text of its header, whether it holds the record's name, and whether its value is prose, never split, and whether it is secondary, drawn smaller. */
+type gridArea = {name: string, label: option<string>, holdsName: bool, prose: bool, secondary: bool}
+
+/** A record of a grid: its name, and the items of each area it fills, in the order of the shape. */
+type gridRecord = {name: string, cells: array<(string, array<gridItem>)>}
+
+/** A grid: its caption, its shape as given to `grid-template`, its areas in the order of the shape, and its records. */
+type grid = {caption: option<string>, shape: string, areas: array<gridArea>, records: array<gridRecord>}
+
 type rec t =
   | Markdown(string)
   | Callout({
@@ -205,6 +219,7 @@ type rec t =
   | Sequence(drawing<SequenceOp.t>)
   | States(drawing<StatesOp.t>)
   | Model(drawing<ModelOp.t>)
+  | Grid(grid)
   /** A changelog, or with `last` the last release alone: its entries, and the file it read them from. */
   | Changelog({last: bool, file: option<string>, entries: array<entry>})
   | Extra({name: string, info: string, body: string})

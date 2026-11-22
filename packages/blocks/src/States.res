@@ -91,6 +91,8 @@ let readText = (text, keys: dict<string>) => {
                 Some({name, kind})
               | _ => Some({name: c, kind: defaultKind})
               }
+            } else if String.startsWith(c, "\"") {
+              fail(`states: a row of the grid is a line of names, with no quotes. Quotes are for the CSS shape of ::: grid, ${at}`)
             } else {
               fail(`states: cannot read the grid at ${at}`)
             }
@@ -165,11 +167,11 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
     | _ => false
     }
   )
-  let (boxes, right) = Grid.place(
-    ~across=forks ? Model.across : Grid.gapX,
+  let (boxes, right) = Placement.place(
+    ~across=forks ? Model.across : Placement.gapX,
     rows->Array.map(row =>
       row->Array.map(c =>
-        c->Option.map((c: cell): Grid.box<string> => {
+        c->Option.map((c: cell): Placement.box<string> => {
           name: c.name,
           w: width(c.name, 13.) +. pad *. 2.,
           h: boxHeight,
@@ -178,9 +180,9 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
       )
     ),
   )
-  let drawn = Grid.route(
+  let drawn = Placement.route(
     ~forks=true,
-    moves->Array.map((m): Grid.way => {from: m.from, to: m.to, label: m.label, at: m.at, right: m.right}),
+    moves->Array.map((m): Placement.way => {from: m.from, to: m.to, label: m.label, at: m.at, right: m.right}),
     boxes,
   )
   let used = boxes->Array.map(b => b.data)->Sequence.unique
@@ -195,7 +197,7 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
   }
   {
     ops: [
-      Frame(Grid.frame(boxes, drawn, right)),
+      Frame(Placement.frame(boxes, drawn, right)),
       ...boxes->Array.map(b => Box({
         kind: b.data,
         x: b.x,
@@ -214,7 +216,7 @@ let read = (text, caption, kinds: dict<string>): drawing<StatesOp.t> => {
           tips: move.tips,
           dotted: move.dotted,
           points: d.points,
-          label: Grid.placedText(d),
+          label: Placement.placedText(d),
         })
       }),
     ],
@@ -281,9 +283,9 @@ let draw = (drawing: drawing<StatesOp.t>) => {
       let tip = `url(#${marked->Option.mapOr("states-tip", m => `states-tip-${m}`)})`
       let both = tips == AtBoth
       let tipped = tips != NoTip
-      let (s3x, s3y) = tipped ? Grid.stub(x3, y3, x2, y2, tipReach *. Model.straight) : (x3, y3)
+      let (s3x, s3y) = tipped ? Placement.stub(x3, y3, x2, y2, tipReach *. Model.straight) : (x3, y3)
       let start = if both {
-        let (s0x, s0y) = Grid.stub(x0, y0, x1, y1, tipReach *. Model.straight)
+        let (s0x, s0y) = Placement.stub(x0, y0, x1, y1, tipReach *. Model.straight)
         `M ${n(x0)} ${n(y0)} L ${n(s0x)} ${n(s0y)}`
       } else {
         `M ${n(x0)} ${n(y0)}`
