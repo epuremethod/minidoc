@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
+import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 
 let props = ((attributes) => {
   const props = {};
@@ -55,7 +56,7 @@ function raw(html) {
 }
 
 let pick = ((element) => {
-  const radio = element.closest("label")?.querySelector("input[type=radio]");
+  const radio = element.closest(".plan__item")?.querySelector("input[type=radio]");
   if (radio) radio.checked = true;
 });
 
@@ -65,7 +66,7 @@ let focusing = ((element, start) => {
   element.focus();
   const at = start ? 0 : element.value.length;
   element.setSelectionRange(at, at);
-  const radio = element.closest("label")?.querySelector("input[type=radio]");
+  const radio = element.closest(".plan__item")?.querySelector("input[type=radio]");
   if (radio) radio.checked = true;
 });
 
@@ -79,12 +80,8 @@ let cutAt = ((event) => {
   };
 });
 
-let toPick = ((event) => {
-  const next = event.relatedTarget;
-  return next?.type === "radio" && next.closest("label") === event.currentTarget.closest("label");
-});
-
-let focusBack = ((element) => element.focus());
+let titleOf = ((event) =>
+  event.currentTarget.closest(".plan__item")?.querySelector('.plan__heading [data-field$=" title"]'));
 
 function named(act) {
   if (typeof act !== "object") {
@@ -162,16 +159,58 @@ function make(scopeOpt, editing, drawing) {
     }
     switch (part.TAG) {
       case "Element" :
-        let attributes = part.attributes;
         let tag = part.tag;
-        let parts = part.children.flatMap(item => flat(item, edited));
-        if (parts.length === 1) {
-          let html = parts[0];
-          if (typeof html === "object" && html.TAG === "Raw") {
-            return [React.createElement(tag, inner(props(scoped(attributes)), html._0))];
+        let exit = 0;
+        if (tag === "input" && part.children.length === 0) {
+          let attributes = part.attributes;
+          if (Primitive_object.equal(attributes["type"], "radio")) {
+            let props$1 = props(scoped(attributes));
+            if (editing !== undefined) {
+              Object.assign(props$1, {
+                onKeyDown: event => {
+                  if (!composing(event) && event.key === "Enter") {
+                    event.preventDefault();
+                    return Stdlib_Option.forEach(Primitive_option.fromNullable(titleOf(event)), title => {
+                      let match = editing.field;
+                      if (match !== undefined) {
+                        return editing.focuses(title.dataset.field, 0);
+                      } else {
+                        title.focus();
+                        return;
+                      }
+                    });
+                  }
+                }
+              });
+            }
+            return [React.createElement("input", props$1)];
+          }
+          exit = 1;
+        } else {
+          exit = 1;
+        }
+        if (exit === 1) {
+          let attributes$1 = part.attributes;
+          let parts = part.children.flatMap(item => flat(item, edited));
+          let exit$1 = 0;
+          if (parts.length !== 1) {
+            exit$1 = 2;
+          } else {
+            let html = parts[0];
+            if (typeof html !== "object") {
+              exit$1 = 2;
+            } else {
+              if (html.TAG === "Raw") {
+                return [React.createElement(tag, inner(props(scoped(attributes$1)), html._0))];
+              }
+              exit$1 = 2;
+            }
+          }
+          if (exit$1 === 2) {
+            return [React.createElement(tag, props(scoped(attributes$1)), ...children(parts))];
           }
         }
-        return [React.createElement(tag, props(scoped(attributes)), ...children(parts))];
+        break;
       case "Text" :
         return [part._0];
       case "Raw" :
@@ -224,13 +263,7 @@ function make(scopeOpt, editing, drawing) {
             spellCheck: false,
             ref: element => focusing(element, editing.at === "start"),
             onChange: event => editing.writes(key, event.target.value),
-            onBlur: event => {
-              if (toPick(event)) {
-                return focusBack(event.currentTarget);
-              } else {
-                return editing.leaves(key, n);
-              }
-            },
+            onBlur: param => editing.leaves(key, n),
             onKeyDown: event => {
               let match = composing(event) ? "" : event.key;
               switch (match) {
@@ -260,10 +293,7 @@ function make(scopeOpt, editing, drawing) {
             className: value === "" ? "field field--empty" : "field",
             "data-field": key,
             tabIndex: 0,
-            onFocus: param => editing.enters(key, n, value),
-            onClick: prim => {
-              prim.preventDefault();
-            }
+            onFocus: param => editing.enters(key, n, value)
           }, ...shown$1);
         }
       }
@@ -286,9 +316,6 @@ function make(scopeOpt, editing, drawing) {
             event.preventDefault();
             return editing.focuses(key, n);
           }
-        },
-        onClick: prim => {
-          prim.preventDefault();
         }
       }, React.createElement(editing.field, {
         markdown: text,
@@ -336,8 +363,7 @@ export {
   focusing,
   composing,
   cutAt,
-  toPick,
-  focusBack,
+  titleOf,
   named,
   flat,
   make,

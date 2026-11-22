@@ -178,7 +178,7 @@ examples:
          - [ ]
       :::
 
-  - scenario: a long plan picks the stage whose text has the caret
+  - scenario: a click on a stage of a long plan picks it, and puts no caret in its title
     before: |-
       ::: plan
       1. [x] **One**
@@ -189,8 +189,71 @@ examples:
          - [ ] Ship it
       :::
     acts:
-      - click into: stage 5 title
+      - click the stage of: block 1 stage 5
     picked: stage 5
+    boxes: 0
+    handed: 0
+
+  - scenario: beside the list, the picked stage's message is written into its line
+    before: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two**
+      3. [ ] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+    acts:
+      - click the stage of: block 1 stage 2
+      - click into: stage 2 message
+      - write: building
+    picked: stage 2
+    caret: stage 2 message
+    after: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two** building
+      3. [ ] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+
+  - scenario: beside the list, a click on the number moves the picked stage along
+    before: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two**
+      3. [ ] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+    acts:
+      - click the stage of: block 1 stage 3
+      - click the number of: stage 3
+    after: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two**
+      3. [/] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+
+  - scenario: Enter on a picked stage puts the caret in its title beside the list
+    before: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two**
+      3. [ ] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+    acts:
+      - click the stage of: block 1 stage 4
+      - press: Enter
+    picked: stage 4
+    caret: stage 4 title
+    handed: 0
 
   - scenario: a fifth stage added turns the band into the long layout
     before: |-
@@ -204,6 +267,7 @@ examples:
       - click: + stage
     layout: long
     picked: stage 5
+    caret: stage 5 title
 
   - scenario: two long plans on one page each keep the stage picked in them
     before: |-

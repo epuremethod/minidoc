@@ -106,7 +106,7 @@ examples:
     caret: stage 1 todo 2
     handed: 0
 
-  - scenario: a long plan picks the stage whose text has the caret
+  - scenario: a title beside a long plan's list picks its stage when it takes the caret
     before: |-
       ::: plan
       1. [x] **One**
@@ -144,3 +144,19 @@ examples:
       4. [ ] **Four**
       5. [ ] **Five**
       :::
+
+  - scenario: Enter on a picked stage puts the caret in the host's field of its title beside the list
+    before: |-
+      ::: plan
+      1. [x] **One**
+      2. [/] **Two**
+      3. [ ] **Three**
+      4. [ ] **Four**
+      5. [ ] **Five**
+      :::
+    acts:
+      - click the stage of: block 1 stage 4
+      - press: Enter
+    picked: stage 4
+    caret: stage 4 title
+    handed: 0

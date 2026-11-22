@@ -258,7 +258,10 @@ function editedLive(data: Record<string, unknown>, field?: unknown) {
       else if (name === "click the stage of") {
         const [, block, stage] = /^block (\d+) stage (\d+)$/.exec(key) ?? [];
         const plan = container.querySelectorAll(".plan")[Number(block) - 1];
-        click(plan.querySelectorAll<HTMLElement>("label.plan__stage")[Number(stage) - 1]);
+        const label = plan.querySelectorAll<HTMLElement>("label.plan__stage")[Number(stage) - 1];
+        click(label);
+        // As a browser does, the click on the label hands the focus to its radio button.
+        act(() => label.querySelector<HTMLInputElement>("input")?.focus());
       } else if (name === "given from outside") show(key);
       else throw new Error(`Unknown act: ${name}`);
     }

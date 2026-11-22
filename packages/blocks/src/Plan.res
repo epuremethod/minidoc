@@ -179,6 +179,34 @@ let draw = (md, title, stages, todos, ~name) => {
     </p>
     nl
   </>
+  // The picked stage of a long plan, beside the list: the person moves it
+  // along with its number, and edits its title and its message there.
+  let picked = (index, s) => <>
+    <p className="plan__heading">
+      {Draw.field(
+        ~key=`${stageKey(index)} mark`,
+        ~value=stageMark(s),
+        ~input=Clicked(MoveAlong(stageKey(index))),
+        number(index),
+      )}
+      {text(" ")}
+      {name'(index, s)}
+      {Draw.edited(
+        <span className="plan__message"> {inline(`${stageKey(index)} message`, s.message->Option.getOr(""))} </span>,
+      )}
+    </p>
+    nl
+  </>
+  // A stage in a long plan's list only picks it: its words are no field.
+  let plain = source => Draw.raw(Markdown.renderInline(md, source, Markdown.env()))
+  let row = (index, s) => <>
+    <span className="plan__line">
+      {number(index)}
+      {text(" ")}
+      <span className="plan__name"> {plain(s.title)} </span>
+    </span>
+    {s.message->Option.mapOr(Draw.null, m => <span className="plan__message"> {plain(m)} </span>)}
+  </>
   let todosOf = (index, s) => list(s.todos, ~at=`${stageKey(index)} `)
   let group = (index, s) =>
     s.todos == []
@@ -194,12 +222,11 @@ let draw = (md, title, stages, todos, ~name) => {
     <li className="plan__item">
       <label className={`plan__stage${modifier("plan__stage", s.state)}`}>
         <input className="plan__pick" type_="radio" name checked={index == first} />
-        {line(index, s)}
-        {message(index, s)}
+        {row(index, s)}
       </label>
       nl
       <section className={`plan__group${modifier("plan__group", s.state)}`}>
-        {heading(index, s)}
+        {picked(index, s)}
         {s.todos == [] ? addTodo(index, s) : todosOf(index, s)}
       </section>
     </li>

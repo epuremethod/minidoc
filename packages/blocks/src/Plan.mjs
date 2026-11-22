@@ -304,6 +304,49 @@ function draw(md, title, stages, todos, name) {
       nl
     ])
   });
+  let picked = (index, s) => Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
+    children: Draw$MinidocBlocks.array([
+      Draw$MinidocBlocks.Elements.jsxs("p", {
+        class: "plan__heading",
+        children: Draw$MinidocBlocks.array([
+          Draw$MinidocBlocks.field(stageKey(index) + ` mark`, stageMark(s), {
+            TAG: "Clicked",
+            _0: {
+              TAG: "MoveAlong",
+              _0: stageKey(index)
+            }
+          }, number(index)),
+          Draw$MinidocBlocks.string(" "),
+          name$p(index, s),
+          Draw$MinidocBlocks.edited(Draw$MinidocBlocks.Elements.jsx("span", {
+            class: "plan__message",
+            children: inline(undefined, stageKey(index) + ` message`, Stdlib_Option.getOr(s.message, ""))
+          }))
+        ])
+      }),
+      nl
+    ])
+  });
+  let plain = source => Draw$MinidocBlocks.raw(md.renderInline(source, Markdown$MinidocBlocks.env()));
+  let row = (index, s) => Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
+    children: Draw$MinidocBlocks.array([
+      Draw$MinidocBlocks.Elements.jsxs("span", {
+        class: "plan__line",
+        children: Draw$MinidocBlocks.array([
+          number(index),
+          Draw$MinidocBlocks.string(" "),
+          Draw$MinidocBlocks.Elements.jsx("span", {
+            class: "plan__name",
+            children: plain(s.title)
+          })
+        ])
+      }),
+      Stdlib_Option.mapOr(s.message, Draw$MinidocBlocks.$$null, m => Draw$MinidocBlocks.Elements.jsx("span", {
+        class: "plan__message",
+        children: plain(m)
+      }))
+    ])
+  });
   let todosOf = (index, s) => list(s.todos, stageKey(index) + ` `);
   let first = shown(stages);
   let addStage = Draw$MinidocBlocks.act("AddStage", Draw$MinidocBlocks.Elements.jsx("p", {
@@ -343,15 +386,14 @@ function draw(md, title, stages, todos, name) {
                           name: name,
                           checked: i === first
                         }),
-                        line(i, s),
-                        message(i, s)
+                        row(i, s)
                       ])
                     }),
                     nl,
                     Draw$MinidocBlocks.Elements.jsxs("section", {
                       class: `plan__group` + modifier("plan__group", s.state),
                       children: Draw$MinidocBlocks.array([
-                        heading(i, s),
+                        picked(i, s),
                         Primitive_object.equal(s.todos, []) ? addTodo(i, s) : todosOf(i, s)
                       ])
                     })

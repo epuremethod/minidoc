@@ -123,9 +123,9 @@ type editing = {
 }
 
 // A text with the caret picks the stage of a long plan it sits in: the
-// radio button of its label.
+// radio button of its item, in the list beside the text.
 let pick: {..} => unit = %raw(`(element) => {
-  const radio = element.closest("label")?.querySelector("input[type=radio]");
+  const radio = element.closest(".plan__item")?.querySelector("input[type=radio]");
   if (radio) radio.checked = true;
 }`)
 
@@ -137,7 +137,7 @@ let focusing: (Nullable.t<Dom.element>, bool) => unit = %raw(`(element, start) =
   element.focus();
   const at = start ? 0 : element.value.length;
   element.setSelectionRange(at, at);
-  const radio = element.closest("label")?.querySelector("input[type=radio]");
+  const radio = element.closest(".plan__item")?.querySelector("input[type=radio]");
   if (radio) radio.checked = true;
 }`)
 
@@ -153,12 +153,12 @@ let cutAt: ReactEvent.Keyboard.t => cut = %raw(`(event) => {
     after: area.value.slice(area.selectionEnd).trimStart(),
   };
 }`)
-// Whether the focus leaves a text for the radio button of the label it sits in.
-let toPick: ReactEvent.Focus.t => bool = %raw(`(event) => {
-  const next = event.relatedTarget;
-  return next?.type === "radio" && next.closest("label") === event.currentTarget.closest("label");
-}`)
-let focusBack: {..} => unit = %raw(`(element) => element.focus()`)
+// The title of a long plan's stage, beside the list, from the stage's
+// radio button.
+let titleOf: ReactEvent.Keyboard.t => Nullable.t<Dom.element> = %raw(`(event) =>
+  event.currentTarget.closest(".plan__item")?.querySelector('.plan__heading [data-field$=" title"]')`)
+@send external focus: Dom.element => unit = "focus"
+@get external dataset: Dom.element => {"field": string} = "dataset"
 @send external blur: Dom.element => unit = "blur"
 @get external currentTarget: ReactEvent.Keyboard.t => Dom.element = "currentTarget"
 
@@ -203,6 +203,34 @@ let make = (~scope="", ~editing: option<editing>=?, drawing: Draw.element) => {
   let rec children = (parts: array<Draw.element>) =>
     parts->Array.flatMap(part =>
       switch part {
+      | Element({tag: "input", attributes, children: []}) if attributes->Dict.get("type") == Some(String("radio")) =>
+        let props = props(scoped(attributes))
+        switch editing {
+        | Some(editing) =>
+          // Enter on a stage of a long plan puts the caret in its title,
+          // beside the list.
+          Object.assign(
+            props,
+            {
+              "onKeyDown": event =>
+                if !composing(event) && event->pressed == "Enter" {
+                  event->ReactEvent.Keyboard.preventDefault
+                  event
+                  ->titleOf
+                  ->Nullable.toOption
+                  ->Option.forEach(title =>
+                    switch editing.field {
+                    // A long plan draws a stage's title once, beside the list.
+                    | Some(_) => editing.focuses((title->dataset)["field"], 0)
+                    | None => title->focus
+                    }
+                  )
+                },
+            },
+          )->ignore
+        | None => ()
+        }
+        [element("input", props, [])]
       | Element({tag, attributes, children: within}) =>
         switch within->Array.flatMap(item => flat(item, ~edited)) {
         | [Raw(html)] => [element(tag, inner(props(scoped(attributes)), html), [])]
@@ -274,9 +302,6 @@ let make = (~scope="", ~editing: option<editing>=?, drawing: Draw.element) => {
               event->ReactEvent.Mouse.preventDefault
               editing.focuses(key, n)
             },
-          // A click on a text inside a long plan's label must not hand the
-          // focus to the label's radio button.
-          "onClick": ReactEvent.Mouse.preventDefault,
         },
         [
           hosted(
@@ -310,14 +335,7 @@ let make = (~scope="", ~editing: option<editing>=?, drawing: Draw.element) => {
           "spellCheck": false,
           "ref": element => focusing(element, editing.at == Start),
           "onChange": event => editing.writes(key, (event->ReactEvent.Form.target)["value"]),
-          "onBlur": event =>
-            if toPick(event) {
-              // A click in a long plan's label hands the focus to its radio
-              // button: the text keeps the caret.
-              event->ReactEvent.Focus.currentTarget->focusBack
-            } else {
-              editing.leaves(key, n)
-            },
+          "onBlur": _ => editing.leaves(key, n),
           "onKeyDown": event =>
             switch (composing(event) ? "" : event->pressed, enter, erase) {
             | ("Enter", _, _) =>
@@ -343,9 +361,6 @@ let make = (~scope="", ~editing: option<editing>=?, drawing: Draw.element) => {
           "data-field": key,
           "tabIndex": 0,
           "onFocus": _ => editing.enters(key, n, value),
-          // A click on a text inside a long plan's label must not hand the
-          // focus to the label's radio button.
-          "onClick": ReactEvent.Mouse.preventDefault,
         },
         shown,
       )
