@@ -28,14 +28,15 @@ const escape = (text) =>
 const slug = (text) =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-// The text around every block, the same on every plate.
-const above = `<p class="shot__kicker">Release notes</p>
-<h3 class="shot__title">Publishing the handbook</h3>
-<p>Each release of the handbook goes through the same few steps. They are written down here, so that anyone on the team can run one.</p>`;
-const below = `<p>The next section lists who signs off, and what each of them checks before the release goes out.</p>`;
+// The text around every block, the same on every plate: a title and a
+// paragraph above it, a paragraph under it. Lorem ipsum, so that it reads
+// as a page and never as part of the example.
+const above = `<h3 class="shot__title">Lorem ipsum</h3>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>`;
+const below = `<p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>`;
 
 function shot(inside) {
-  return `<div class="shot" data-blocks-theme="soft"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__address">handbook.example/release</span></div><div class="shot__page">
+  return `<div class="shot" data-blocks-theme="soft"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__address">example.com/lorem-ipsum</span></div><div class="shot__page">
 ${above}
 ${inside}
 ${below}
