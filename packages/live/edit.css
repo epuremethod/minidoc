@@ -25,12 +25,18 @@
 .edit-image img { display: block; max-width: 100%; height: auto; }
 
 /* A block the editor selects whole, such as a drawing: one first click
-   holds it, and a second opens its source. It shows as one block with an
-   outline, as a clicked button does, and its text takes no highlight. */
-.edit-section [data-selected] {
-  outline: 2px solid var(--tone-ui-clicked);
-  outline-offset: 2px;
-  border-radius: var(--ui-control-radius);
+   holds it, and a second opens its source. It shows a straight bar at its
+   left, outside its flow, so nothing moves when it is held, and its text
+   takes no highlight. The bar is quiet: a selection is not a contrast. */
+.edit-section [data-selected] { position: relative; }
+.edit-section [data-selected]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -.75em;
+  width: 3px;
+  background: var(--tone-flow);
 }
 .edit-section [data-selected]::selection, .edit-section [data-selected] ::selection { background: transparent; }
 

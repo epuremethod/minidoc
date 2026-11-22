@@ -463,17 +463,18 @@ try {
       `paned ${paned}, shown ${shown}, file ${JSON.stringify(file("guide/02-one-page.md").split("\n").slice(8, 16).join(" / "))}`,
     );
 
-    // A drawing selected whole shows as one block with an outline, and its
-    // text takes no highlight.
+    // A drawing selected whole shows as one block with a bar at its left,
+    // and its text takes no highlight.
     await page.click("#one-page .editor .states svg");
     const held = await page.until(`(() => {
       const held = document.querySelector("#one-page .editor [data-selected]")
       const text = held?.querySelector("svg text")
-      return !!text && getComputedStyle(held).outlineStyle !== "none"
+      const bar = getComputedStyle(held, "::before")
+      return !!text && bar.position === "absolute" && bar.width === "3px"
         && getComputedStyle(text, "::selection").backgroundColor === "rgba(0, 0, 0, 0)"
     })()`, 2000);
     report(
-      "a click on a drawing selects its block whole: the block shows an outline, and its text no highlight",
+      "a click on a drawing selects its block whole: the block shows a bar at its left, and its text no highlight",
       held,
       `held ${held}, selected ${await page.evaluate(`document.querySelectorAll("#one-page .editor [data-selected]").length`)}`,
     );
