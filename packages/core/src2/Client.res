@@ -91,10 +91,10 @@ let carried =
 let start = (components: dict<Part.component>) =>
   switch carried {
   | None => ()
-  | Some({current, root, files, pages, images, versions, outline, callouts, reads, kind, ?frame}) =>
+  | Some({current, root, files, pages, images, versions, outline, callouts, pairs, reads, kind, ?frame}) =>
     let site = Tilia.tilia(({files, pages, images, versions, reads}: Site.t))
     let outline: Outline.t = Tilia.tilia({Outline.files: outline})
-    let kit = Article.kitOf(callouts)
+    let kit = Article.kitOf(callouts, ~pairs)
     let page = () => site.pages->Array.find(page => page.href == current)
     // A part in a section's frame hydrates with the article.
     elements(`[${Part.attribute}]`)->Array.filter(outside)->Array.forEach(element =>

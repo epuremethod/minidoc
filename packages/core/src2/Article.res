@@ -21,14 +21,17 @@ module Live = MinidocLive.Live
 type kit = {
   options: MinidocBlocks.Blocks.options,
   blocks: TiliaEditor.Blocks.t,
+  /** Colours a code block, and marks the two blocks of a pair. One function for the page: a new one draws every code block again. */
+  highlight: View.highlight,
 }
 
-/** The kit of a site whose template names `callouts`, by name with their label. */
-let kitOf = (callouts: dict<string>): kit => {
+/** The kit of a site whose template names `callouts`, by name with their label, and the code `pairs`. */
+let kitOf = (callouts: dict<string>, ~pairs: array<Colours.pair>=[]): kit => {
   let options: MinidocBlocks.Blocks.options = {callouts: callouts}
   {
     options,
     blocks: MinidocLive.Blocks.make(options),
+    highlight: (~language, ~code, ~before, ~after) => Colours.draw(pairs, ~language, ~code, ~before, ~after),
   }
 }
 
@@ -279,5 +282,5 @@ let make = (
       }
     })
   )
-  <View state storage editable prefix ?paste />
+  <View state storage editable prefix ?paste highlight=kit.highlight />
 }

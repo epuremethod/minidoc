@@ -81,7 +81,7 @@ function start(components) {
   let outline = Tilia.tilia({
     files: carried.outline
   });
-  let kit = Article.kitOf(carried.callouts);
+  let kit = Article.kitOf(carried.callouts, carried.pairs);
   let page = () => site.pages.find(page => page.href === current);
   elements(`[` + Part.attribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
     let part = Island.partOf(components, name, Primitive_option.fromNullable(element.getAttribute(Island.fileAttribute)));

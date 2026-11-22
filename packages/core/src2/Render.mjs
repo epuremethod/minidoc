@@ -87,6 +87,34 @@ function calloutsOf(document) {
   }
 }
 
+function pairsOf(document) {
+  return Stdlib_Array.reduce(document.querySelectorAll(`meta[name="code-pair"]`).map(meta => Stdlib_Option.getOr(Primitive_option.fromNullable(meta.getAttribute("content")), "").trim()), {
+    TAG: "Ok",
+    _0: []
+  }, (done, content) => {
+    let match = /^(\S+)\s+(\S[\s\S]*)$/.exec(content);
+    if (done.TAG !== "Ok") {
+      return done;
+    }
+    if (match == null) {
+      return {
+        TAG: "Error",
+        _0: Site.templateFile + ` names the code pair "` + content + `" with no label`
+      };
+    }
+    let part = index => Stdlib_Option.getOr(Stdlib_Option.flatMap(match.slice(1)[index], x => x), "");
+    return {
+      TAG: "Ok",
+      _0: done._0.concat([{
+          language: part(0),
+          label: part(1).trim()
+        }])
+    };
+  });
+}
+
+let codeAttribute = "data-code";
+
 let theme = "soft";
 
 function needs(texts, template) {
@@ -217,6 +245,7 @@ function page(site, page$1, template, live, componentsOpt) {
   let named = refusal(partsOf(document, components).map(param => param[1]));
   let match$1 = document.querySelector("article");
   let match$2 = calloutsOf(document);
+  let match$3 = pairsOf(document);
   if (match$1 == null) {
     return {
       TAG: "Error",
@@ -236,6 +265,13 @@ function page(site, page$1, template, live, componentsOpt) {
     };
   }
   let callouts = match$2._0;
+  if (match$3.TAG !== "Ok") {
+    return {
+      TAG: "Error",
+      _0: match$3._0
+    };
+  }
+  let pairs = match$3._0;
   let message = keep(document, page$1, kind);
   if (message.TAG !== "Ok") {
     return {
@@ -243,9 +279,9 @@ function page(site, page$1, template, live, componentsOpt) {
       _0: message._0
     };
   }
-  let match$3 = message._0;
-  let article = match$3[0];
-  let kit = Article.kitOf(callouts);
+  let match$4 = message._0;
+  let article = match$4[0];
+  let kit = Article.kitOf(callouts, pairs);
   let root = Site.rootOf(page$1.href);
   let files = Object.fromEntries([page$1.file].concat(page$1.sections.map(section => section.file)).map(name => [
     name,
@@ -267,7 +303,7 @@ function page(site, page$1, template, live, componentsOpt) {
       }));
     });
   }
-  let frame = Stdlib_Option.map(match$3[1], nodeOf);
+  let frame = Stdlib_Option.map(match$4[1], nodeOf);
   Stdlib_Option.forEach(document.querySelectorAll("nav").find(outside), nav => {
     if (nav.getAttribute(Part.attribute) == null) {
       nav.setAttribute(Part.attribute, Part.menu);
@@ -304,6 +340,9 @@ function page(site, page$1, template, live, componentsOpt) {
     link.setAttribute("href", lead + href);
     document.head.prepend(link);
   });
+  Stdlib_Option.forEach(pairs[0], param => {
+    document.documentElement.setAttribute(codeAttribute, param.language);
+  });
   if (document.querySelector("[data-blocks-theme]") == null) {
     document.documentElement.setAttribute("data-blocks-theme", theme);
   }
@@ -320,6 +359,7 @@ function page(site, page$1, template, live, componentsOpt) {
     headings: Outline.page(page$1, outline.files),
     outline: outline.files,
     callouts: callouts,
+    pairs: pairs,
     reads: site.reads,
     kind: kind,
     frame: frame
@@ -395,6 +435,8 @@ export {
   kindOf,
   kindsOf,
   calloutsOf,
+  pairsOf,
+  codeAttribute,
   theme,
   fileAttribute,
   needs,

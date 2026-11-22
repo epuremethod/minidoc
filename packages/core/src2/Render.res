@@ -36,6 +36,9 @@ type parsed = {document: document}
 @send external append: (element, element) => unit = "append"
 @send external toString: document => string = "toString"
 
+/** A language of a code pair, and the label its switch shows. */
+type pair = Colours.pair = {language: string, label: string}
+
 /** What a page carries for its hydration. */
 type carried = {
   current: string,
@@ -52,6 +55,8 @@ type carried = {
   outline: dict<array<Outline.raw>>,
   /** The callouts the template names, by name with their label. */
   callouts: dict<string>,
+  /** The code pair the template names, in its order. */
+  pairs: array<pair>,
   /** The texts of the files a block or a component reads, outside the pages. */
   reads: dict<string>,
   /** The page's kind: `template` of its frontmatter, or `default`. */
@@ -132,6 +137,28 @@ let calloutsOf = (document: document): result<dict<string>, string> => {
   | None => Ok(Dict.fromArray(named))
   }
 }
+
+/**
+ The code pair a template names: `<meta name="code-pair" content="typescript TS">`,
+ one for each language, the language and then its label. A language with no
+ label is refused.
+*/
+let pairsOf = (document: document): result<array<pair>, string> =>
+  document
+  ->querySelectorAll(`meta[name="code-pair"]`)
+  ->Array.map(meta => meta->getAttribute("content")->Nullable.toOption->Option.getOr("")->String.trim)
+  ->Array.reduce(Ok([]), (done, content) =>
+    switch (done, RegExp.exec(/^(\S+)\s+(\S[\s\S]*)$/, content)) {
+    | (Error(_), _) => done
+    | (Ok(pairs), Some(found)) =>
+      let part = index => found->RegExp.Result.matches->Array.get(index)->Option.flatMap(x => x)->Option.getOr("")
+      Ok(pairs->Array.concat([{language: part(0), label: part(1)->String.trim}]))
+    | (Ok(_), None) => Error(`${templateFile} names the code pair "${content}" with no label`)
+    }
+  )
+
+/** The attribute of `<html>` that holds the language a reader of a pair picked. */
+let codeAttribute = "data-code"
 
 /** The theme of the blocks' drawings, when the template names none. */
 let theme = "soft"
@@ -256,14 +283,14 @@ let page = (
   let kind = kindOf(page)
   // Each component of the template is known, in every kind.
   let named = refusal(partsOf(document, components)->Array.map(((_, part)) => part))
-  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document), named) {
-  | (None, _, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
-  | (_, Error(message), _) | (_, _, Some(message)) => Error(message)
-  | (Some(_), Ok(callouts), None) =>
+  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document), named, pairsOf(document)) {
+  | (None, _, _, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
+  | (_, Error(message), _, _) | (_, _, Some(message), _) | (_, _, _, Error(message)) => Error(message)
+  | (Some(_), Ok(callouts), None, Ok(pairs)) =>
     switch keep(document, ~page, ~kind) {
     | Error(message) => Error(message)
     | Ok((article, frame)) =>
-    let kit = Article.kitOf(callouts)
+    let kit = Article.kitOf(callouts, ~pairs)
     let root = Site.rootOf(page.href)
     let files =
       [page.file]
@@ -334,6 +361,8 @@ let page = (
       link->setAttribute("href", lead ++ href)
       document->head->prepend(link)
     })
+    // A pair shows its first language until the reader picks one.
+    pairs[0]->Option.forEach(({language}) => document->documentElement->setAttribute(codeAttribute, language))
     if document->querySelector("[data-blocks-theme]")->Nullable.isNullable {
       document->documentElement->setAttribute("data-blocks-theme", theme)
     }
@@ -351,6 +380,7 @@ let page = (
         headings: Outline.page(page, outline.files),
         outline: outline.files,
         callouts,
+        pairs,
         reads: site.reads,
         kind,
         ?frame,

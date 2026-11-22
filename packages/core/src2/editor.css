@@ -8,6 +8,22 @@ article .editor { outline: none; }
 article pre.code .code__language { float: right; font-size: .8em; opacity: .75; }
 article pre.code .code__separator { display: none; }
 
+/* A code block in colours. Read only, the coloured words replace the code.
+   While it is edited, the code stays plain text, and transparent; its
+   coloured copy is a layer over it, which the caret and the mouse go
+   through. */
+article pre.code { position: relative; }
+article pre.code[data-highlighted] { color: transparent; caret-color: var(--ink, CanvasText); }
+article pre.code[data-highlighted] .code__language { color: var(--muted, GrayText); }
+article pre.code .code__layer {
+  position: absolute; inset: 0; padding: inherit;
+  font: inherit; white-space: inherit; overflow-wrap: inherit; tab-size: inherit;
+  color: var(--ink, CanvasText); pointer-events: none;
+}
+/* The layer starts with the language on a line of its own, as the editor
+   draws it. Here the language sits at the right of the code's first line. */
+article pre.code .code__layer .code__line { display: none; }
+
 /* The editor keeps white space as typed, and puts a zero-width space on
    each side of an atom. Neither may add a line around a drawing: the
    lines of the zero-width spaces have no height. The drawing takes the

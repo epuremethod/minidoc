@@ -185,6 +185,22 @@ const entries = existsSync(tiliaApi)
 for (const [group, name] of entries) writeFileSync(join(kinded, "api", name), readFileSync(join(tiliaApi, group, name), "utf8"));
 const kinds = { ...(await serve(kinded)), folder: kinded };
 
+// The folder of the code checks: minidoc's own template with a code pair,
+// a TypeScript and ReScript pair as tilia writes its examples, and a block
+// alone.
+const coded = mkdtempSync(join(tmpdir(), "minidoc-code-"));
+writeFileSync(
+  join(coded, "index.html"),
+  readFileSync(join(core, "src2/template.html"), "utf8").replace(
+    "</head>",
+    '<meta name="code-pair" content="typescript TS">\n<meta name="code-pair" content="rescript RES">\n</head>',
+  ),
+);
+const example =
+  '# Code\n\n```typescript\nconst card = tilia({ front: "gato", interval: 3 });\nobserve(() => console.log(card.front));\n```\n\n```rescript\nlet card = tilia({front: "gato", interval: 3})\n```\n\nA block alone:\n\n```json\n{ "front": "gato" }\n```\n';
+writeFileSync(join(coded, "code.md"), example);
+const code = { ...(await serve(coded)), folder: coded };
+
 const profile = mkdtempSync(join(tmpdir(), "minidoc-croquis-"));
 const browser = spawn(chrome(), ["--headless=new", "--disable-gpu", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const active = join(profile, "DevToolsActivePort");
@@ -741,6 +757,97 @@ try {
     report("a change of the API's frame in index.html shows on the open API page", reframed, `${await reader.evaluate(`document.querySelectorAll("section.entry .changed").length`).catch(() => "reloading")} of ${entries.length}`);
   }
 
+  // Step 8: code in colours. While the page is edited, the code stays plain
+  // text under a coloured layer, which must sit exactly on it.
+  {
+    const coder = await tab();
+    const seen = messages.length;
+    await coder.on("Page.navigate", { url: code.base + "code.html" });
+    await pause(2000);
+    const codeErrors = messages
+      .slice(seen)
+      .filter((m) => m.sessionId === coder.sessionId)
+      .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)))
+      .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+    // The code of a block: its own text nodes, not the language, nor the layer.
+    const codeText = `(pre) => [...pre.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("").replace(/\\u200b/g, "")`;
+    const layerText = `(pre) => pre.querySelector(".code__layer .code__text")?.textContent`;
+    const shown = JSON.parse(
+      await coder.evaluate(`JSON.stringify([...document.querySelectorAll("article pre.code")].map((pre) => ({
+        cls: pre.className,
+        pair: pre.dataset.pair ?? null,
+        layered: pre.hasAttribute("data-highlighted"),
+        keywords: pre.querySelectorAll(".code__layer .token.keyword").length,
+        same: (${layerText})(pre) === (${codeText})(pre),
+        editable: pre.closest("[contenteditable]")?.getAttribute("contenteditable"),
+      })))`),
+    );
+    const [ts, res, json] = shown;
+    report(
+      "each code block shows its colours in a layer while the page is edited, and the pair is marked, hydrated with no error",
+      shown.length === 3 && ts.layered && res.layered && json.layered && ts.keywords >= 1 && res.keywords >= 1 &&
+        ts.same && res.same && json.same && ts.pair === "TS RES" && res.pair === "TS RES" && json.pair === null &&
+        ts.editable === "true" && codeErrors.length === 0,
+      `${JSON.stringify(shown)}${codeErrors.length ? `, errors: ${codeErrors.join(" | ").slice(-1500)}` : ""}`,
+    );
+    // The layer sits on the text: the first and the last letter of each line, in both.
+    const drift = await coder.evaluate(`(() => {
+      let worst = 0;
+      for (const pre of document.querySelectorAll("article pre.code[data-highlighted]")) {
+        const plain = [...pre.childNodes].filter((n) => n.nodeType === 3 && n.data.replace(/\u200b/g, "").length);
+        const layer = pre.querySelector(".code__layer .code__text");
+        const texts = (root) => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const out = []; while (w.nextNode()) out.push(w.currentNode); return out; };
+        const rectAt = (nodes, index) => {
+          for (const node of nodes) {
+            if (index < node.length) { const r = document.createRange(); r.setStart(node, index); r.setEnd(node, index + 1); return r.getBoundingClientRect(); }
+            index -= node.length;
+          }
+          return null;
+        };
+        const text = plain.map((n) => n.data).join("");
+        const marks = [];
+        let at = 0;
+        for (const line of text.split("\\n")) {
+          if (line.length) marks.push(at, at + line.length - 1);
+          at += line.length + 1;
+        }
+        for (const index of marks) {
+          const a = rectAt(plain, index), b = rectAt(texts(layer), index);
+          if (!a || !b) return "no letter " + index;
+          worst = Math.max(worst, Math.abs(a.left - b.left), Math.abs(a.top - b.top));
+        }
+      }
+      return worst;
+    })()`);
+    report("the coloured layer sits on the code's text, letter for letter", typeof drift === "number" && drift <= 1, `${drift} px apart at most`);
+    // A word typed in a code block keeps its colours.
+    await coder.evaluate(`(() => {
+      const pre = document.querySelector("article pre.code.language-typescript");
+      pre.closest("[contenteditable=true]").focus();
+      const node = [...pre.childNodes].filter((n) => n.nodeType === 3).at(-1);
+      const range = document.createRange();
+      range.setStart(node, node.data.indexOf("const") === 0 ? 0 : node.data.length);
+      range.collapse(true);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    })()`);
+    await coder.on("Input.insertText", { text: "export " });
+    const typed = await waitFor(
+      async () =>
+        (await coder.evaluate(
+          `[...document.querySelectorAll("article pre.code.language-typescript .code__layer .token.keyword")].some((k) => k.textContent === "export")`,
+        )) && readFileSync(join(coded, "code.md"), "utf8").includes("export const card"),
+      4000,
+    );
+    const sameAfter = await coder.evaluate(`(() => { const pre = document.querySelector("article pre.code.language-typescript"); return (${layerText})(pre) === (${codeText})(pre); })()`);
+    report("a word typed in a code block keeps its colours, and is saved", typed && sameAfter, `typed ${typed}, layer equals code ${sameAfter}`);
+    const shotOfCode = process.argv[3];
+    if (shotOfCode) {
+      const { data } = await coder.on("Page.captureScreenshot", { format: "png" });
+      writeFileSync(shotOfCode, Buffer.from(data, "base64"));
+    }
+  }
+
   // With a path, a screenshot of the page in light and one in dark.
   const shot = process.argv[2];
   if (shot) {
@@ -762,5 +869,6 @@ try {
   guide.child.kill();
   changing.child.kill();
   kinds.child.kill();
+  code.child.kill();
 }
 process.exit(results.every(Boolean) ? 0 : 1);

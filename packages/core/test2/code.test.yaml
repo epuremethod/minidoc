@@ -1,0 +1,164 @@
+feature: Code in colours, and a pair of languages
+# For a person whose pages show code, as tilia's examples: each code block
+# is coloured by its language, at render and in the page while they type.
+# Two blocks in a row whose languages the template names in
+# `<meta name="code-pair">` are one example, shown one at a time.
+#
+# A target is as in templates.test.yaml. Each word of a coloured block is a
+# `<span class="token ...">`, as Prism draws it, and the block's `<pre>`
+# takes the class `language-` and its language as written.
+background:
+  given: a folder
+examples:
+  - scenario: a block in each language takes its colours
+    source:
+      notes.md: |-
+        # Notes
+
+        ```typescript
+        const card = tilia({ front: "gato" });
+        ```
+
+        ```rescript
+        let card = tilia({front: "gato"})
+        ```
+
+        ```json
+        { "front": "gato" }
+        ```
+
+        ```yaml
+        front: gato
+        ```
+
+        ```sh
+        pnpm add tilia
+        ```
+
+        ```gherkin
+        Scenario: a card
+          Given a card
+        ```
+    target:
+      notes.html:
+        count:
+          pre.code.language-typescript .token.keyword: 1
+          pre.code.language-rescript .token.keyword: 1
+          pre.code.language-json .token.property: 1
+          pre.code.language-yaml .token.key: 1
+          pre.code.language-sh .token.function: 2
+          pre.code.language-gherkin .token.scenario: 1
+
+  - scenario: a short name colours as its language
+    source:
+      notes.md: |-
+        # Notes
+
+        ```ts
+        const a = 1;
+        ```
+
+        ```res
+        let a = 1
+        ```
+    target:
+      notes.html:
+        count:
+          pre.code.language-ts .token.keyword: 1
+          pre.code.language-res .token.keyword: 1
+
+  - scenario: a block in another language, or in none, shows as plain text
+    source:
+      notes.md: |-
+        # Notes
+
+        ```cobol
+        DISPLAY "gato".
+        ```
+
+        ```
+        const a = 1;
+        ```
+    target:
+      notes.html:
+        count:
+          article pre.code: 2
+          article .token: 0
+
+  - scenario: two blocks in a row of the template's pair are one example
+    source:
+      index.html: |-
+        <html><head>
+        <meta name="code-pair" content="typescript TS">
+        <meta name="code-pair" content="rescript RES">
+        </head><body><article></article></body></html>
+      notes.md: |-
+        # Notes
+
+        ```typescript
+        const card = tilia({ front: "gato" });
+        ```
+
+        ```rescript
+        let card = tilia({front: "gato"})
+        ```
+    target:
+      notes.html:
+        count:
+          html[data-code="typescript"]: 1
+          pre.code[data-pair]: 2
+          pre.code.language-typescript[data-pair="TS RES"]: 1
+          pre.code.language-rescript[data-pair="TS RES"]: 1
+
+  - scenario: a block alone of a pair's language shows as before
+    source:
+      index.html: |-
+        <html><head>
+        <meta name="code-pair" content="typescript TS">
+        <meta name="code-pair" content="rescript RES">
+        </head><body><article></article></body></html>
+      notes.md: |-
+        # Notes
+
+        ```typescript
+        const card = tilia({ front: "gato" });
+        ```
+
+        Some text.
+
+        ```rescript
+        let card = tilia({front: "gato"})
+        ```
+    target:
+      notes.html:
+        count:
+          pre.code[data-pair]: 0
+          pre.code .token.keyword: 2
+
+  - scenario: two blocks in a row of languages that no meta names stay apart
+    source:
+      notes.md: |-
+        # Notes
+
+        ```sh
+        curl tiliajs.dev/api.json
+        ```
+
+        ```json
+        { "make": "1.0" }
+        ```
+    target:
+      notes.html:
+        count:
+          html[data-code]: 0
+          pre.code[data-pair]: 0
+
+  - scenario: a code pair with no label is refused
+    source:
+      index.html: |-
+        <html><head>
+        <meta name="code-pair" content="typescript">
+        <meta name="code-pair" content="rescript RES">
+        </head><body><article></article></body></html>
+      notes.md: "# Notes"
+    error: index.html names the code pair "typescript" with no label

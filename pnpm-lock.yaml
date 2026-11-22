@@ -53,6 +53,9 @@ importers:
       marked:
         specifier: ^18.0.7
         version: 18.0.14
+      prismjs:
+        specifier: ^1.30.0
+        version: 1.30.0
       sury:
         specifier: 11.1.0
         version: 11.1.0(rescript@12.3.1)

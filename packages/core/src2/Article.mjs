@@ -4,6 +4,7 @@ import * as Site from "./Site.mjs";
 import * as Tilia from "tilia/src/Tilia.mjs";
 import * as React from "react";
 import * as Channel from "./Channel.mjs";
+import * as Colours from "./Colours.mjs";
 import * as Outline from "./Outline.mjs";
 import * as Picture from "./Picture.mjs";
 import * as Page$Editor from "@epure/editor/src/domain/feature/Page.mjs";
@@ -18,18 +19,20 @@ import * as Blocks$MinidocLive from "@minidoc/live/src/edit/Blocks.mjs";
 import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
 
-function kitOf(callouts) {
+function kitOf(callouts, pairsOpt) {
+  let pairs = pairsOpt !== undefined ? pairsOpt : [];
   let options_callouts = callouts;
   let options = {
     callouts: options_callouts
   };
   return {
     options: options,
-    blocks: Blocks$MinidocLive.make(options)
+    blocks: Blocks$MinidocLive.make(options),
+    highlight: (language, code, before, after) => Colours.draw(pairs, language, code, before, after)
   };
 }
 
-let plain = kitOf({});
+let plain = kitOf({}, undefined);
 
 function read(kit, text) {
   return Page$Editor.read(text, [Blocks$TiliaEditor.core(kit.blocks)], undefined, undefined, undefined);
@@ -367,7 +370,8 @@ function Article(props) {
     storage: storage,
     paste: paste,
     editable: match[0],
-    prefix: __prefix_value
+    prefix: __prefix_value,
+    highlight: kit.highlight
   });
 }
 

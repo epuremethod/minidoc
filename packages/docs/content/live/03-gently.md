@@ -1404,7 +1404,9 @@ You get:
 - `?code=rescript` in a link opens the page with ReScript.
 - The choice is set before the page paints, so a ReScript reader never
   sees the TypeScript first.
-- In `dev`, the switch also shows the other block, so you edit it.
+- In `dev`, a pair shows its two blocks, each with its label, so you
+  edit both. The switch is the reader's: it comes with the built page of
+  [step 9](#step-9-the-build).
 - A block alone, or two blocks of languages that no `<meta>` names,
   shows as before.
 
@@ -1422,11 +1424,65 @@ followed by its output in JSON would then become a pair by accident.
   at each key. Prism has a ReScript grammar.
 - Rejected: Shiki. It loads its grammars and its engine before it draws,
   and it is much larger.
-- The editor's code block must take a `highlight` from minidoc. When it
-  has none, the editor session (editor-af) adds it first.
-- A pair is `<figure class="code-pair">` around the two `<pre>`. The
-  choice is `data-code` on `<html>`, and the stylesheet hides the other
-  block.
+- The editor's code block takes a `highlight` from minidoc. Read only,
+  the coloured words replace the code. While the page is edited, the
+  code stays plain text, and transparent, under a coloured layer.
+- Prism's core and its grammars load from `prism.mjs`, not `prismjs`
+  itself: its plugins would colour the page on their own.
+- The choice is `data-code` on `<html>`, and the stylesheet hides the
+  other block.
+:::
+
+::: settled
+**A pair is a mark on each of its two blocks** 2026-11-18
+Each `<pre>` of a pair takes `data-pair="TS RES"`. The stylesheet shows
+the two labels in the block's language label, and a click on a label
+changes the choice. The editor takes one hook, `highlight`, and draws
+the HTML and the attributes it gives.
+
+Rejected: a `<figure>` around the two blocks. The editor draws each
+block alone, in one flat list, and a `<figure>` breaks that list: the
+caret, the ids and the selection cross it.
+:::
+
+The steps:
+
+1. The editor takes `highlight`: the HTML of a code block's
+   words, and the attributes of its `<pre>`.
+2. minidoc gives it Prism, with the languages above, at render and in
+   the page.
+3. The template's `<meta name="code-pair">`, a pair's mark, and
+   `data-code` on `<html>`.
+4. The switch, the choice kept by the browser, `?code=`, and the script
+   that sets the choice before the page paints.
+5. The default style's colours, light and dark.
+
+::: settled
+**The switch of a pair is the reader's** 2026-11-18
+In `dev`, a pair shows its two blocks, each with its label, so you edit
+both. The switch, the hidden block, the browser's memory and `?code=`
+come with step 9's built page, which is static, and their Chrome checks
+run there. Step 4 above moves to step 9.
+
+Rejected: a button over the pair in `dev`. A click would hide the other
+block, which you could then not edit until you switch back. In `dev`, a
+block's language label is text you type in, so it cannot be the switch.
+:::
+
+::: settled
+**Step 8 is built, but for the switch** 2026-11-18
+The 7 scenarios of `code.test.yaml` pass, and `node test2/chrome.mjs`
+checks 3 more in Chrome, with the 36 before them.
+
+What it showed:
+
+- The editor's layer starts with the language on a line of its own.
+  minidoc puts the language at the right of the code's first line, so
+  its stylesheet hides that line of the layer. The layer then sits on
+  the code's text, at most 1 px apart.
+- `prismjs` itself loads a plugin that runs whenever it finds a
+  `document`, as the server's has. minidoc loads Prism's core instead,
+  set to colour nothing by itself.
 :::
 
 Cost: tiliajs.dev reads `?lang=res` and `data-lang` today. Its links
@@ -1439,12 +1495,16 @@ The fixtures:
   row of languages that no `<meta>` names, and a `<meta name="code-pair">`
   with no label, refused.
 
-Chrome checks, on a copy of tilia's guide:
+Chrome checks, on a pair and a block alone:
 
-1. Each example shows TypeScript, in colours, with the switch.
-2. A click on the switch shows ReScript on every example. A reload
-   keeps it, and so does the API page.
-3. A word typed in a code block keeps its colours.
+1. Each code block shows its colours in a layer while the page is
+   edited, and the pair is marked, hydrated with no error.
+2. The coloured layer sits on the code's text, letter for letter.
+3. A word typed in a code block keeps its colours, and is saved.
+
+The switch's check moves to step 9: a click on the switch shows ReScript
+on every example of the built page, and a reload keeps it, and so does
+the API page.
 
 ### Step 9: the build
 
@@ -1462,6 +1522,11 @@ The build writes the site as plain files, for any static host.
   `<section id>`.
 - The scripts of your template stay. minidoc adds only the small script
   of the code pairs.
+- The code pairs of [step 8](#step-8-code-in-colours) take their switch:
+  one block of each pair shows, and a click on the switch changes every
+  pair of the page. The browser keeps the choice for every page, and
+  `?code=rescript` opens a page with ReScript. The script sets the
+  choice before the page paints.
 - Each other file of the folder is copied at its place: `images/`,
   `style.css`, `fonts/`, `NOTICE.txt`. The markdown files, `index.html`,
   `components/` and the hidden files are not copied.
