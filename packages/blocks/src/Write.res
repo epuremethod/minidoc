@@ -106,6 +106,20 @@ let widget = (w, pad) =>
     ]
   }
 
+/** An area of a grid, or a defined word of cards, with its attributes. */
+let area = (a: gridArea, pad) =>
+  `${pad}area ${quote(a.name)}${field("label", a.label)}${flag("name", a.holdsName)}${flag("number", a.number)}${flag(
+      "bar",
+      a.bar,
+    )}${flag("prose", a.prose)}${flag("secondary", a.secondary)}`
+
+/** An item of a grid's cell or a card's line: a tag with its hue, count and mark, or markdown. */
+let gridItem = (item, pad) =>
+  switch item {
+  | Tag({text, color, count, mark}) => [`${pad}tag ${quote(text)} color ${quote(color)}${field("count", count)}${flag("mark", mark)}`]
+  | Plain(text) => markdown(text, pad)
+  }
+
 let rec lines = (node, pad) => {
   let inner = `${pad}  `
   let children = nodes => nodes->Array.flatMap(n => lines(n, inner))
@@ -193,20 +207,29 @@ let rec lines = (node, pad) => {
       `${pad}grid`,
       ...caption->Option.mapOr([], c => [`${inner}caption ${quote(c)}`]),
       `${inner}shape ${quote(shape)}`,
-      ...areas->Array.map(a => `${inner}area ${quote(a.name)}${field("label", a.label)}${flag("name", a.holdsName)}${flag("prose", a.prose)}${flag("secondary", a.secondary)}`),
+      ...areas->Array.map(a => area(a, inner)),
       ...records->Array.flatMap(r => [
+        ...r.band->Option.mapOr([], b => [`${inner}band ${quote(b)}`]),
         `${inner}record ${quote(r.name)}`,
         ...r.cells->Array.flatMap(((area, items)) => [
           `${inner}  cell ${quote(area)}`,
-          ...items->Array.flatMap(item =>
-            switch item {
-            | Tag({text, color}) => [`${inner}    tag ${quote(text)} color ${quote(color)}`]
-            | Plain(text) => markdown(text, `${inner}    `)
-            }
-          ),
+          ...items->Array.flatMap(item => gridItem(item, `${inner}    `)),
         ]),
       ]),
     ]
+  | Cards({caption, areas, cards}) => [
+      `${pad}cards`,
+      ...caption->Option.mapOr([], c => [`${inner}caption ${quote(c)}`]),
+      ...areas->Array.map(a => area(a, inner)),
+      ...cards->Array.flatMap(card => [
+        `${inner}card ${quote(card.name)}`,
+        ...card.lines->Array.flatMap(((word, items)) => [
+          `${inner}  line${word->Option.mapOr("", w => ` ${quote(w)}`)}`,
+          ...items->Array.flatMap(item => gridItem(item, `${inner}    `)),
+        ]),
+      ]),
+    ]
+  | Details({summary, children: c}) => [`${pad}details ${quote(summary)}`, ...children(c)]
   | Changelog({last, file, entries}) => [
       `${pad}${last ? "release" : "changelog"}${field("file", file)}`,
       ...entries->Array.flatMap(entry => [

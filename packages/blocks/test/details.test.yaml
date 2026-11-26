@@ -1,0 +1,48 @@
+feature: Details
+# For a person who writes a report with long lists, such as the 131
+# findings of a scan: a fold shows its summary, and hides its body until a
+# click.
+#
+# The words after `::: details` are the summary, inline markdown. The body
+# is markdown, as a callout's is, and holds another block when its colons
+# are more than the inner block's.
+background:
+  given: a document
+examples:
+  - scenario: a fold has its summary and a body of markdown
+    before: |-
+      ::: details Rapport après : **1** constat (15:29)
+      Le scan de 15:29 a un seul constat.
+      :::
+    after: |-
+      details "Rapport après : **1** constat (15:29)"
+        | Le scan de 15:29 a un seul constat.
+
+  - scenario: a fold holds another block when its colons are more
+    before: |-
+      :::: details Rapport après
+      ::: grid
+      "res sev"
+
+      {moyenne, color yellow}
+
+      `quill@1.3.7` CVE-2021-3163
+        sev moyenne
+      :::
+      ::::
+    after: |-
+      details "Rapport après"
+        grid
+          shape "\"res sev\""
+          area "res" name
+          area "sev"
+          record "`quill@1.3.7` CVE-2021-3163"
+            cell "sev"
+              tag "moyenne" color "yellow"
+
+  - scenario: a fold with no summary is refused
+    before: |-
+      ::: details
+      The body.
+      :::
+    error: "details: a fold shows its summary, always. Write it after ::: details, line 1"

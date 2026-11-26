@@ -230,12 +230,17 @@ for (const name of existsSync(tiliaReact) ? readdirSync(tiliaReact).filter((name
 }
 const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", builtSite, builtDist], { cwd: core, encoding: "utf8" });
 if (building.status !== 0) console.error(building.stderr);
+// bpeui's CI scan report, in plain markdown, served under `report/`.
+const reportDist = join(builtParent, "report");
+const reporting = spawnSync(process.execPath, ["src2/cli.mjs", "build", "test2/report", reportDist], { cwd: core, encoding: "utf8" });
+if (reporting.status !== 0) console.error(reporting.stderr);
 // A static host: each file of the output folder as it is.
 const staticPort = ports++;
 const statics = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
-  const file = join(builtDist, path);
-  if (!file.startsWith(builtDist) || !existsSync(file)) {
+  const root = path.startsWith("report/") ? reportDist : builtDist;
+  const file = join(root, path.startsWith("report/") ? path.slice("report/".length) : path);
+  if (!file.startsWith(root) || !existsSync(file)) {
     res.writeHead(404);
     return res.end();
   }
@@ -948,6 +953,94 @@ try {
     await open(builtBase + "guide.html#leaf");
     const leaf = await plain.evaluate(landing);
     report("guide.html#leaf opens react/api.html at leaf", leaf.at === "/react/api.html#leaf" && leaf.there, JSON.stringify(leaf));
+  }
+
+  // The report blocks, on bpeui's CI scan report: one grid in groups, counts
+  // in chips, a marked record, cards with a number and a bar, and folds.
+  report("minidoc build builds bpeui's report", reporting.status === 0, reporting.stderr.trim().slice(0, 300));
+  if (reporting.status === 0) {
+    const paper = await tab();
+    const open = async (url) => {
+      await paper.on("Page.navigate", { url });
+      await pause(800);
+    };
+    const since = messages.length;
+    await open(builtBase + "report/index.html");
+    const drawn = await paper.evaluate(`(() => {
+      const grid = [...document.querySelectorAll("figure.grid")].find((g) => g.querySelector(".grid__band"));
+      const style = (el) => el && getComputedStyle(el);
+      const band = grid?.querySelector(".grid__band");
+      const mark = grid?.querySelector(".grid__record--mark");
+      const plainRecord = grid?.querySelector(".grid__record:not(.grid__record--head):not(.grid__record--mark)");
+      const head = grid?.querySelector(".grid__record--head");
+      const bars = [...document.querySelectorAll(".card__bar")].map((bar) => Math.round((bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width) * 100));
+      // The cards of each block, counted row by row.
+      const rowsOf = (block) => {
+        const tops = [...block.querySelectorAll(".card")].map((card) => Math.round(card.getBoundingClientRect().top));
+        return [...new Set(tops)].map((top) => tops.filter((t) => t === top).length);
+      };
+      const rows = [...document.querySelectorAll(".cards")].map(rowsOf);
+      return {
+        heads: grid?.querySelectorAll(".grid__record--head").length,
+        bands: grid?.querySelectorAll(".grid__band").length,
+        counts: [...grid.querySelectorAll(".grid__tag")].filter((tag) => /\\d$/.test(tag.textContent)).length,
+        bandColor: style(band).backgroundColor,
+        bandFilled: style(band).backgroundColor !== style(document.body).backgroundColor && style(band).color !== style(band).backgroundColor,
+        bandWidth: Math.round(band.getBoundingClientRect().width) === Math.round(head.getBoundingClientRect().width),
+        markFilled: style(mark).backgroundColor !== style(plainRecord).backgroundColor,
+        markWidth: Math.round(mark.getBoundingClientRect().width) === Math.round(head.getBoundingClientRect().width),
+        bars,
+        rows,
+        folds: [...document.querySelectorAll("details.details")].map((d) => d.open),
+      };
+    })()`);
+    const errors = messages
+      .slice(since)
+      .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && m.params.type === "error"));
+    report(
+      "the findings are one grid: one header, five bands as wide as its lines, counts in chips, a marked record",
+      drawn.heads === 1 && drawn.bands === 5 && drawn.counts >= 11 && drawn.bandFilled && drawn.bandWidth && drawn.markFilled && drawn.markWidth && errors.length === 0,
+      JSON.stringify(drawn),
+    );
+    report(
+      "the steps are 4 cards in a row, each bar at its share, and the 5 checks are 3 + 2: no card alone in a row",
+      JSON.stringify(drawn.bars.slice(0, 4)) === JSON.stringify([100, 22, 4, 1]) && JSON.stringify(drawn.rows) === "[[4],[3,2]]",
+      JSON.stringify({ bars: drawn.bars, rows: drawn.rows }),
+    );
+
+    const fold = `(() => { const d = document.querySelectorAll("details.details")[1]; return { open: d.open, rows: d.querySelectorAll(".grid__record").length, shown: d.querySelector(".details__body").checkVisibility() }; })()`;
+    const closed = await paper.evaluate(fold);
+    await paper.evaluate(`document.querySelectorAll("details.details")[1].querySelector("summary").click()`);
+    await pause(200);
+    const opened = await paper.evaluate(fold);
+    report(
+      "a fold is closed, and a click on its summary shows its 131 findings",
+      !closed.open && !closed.shown && opened.open && opened.shown && opened.rows === 132,
+      JSON.stringify({ closed, opened }),
+    );
+
+    await open(builtBase + "report/index.html#editeur-de-texte-quill-1");
+    const landed = await paper.evaluate(`(() => { const r = document.getElementById("editeur-de-texte-quill-1"); const box = r?.getBoundingClientRect(); return { found: !!r, mark: r?.classList.contains("grid__record--mark"), top: Math.round(box?.top ?? -1) }; })()`);
+    report("a link to a record opens the page at that record", landed.found && landed.mark && landed.top >= 0 && landed.top < 200, JSON.stringify(landed));
+
+    await paper.on("Emulation.setDeviceMetricsOverride", { width: 500, height: 900, deviceScaleFactor: 1, mobile: false });
+    await open(builtBase + "report/index.html");
+    const narrow = await paper.evaluate(`(() => {
+      const cards = [...document.querySelectorAll(".cards")].map((c) => new Set([...c.querySelectorAll(".card")].map((card) => Math.round(card.getBoundingClientRect().left))).size);
+      const folds = [...document.querySelectorAll("details.details")].every((d) => d.getBoundingClientRect().right <= innerWidth);
+      return { columns: cards, folds, scroll: document.scrollingElement.scrollWidth <= innerWidth };
+    })()`);
+    report("at 500px, the cards take two columns and the folds fit the screen", narrow.columns.every((n) => n <= 2) && narrow.folds && narrow.scroll, JSON.stringify(narrow));
+
+    await paper.on("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+    await paper.on("Emulation.setDeviceMetricsOverride", { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
+    await open(builtBase + "report/index.html");
+    const dark = await paper.evaluate(`(() => {
+      const band = document.querySelector(".grid__band"); const s = getComputedStyle(band);
+      const card = getComputedStyle(document.querySelector(".card"));
+      return { band: s.backgroundColor, ink: s.color, card: card.backgroundColor, page: getComputedStyle(document.body).backgroundColor };
+    })()`);
+    report("in dark, the band and the cards take the theme's dark colours", dark.band !== dark.ink && dark.card !== "rgb(255, 255, 255)" && dark.band !== drawn.bandColor, JSON.stringify(dark));
   }
 
   // With a path, a screenshot of the page in light and one in dark.

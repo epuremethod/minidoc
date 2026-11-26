@@ -235,6 +235,10 @@ let make = (~scope="", ~editing: option<editing>=?, drawing: Draw.element) => {
         }
         [element("input", props, [])]
       | Element({tag, attributes, children: within}) =>
+        // A fold is open while its drawing is edited, so its body shows.
+        let attributes = tag == "details" && edited
+          ? Dict.fromArray([...Dict.toArray(attributes), ("open", JSON.Boolean(true))])
+          : attributes
         switch within->Array.flatMap(item => flat(item, ~edited)) {
         | [Raw(html)] => [element(tag, inner(props(scoped(attributes)), html), [])]
         | parts => [element(tag, props(scoped(attributes)), children(parts))]

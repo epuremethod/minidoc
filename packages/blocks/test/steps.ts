@@ -148,7 +148,7 @@ Given("a block's tokens", (_steps, data) => {
 // @minidoc/live's, next door.
 const stylesheets = ["blocks.css", "../live/live.css", "../live/edit.css"];
 // What a block sets on its own element, in a style: no theme sets them.
-const ownVariables = ["--tone", "--plan-rows", "--grid"];
+const ownVariables = ["--tone", "--plan-rows", "--grid", "--columns"];
 const fileText = (path: string) =>
   readFileSync(join(process.cwd(), path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const readsOf = (css: string) => [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);

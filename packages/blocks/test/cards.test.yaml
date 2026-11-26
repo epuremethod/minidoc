@@ -1,0 +1,201 @@
+feature: Cards
+# For a person who writes a report, such as a CI scan, and wants a few
+# figures side by side: each step with its count, a bar and its decision,
+# or each check with its result.
+#
+# Cards take the definitions and the records of a grid, with no shape. A
+# card shows its record's name, then each line in order. A line whose first
+# word is defined is that area: its value is split at its commas, as in a
+# grid. Any other line is text, kept whole. A line that is a whole coloured
+# word, or a coloured word and a number, is a chip.
+#
+# The nodes: each `area` is a defined word with its attributes, `number` on
+# a value drawn large and `bar` on a value drawn as a bar. Each `card` has
+# its name, then a `line` for each line: `line "word"` for an area, `line`
+# alone for text. An item is a `|` line of markdown or a `tag` with its hue.
+background:
+  given: a document
+examples:
+  - scenario: a card shows a number, a bar, text and a chip, in the order of its lines
+    before: |-
+      ::: cards Progression
+      {found, number}
+      {part, bar}
+      {bloqué, color red}
+      {conforme, color green}
+
+      Avant · 07:58
+        found 131
+        part 131/131
+        Scan de départ
+        65 bloquants · 1379 composants
+        bloqué
+
+      Étape 1 · 14:12
+        found 29
+        part 22%
+        Points bloquants levés
+        conforme
+      :::
+    after: |-
+      cards
+        caption "Progression"
+        area "found" number
+        area "part" bar
+        card "Avant · 07:58"
+          line "found"
+            | 131
+          line "part"
+            | 131/131
+          line
+            | Scan de départ
+          line
+            | 65 bloquants · 1379 composants
+          line
+            tag "bloqué" color "red"
+        card "Étape 1 · 14:12"
+          line "found"
+            | 29
+          line "part"
+            | 22%
+          line
+            | Points bloquants levés
+          line
+            tag "conforme" color "green"
+
+  - scenario: with no definitions, a card is its name and its lines of text, kept whole
+    before: |-
+      ::: cards
+      `npm test`
+        319 sur 319, après chaque niveau
+
+      `npm run lint`
+        0 erreur
+
+      ci-scan
+      :::
+    after: |-
+      cards
+        card "`npm test`"
+          line
+            | 319 sur 319, après chaque niveau
+        card "`npm run lint`"
+          line
+            | 0 erreur
+        card "ci-scan"
+
+  - scenario: a defined line is split at its commas, and its coloured words are chips with their counts
+    before: |-
+      ::: cards
+      {counts}
+      {critique, color red}
+      {élevée, color orange}
+
+      Avant
+        counts critique 7, élevée 51, moyenne 55
+      :::
+    after: |-
+      cards
+        area "counts"
+        card "Avant"
+          line "counts"
+            tag "critique" color "red" count "7"
+            tag "élevée" color "orange" count "51"
+            | moyenne 55
+
+  - scenario: a text line that is a coloured word and a number is a chip with its count
+    before: |-
+      ::: cards
+      {moyenne, color yellow}
+
+      Après
+        moyenne 1
+      :::
+    after: |-
+      cards
+        card "Après"
+          line
+            tag "moyenne" color "yellow" count "1"
+
+  - scenario: secondary and prose say so on a card's area, and mark on a coloured word
+    before: |-
+      ::: cards
+      {meta, secondary}
+      {why, prose}
+      {bloqué, color red, mark}
+
+      Avant
+        meta 65 bloquants, 1379 composants
+        why Le scan bloque, et la livraison attend
+        bloqué
+      :::
+    after: |-
+      cards
+        area "meta" secondary
+        area "why" prose
+        card "Avant"
+          line "meta"
+            | 65 bloquants
+            | 1379 composants
+          line "why"
+            | Le scan bloque, et la livraison attend
+          line
+            tag "bloqué" color "red" mark
+
+  # ── Errors ────────────────────────────────────────────────────────────
+
+  - scenario: a shape is refused, with the block that takes one
+    before: |-
+      ::: cards
+      "name found"
+      :::
+    error: "cards: cards have no shape. Write the definitions, then the records. A shape is for a grid, line 1"
+
+  - scenario: a label is refused, since a card shows no header
+    before: |-
+      ::: cards
+      {found, label Constats}
+      :::
+    error: "cards: a card shows no header, so found takes no label, line 1"
+
+  - scenario: a name mark is refused, since the record's name heads its card
+    before: |-
+      ::: cards
+      {found, name}
+      :::
+    error: "cards: the record's name heads its card, so found takes no name, line 1"
+
+  - scenario: an attribute that a definition does not know is refused
+    before: |-
+      ::: cards
+      {found, big}
+      :::
+    error: "cards: no attribute called big: a definition takes number, bar, prose, secondary, color or mark, line 1"
+
+  - scenario: a bar that is no fraction and no percentage is refused
+    before: |-
+      ::: cards
+      {part, bar}
+
+      Avant
+        part beaucoup
+      :::
+    error: "cards: a bar is a fraction, 29/131, or a percentage, 22%. beaucoup is neither, line 4"
+
+  - scenario: a bar over whole is refused
+    before: |-
+      ::: cards
+      {part, bar}
+
+      Avant
+        part 140/131
+      :::
+    error: "cards: a bar is at most whole, and 140/131 is more, line 4"
+
+  - scenario: a word defined twice is refused
+    before: |-
+      ::: cards
+      {found, number}
+      {found, bar}
+      :::
+    error: "cards: found is defined twice, line 2"

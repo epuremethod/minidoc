@@ -138,25 +138,68 @@ function items(value) {
   return found.map(prim => prim.trim()).filter(i => i !== "");
 }
 
-function readDefinition(line, at) {
+function readDefinition(line, block, takes, at) {
   let match = Braced$MinidocBlocks.read(line.trim(), block, at);
+  let text = match.text;
   let definition = Stdlib_Array.reduce(match.attributes, {
     label: undefined,
     holdsName: false,
     prose: false,
     secondary: false,
+    number: false,
+    bar: false,
+    mark: false,
     color: undefined,
     at: at
   }, (d, attribute) => {
     let match = labelAttribute.exec(attribute);
     let match$1 = Braced$MinidocBlocks.color(attribute);
     switch (attribute) {
+      case "bar" :
+        return {
+          label: d.label,
+          holdsName: d.holdsName,
+          prose: d.prose,
+          secondary: d.secondary,
+          number: d.number,
+          bar: true,
+          mark: d.mark,
+          color: d.color,
+          at: d.at
+        };
+      case "mark" :
+        return {
+          label: d.label,
+          holdsName: d.holdsName,
+          prose: d.prose,
+          secondary: d.secondary,
+          number: d.number,
+          bar: d.bar,
+          mark: true,
+          color: d.color,
+          at: d.at
+        };
       case "name" :
         return {
           label: d.label,
           holdsName: true,
           prose: d.prose,
           secondary: d.secondary,
+          number: d.number,
+          bar: d.bar,
+          mark: d.mark,
+          color: d.color,
+          at: d.at
+        };
+      case "number" :
+        return {
+          label: d.label,
+          holdsName: d.holdsName,
+          prose: d.prose,
+          secondary: d.secondary,
+          number: true,
+          bar: d.bar,
+          mark: d.mark,
           color: d.color,
           at: d.at
         };
@@ -166,6 +209,9 @@ function readDefinition(line, at) {
           holdsName: d.holdsName,
           prose: true,
           secondary: d.secondary,
+          number: d.number,
+          bar: d.bar,
+          mark: d.mark,
           color: d.color,
           at: d.at
         };
@@ -175,6 +221,9 @@ function readDefinition(line, at) {
           holdsName: d.holdsName,
           prose: d.prose,
           secondary: true,
+          number: d.number,
+          bar: d.bar,
+          mark: d.mark,
           color: d.color,
           at: d.at
         };
@@ -185,6 +234,9 @@ function readDefinition(line, at) {
             holdsName: d.holdsName,
             prose: d.prose,
             secondary: d.secondary,
+            number: d.number,
+            bar: d.bar,
+            mark: d.mark,
             color: d.color,
             at: d.at
           };
@@ -195,18 +247,81 @@ function readDefinition(line, at) {
             holdsName: d.holdsName,
             prose: d.prose,
             secondary: d.secondary,
+            number: d.number,
+            bar: d.bar,
+            mark: d.mark,
             color: match$1,
             at: d.at
           };
         }
         let first = attribute.split(" ")[0];
-        return Html$MinidocBlocks.fail(block + `: no attribute called ` + first + `: a definition takes label, name, prose, secondary or color, ` + at);
+        return Html$MinidocBlocks.fail(block + `: no attribute called ` + first + `: a definition takes ` + takes + `, ` + at);
     }
   });
+  if (definition.mark && definition.color === undefined) {
+    Html$MinidocBlocks.fail(block + `: mark fills a record with its word's hue. Give ` + text + ` a color, ` + at);
+  }
   return [
-    match.text,
+    text,
     definition
   ];
+}
+
+let counted = new RegExp("^(.*\\S)\\s+(\\d+)$");
+
+function itemOf(definitions, text) {
+  let tag = (word, count) => Stdlib_Option.flatMap(definitions[word], d => Stdlib_Option.map(d.color, color => ({
+    TAG: "Tag",
+    text: word,
+    color: color,
+    count: count,
+    mark: d.mark
+  })));
+  let item = tag(text, undefined);
+  if (item !== undefined) {
+    return item;
+  }
+  let m = counted.exec(text);
+  if (m == null) {
+    return {
+      TAG: "Plain",
+      _0: text
+    };
+  }
+  let match = m.slice(1);
+  if (match.length !== 2) {
+    return {
+      TAG: "Plain",
+      _0: text
+    };
+  }
+  let word = match[0];
+  if (word === undefined) {
+    return {
+      TAG: "Plain",
+      _0: text
+    };
+  }
+  let count = match[1];
+  if (count !== undefined) {
+    return Stdlib_Option.getOr(tag(word, count), {
+      TAG: "Plain",
+      _0: text
+    });
+  } else {
+    return {
+      TAG: "Plain",
+      _0: text
+    };
+  }
+}
+
+function isBand(trimmed) {
+  if (trimmed === "---") {
+    return true;
+  } else {
+    return trimmed.startsWith("--- ");
+  }
 }
 
 function read(text, caption) {
@@ -214,6 +329,10 @@ function read(text, caption) {
   let definitions = {};
   let order = [];
   let records = [];
+  let band = {
+    contents: undefined
+  };
+  let bands = {};
   let areas = {
     contents: []
   };
@@ -272,10 +391,25 @@ function read(text, caption) {
       ]);
       return;
     }
+    if (isBand(trimmed)) {
+      let name = trimmed.slice(3).trim();
+      if (name === "") {
+        Html$MinidocBlocks.fail(block + `: a group takes its name after ---, ` + at);
+      }
+      Stdlib_Option.forEach(band.contents, param => Html$MinidocBlocks.fail(block + `: the group ` + param[0] + ` holds no record. Remove its line, or put a record under it, ` + param[1]));
+      band.contents = [
+        name,
+        at
+      ];
+      return;
+    }
     if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-      let match$1 = readDefinition(trimmed, at);
+      let match$1 = readDefinition(trimmed, block, "label, name, prose, secondary, color or mark", at);
       let definition = match$1[1];
       let word = match$1[0];
+      if (definition.number || definition.bar) {
+        Html$MinidocBlocks.fail(block + `: number and bar are for cards. A grid draws each value as text, ` + at);
+      }
       if (word in definitions) {
         Html$MinidocBlocks.fail(block + `: ` + word + ` is defined twice, ` + at);
       }
@@ -304,6 +438,10 @@ function read(text, caption) {
       order.push(word);
       return;
     }
+    Stdlib_Option.forEach(band.contents, param => {
+      bands[records.length.toString()] = param[0];
+    });
+    band.contents = undefined;
     records.push({
       name: trimmed,
       lines: [],
@@ -313,23 +451,10 @@ function read(text, caption) {
   if (part.contents === 0 && Primitive_object.notequal(shape, [])) {
     endShape();
   }
+  Stdlib_Option.forEach(band.contents, param => Html$MinidocBlocks.fail(block + `: the group ` + param[0] + ` holds no record. Remove its line, or put a record under it, ` + param[1]));
   let areas$1 = areas.contents;
   let nameArea = Stdlib_Option.getOr(Stdlib_Option.orElse(areas$1.find(a => Stdlib_Option.mapOr(definitions[a], false, d => d.holdsName)), areas$1[0]), "");
-  let item = text => {
-    let color = Stdlib_Option.flatMap(definitions[text], d => d.color);
-    if (color !== undefined) {
-      return {
-        TAG: "Tag",
-        text: text,
-        color: color
-      };
-    } else {
-      return {
-        TAG: "Plain",
-        _0: text
-      };
-    }
-  };
+  let item = text => itemOf(definitions, text);
   return {
     caption: caption,
     shape: shape.map(prim => prim[0]).join(" "),
@@ -340,10 +465,12 @@ function read(text, caption) {
         label: Stdlib_Option.flatMap(d, d => d.label),
         holdsName: name === nameArea,
         prose: Stdlib_Option.mapOr(d, false, d => d.prose),
-        secondary: Stdlib_Option.mapOr(d, false, d => d.secondary)
+        secondary: Stdlib_Option.mapOr(d, false, d => d.secondary),
+        number: false,
+        bar: false
       };
     }),
-    records: records.map(record => {
+    records: records.map((record, index) => {
       let filled = {};
       record.lines.forEach(param => {
         let at = param[2];
@@ -368,6 +495,7 @@ function read(text, caption) {
           ) : items(value).map(item);
       });
       return {
+        band: bands[index.toString()],
         name: record.name,
         cells: Stdlib_Array.filterMap(areas$1, area => Stdlib_Option.map(filled[area], items => [
           area,
@@ -392,6 +520,10 @@ function prose(item, md) {
   }
 }
 
+function tagText(word, count) {
+  return Stdlib_Option.mapOr(count, word, c => word + ` ` + c);
+}
+
 function drawItem(md, item) {
   if (item.TAG === "Plain") {
     return Draw$MinidocBlocks.Elements.jsx("span", {
@@ -402,9 +534,60 @@ function drawItem(md, item) {
     return Draw$MinidocBlocks.Elements.jsx("span", {
       class: "grid__item grid__tag",
       style: Braced$MinidocBlocks.tone(item.color),
-      children: Draw$MinidocBlocks.string(item.text)
+      children: Draw$MinidocBlocks.string(tagText(item.text, item.count))
     });
   }
+}
+
+function drawItems(md, items) {
+  return Draw$MinidocBlocks.array(items.flatMap((item, index) => {
+    let match = items[index - 1 | 0];
+    let between = match !== undefined ? (
+        match.TAG === "Plain" ? [Draw$MinidocBlocks.string(", ")] : (
+            item.TAG === "Plain" ? [Draw$MinidocBlocks.string(", ")] : [Draw$MinidocBlocks.string(" ")]
+          )
+      ) : [];
+    return Belt_Array.concatMany([
+      between,
+      [drawItem(md, item)]
+    ]);
+  }));
+}
+
+function markOf(items) {
+  return Stdlib_Array.findMap(items, item => {
+    if (item.TAG === "Plain" || !item.mark) {
+      return;
+    } else {
+      return item.color;
+    }
+  });
+}
+
+function hueOf(items) {
+  return Stdlib_Array.findMap(items, item => {
+    if (item.TAG === "Plain") {
+      return;
+    } else {
+      return item.color;
+    }
+  });
+}
+
+let addresses = new RegExp("\\]\\([^)]*\\)", "g");
+
+function ids() {
+  let seen = {};
+  return name => {
+    let slug = Markdown$MinidocBlocks.slugify(name.replace(addresses, "]"));
+    let n = Stdlib_Option.getOr(seen[slug], 0) + 1 | 0;
+    seen[slug] = n;
+    if (n === 1) {
+      return slug;
+    } else {
+      return slug + `-` + n.toString();
+    }
+  };
 }
 
 function heading(area) {
@@ -422,28 +605,40 @@ function cell(recordOpt, area, content) {
 }
 
 function draw(md, grid) {
+  let idOf = ids();
   let rows = Belt_Array.concatMany([
     [Draw$MinidocBlocks.Elements.jsx("div", {
         class: "grid__record grid__record--head",
         "aria-hidden": "true",
         children: Draw$MinidocBlocks.array(grid.areas.map(area => cell(undefined, area, Draw$MinidocBlocks.string(heading(area)))))
       })],
-    grid.records.map(record => Draw$MinidocBlocks.Elements.jsx("div", {
-      class: "grid__record",
-      children: Draw$MinidocBlocks.array(Stdlib_Array.filterMap(grid.areas, area => {
-        if (area.holdsName) {
-          return cell(true, area, Draw$MinidocBlocks.Elements.jsx("span", {
-            class: "grid__name",
-            children: inline(md, record.name)
-          }));
-        } else {
-          return Stdlib_Option.map(record.cells.find(param => param[0] === area.name), param => {
-            let items = param[1];
-            return cell(true, area, area.prose ? Draw$MinidocBlocks.array(items.map(i => prose(i, md))) : Draw$MinidocBlocks.joined(items.map(i => drawItem(md, i)), ", "));
-          });
-        }
-      }))
-    }))
+    grid.records.flatMap(record => {
+      let mark = markOf(record.cells.flatMap(prim => prim[1]));
+      return [
+        Stdlib_Option.mapOr(record.band, Draw$MinidocBlocks.$$null, b => Draw$MinidocBlocks.Elements.jsx("div", {
+          class: "grid__band",
+          children: inline(md, b)
+        })),
+        Draw$MinidocBlocks.Elements.jsx("div", {
+          class: mark === undefined ? "grid__record" : "grid__record grid__record--mark",
+          id: idOf(record.name),
+          style: Stdlib_Option.map(mark, Braced$MinidocBlocks.tone),
+          children: Draw$MinidocBlocks.array(Stdlib_Array.filterMap(grid.areas, area => {
+            if (area.holdsName) {
+              return cell(true, area, Draw$MinidocBlocks.Elements.jsx("span", {
+                class: "grid__name",
+                children: inline(md, record.name)
+              }));
+            } else {
+              return Stdlib_Option.map(record.cells.find(param => param[0] === area.name), param => {
+                let items = param[1];
+                return cell(true, area, area.prose ? Draw$MinidocBlocks.array(items.map(i => prose(i, md))) : drawItems(md, items));
+              });
+            }
+          }))
+        })
+      ];
+    })
   ]);
   return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
     children: Draw$MinidocBlocks.array([
@@ -479,12 +674,21 @@ export {
   checkRows,
   items,
   readDefinition,
+  counted,
+  itemOf,
+  isBand,
   read,
   text,
   nl,
   inline,
   prose,
+  tagText,
   drawItem,
+  drawItems,
+  markOf,
+  hueOf,
+  addresses,
+  ids,
   heading,
   cell,
   draw,

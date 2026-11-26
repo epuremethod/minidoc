@@ -1628,3 +1628,16 @@ Refused: one `moved.yaml` for the folder; the old place stays with what
 replaced it. Refused: hydrating components in a built page; tilia's
 components only draw, and a part that moves is a `<script>` of the
 template.
+
+## 2026-11-26: A report is plain markdown: groups, cards and folds are blocks
+
+bpeui's CI scan report is one markdown file, with no script. The grid
+gains groups (`--- name`), counts in chips (`critique 2`), marked records
+(`mark`) and an id on each record. `::: cards` draws records side by
+side with the grid's definitions and no shape, and `::: details` is a
+fold. A card's bar takes the hue of its chip, and a record's id is the
+slug of its name. Refused: a block for each report part, such as a
+progression strip, and ids written by hand, `{#quill}`. Cost: an id that
+equals a heading's id is not made unique yet, and a long name gives a
+long id.
+

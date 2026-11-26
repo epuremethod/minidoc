@@ -28,7 +28,7 @@
    - [x] Chrome checks
    - [x] gdos on the new build
    - [x] gdos restarted, and a save checked by the file's mtime
-5. [/] **The croquis: minidoc on a folder** step 9 built; tilia moves next
+5. [/] **The croquis: minidoc on a folder** step 9 committed; tilia moves next
    - [x] Step 1: pages, default template, menu, the editor's view hydrated
    - [x] A sober default style for long reading and writing, light and dark
    - [x] Step 2: the sync through a socket, merged by View.land
@@ -79,6 +79,12 @@
    - [ ] dev comment in Minidoc.resi about the port
    - [ ] A write through a proxy on another origin gets 403
    - [ ] A page outside dev stays static, and the editor never prints (gdos print)
+   - [ ] A grid with wide fixed columns does not stack at 500 px (the switch is at 30em)
+   - [ ] A tall prose area in a grid spreads the other rows apart (1fr on the last row)
+   - [ ] maia refuses ::: grid: its daemon runs an old minidoc
+   - [ ] Croquis: a callout's bold first line joins its body, in place of a title
+   - [ ] A record id equal to a heading's id is not made unique
+   - [ ] Croquis: two blocks keep both margins, 64 px apart (the wrappers stop the collapse)
 9. [/] **Blocks docs**
    - [x] Blocks in alphabetical order, The package first, Errors last
    - [x] Changelog: the format, ::: changelog and ::: release, with their plates
@@ -105,9 +111,20 @@
 13. [ ] **Records**
    - [ ] DECISIONS: tables are edited in place, not in the panel
    - [ ] DECISIONS: components by data-component
-14. [ ] **Commits and push**
+14. [x] **Report blocks** built, tested by bpeui; not committed
+   - [x] What works today, and the proposal on the Live page
+   - [x] Syntax settled: slugs, the bar in the chip's hue, a bold head
+   - [x] Fixtures: 29 scenarios in grid, cards, details and html
+   - [x] Grid: bands, counts, marks, ids
+   - [x] ::: cards
+   - [x] ::: details, open in the editor
+   - [x] Blocks pages with plates
+   - [x] bpeui's report rebuilt with the new blocks (51 Chrome checks pass)
+   - [x] bpeui's own test on ~/git/control
+   - [x] Cards: balanced columns, no card alone in a row
+15. [ ] **Commits and push**
    - [ ] tilia, editor, minidoc and each consumer: one commit per feature
-15. [ ] **Publish**
+16. [ ] **Publish**
 :::
 
 ## hello

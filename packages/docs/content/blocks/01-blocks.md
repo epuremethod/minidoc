@@ -6,7 +6,7 @@ fixture: ""
 ---
 `@minidoc/blocks` gives every minidoc site the same `:::` blocks:
 callouts, quotes, flows, plans, screen mockups, sequences, state machines,
-database models and grids of records. A site passes one transform to `run`, and its pages can use
+database models, grids of records, cards and folds. A site passes one transform to `run`, and its pages can use
 them all. Every block starts with `:::`, drawings included: a code fence
 only holds code.
 

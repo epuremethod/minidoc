@@ -211,6 +211,18 @@ function widget(w, pad) {
   }
 }
 
+function area(a, pad) {
+  return pad + `area ` + quote(a.name) + field("label", a.label) + flag("name", a.holdsName) + flag("number", a.number) + flag("bar", a.bar) + flag("prose", a.prose) + flag("secondary", a.secondary);
+}
+
+function gridItem(item, pad) {
+  if (item.TAG === "Plain") {
+    return markdown(item._0, pad);
+  } else {
+    return [pad + `tag ` + quote(item.text) + ` color ` + quote(item.color) + field("count", item.count) + flag("mark", item.mark)];
+  }
+}
+
 function lines(node, pad) {
   let inner = pad + `  `;
   let children = nodes => nodes.flatMap(n => lines(n, inner));
@@ -311,20 +323,33 @@ function lines(node, pad) {
         [pad + `grid`],
         Stdlib_Option.mapOr(match.caption, [], c => [inner + `caption ` + quote(c)]),
         [inner + `shape ` + quote(match.shape)],
-        match.areas.map(a => inner + `area ` + quote(a.name) + field("label", a.label) + flag("name", a.holdsName) + flag("prose", a.prose) + flag("secondary", a.secondary)),
+        match.areas.map(a => area(a, inner)),
         match.records.flatMap(r => Belt_Array.concatMany([
+          Stdlib_Option.mapOr(r.band, [], b => [inner + `band ` + quote(b)]),
           [inner + `record ` + quote(r.name)],
           r.cells.flatMap(param => Belt_Array.concatMany([
             [inner + `  cell ` + quote(param[0])],
-            param[1].flatMap(item => {
-              if (item.TAG === "Plain") {
-                return markdown(item._0, inner + `    `);
-              } else {
-                return [inner + `    tag ` + quote(item.text) + ` color ` + quote(item.color)];
-              }
-            })
+            param[1].flatMap(item => gridItem(item, inner + `    `))
           ]))
         ]))
+      ]);
+    case "Cards" :
+      return Belt_Array.concatMany([
+        [pad + `cards`],
+        Stdlib_Option.mapOr(node.caption, [], c => [inner + `caption ` + quote(c)]),
+        node.areas.map(a => area(a, inner)),
+        node.cards.flatMap(card => Belt_Array.concatMany([
+          [inner + `card ` + quote(card.name)],
+          card.lines.flatMap(param => Belt_Array.concatMany([
+            [inner + `  line` + Stdlib_Option.mapOr(param[0], "", w => ` ` + quote(w))],
+            param[1].flatMap(item => gridItem(item, inner + `    `))
+          ]))
+        ]))
+      ]);
+    case "Details" :
+      return Belt_Array.concatMany([
+        [pad + `details ` + quote(node.summary)],
+        children(node.children)
       ]);
     case "Changelog" :
       return Belt_Array.concatMany([
@@ -364,6 +389,8 @@ export {
   placed,
   modelOp,
   widget,
+  area,
+  gridItem,
   lines,
   write,
 }

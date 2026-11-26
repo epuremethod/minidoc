@@ -11,6 +11,7 @@ import * as Grid$MinidocBlocks from "./Grid.mjs";
 import * as Html$MinidocBlocks from "./Html.mjs";
 import * as Plan$MinidocBlocks from "./Plan.mjs";
 import * as Scan$MinidocBlocks from "./Scan.mjs";
+import * as Cards$MinidocBlocks from "./Cards.mjs";
 import * as Model$MinidocBlocks from "./Model.mjs";
 import * as Write$MinidocBlocks from "./Write.mjs";
 import * as Screen$MinidocBlocks from "./Screen.mjs";
@@ -106,6 +107,8 @@ function keys(options) {
       "states",
       "model",
       "grid",
+      "cards",
+      "details",
       "changelog",
       "release"
     ],
@@ -258,6 +261,7 @@ function each(nodes, f) {
       case "Quote" :
         return each(node.children, f);
       case "Screens" :
+      case "Details" :
         return each(node.children, f);
       default:
         return;
@@ -344,6 +348,18 @@ function readIn(ctx, page, source, offset) {
         return "Annexe";
       case "api" :
         return Api$MinidocBlocks.read(info, body, line);
+      case "cards" :
+        return Cards$MinidocBlocks.read(body, caption(info));
+      case "details" :
+        let summary = info.trim();
+        if (summary === "") {
+          Html$MinidocBlocks.fail(`details: a fold shows its summary, always. Write it after ::: details, line ` + line.toString());
+        }
+        return {
+          TAG: "Details",
+          summary: summary,
+          children: inner()
+        };
       case "flow" :
         return Flow$MinidocBlocks.read(ctx.md, body, "Flow");
       case "grid" :
@@ -521,6 +537,30 @@ function drawIn(ctx, nodes, env, filed, wholeOpt) {
         });
       case "Grid" :
         return Grid$MinidocBlocks.draw(ctx.md, node._0);
+      case "Cards" :
+        return Cards$MinidocBlocks.draw(ctx.md, node.caption, node.areas, node.cards);
+      case "Details" :
+        return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
+          children: Draw$MinidocBlocks.array([
+            Draw$MinidocBlocks.Elements.jsxs("details", {
+              class: "details",
+              children: Draw$MinidocBlocks.array([
+                Draw$MinidocBlocks.Elements.jsx("summary", {
+                  class: "details__summary",
+                  children: Grid$MinidocBlocks.inline(ctx.md, node.summary)
+                }),
+                Draw$MinidocBlocks.Elements.jsxs("div", {
+                  class: "details__body",
+                  children: Draw$MinidocBlocks.array([
+                    nl,
+                    inner(node.children)
+                  ])
+                })
+              ])
+            }),
+            nl
+          ])
+        });
       case "Changelog" :
         return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
           children: Draw$MinidocBlocks.array([

@@ -139,17 +139,28 @@ type definition = {
   holdsName: bool,
   prose: bool,
   secondary: bool,
+  number: bool,
+  bar: bool,
+  mark: bool,
   color: option<string>,
   at: string,
 }
 
-let readDefinition = (line, ~at) => {
+/**
+ A definition: a word in braces and its attributes. Grids and cards read
+ the same attributes; each block refuses those it has no use for, and
+ `takes` lists the ones it knows.
+*/
+let readDefinition = (line, ~block, ~takes, ~at) => {
   let {text, attributes}: Braced.t = Braced.read(String.trim(line), ~block, ~at)
   let definition = attributes->Array.reduce({
     label: None,
     holdsName: false,
     prose: false,
     secondary: false,
+    number: false,
+    bar: false,
+    mark: false,
     color: None,
     at,
   }, (d, attribute) =>
@@ -157,15 +168,50 @@ let readDefinition = (line, ~at) => {
     | ("name", _, _) => {...d, holdsName: true}
     | ("prose", _, _) => {...d, prose: true}
     | ("secondary", _, _) => {...d, secondary: true}
+    | ("number", _, _) => {...d, number: true}
+    | ("bar", _, _) => {...d, bar: true}
+    | ("mark", _, _) => {...d, mark: true}
     | (_, Some(m), _) => {...d, label: m->RegExp.Result.matches->Array.get(0)->Option.flatMap(x => x)}
     | (_, _, Some(hue)) => {...d, color: Some(hue)}
     | (word, _, _) =>
       let first = word->String.split(" ")->Array.getUnsafe(0)
-      fail(`${block}: no attribute called ${first}: a definition takes label, name, prose, secondary or color, ${at}`)
+      fail(`${block}: no attribute called ${first}: a definition takes ${takes}, ${at}`)
     }
   )
+  if definition.mark && definition.color == None {
+    fail(`${block}: mark fills a record with its word's hue. Give ${text} a color, ${at}`)
+  }
   (text, definition)
 }
+
+/** A coloured word and a whole number after it: `critique 2`. */
+let counted = RegExp.fromString("^(.*\\S)\\s+(\\d+)$")
+
+/**
+ The item of a value: a tag when it is a coloured word, or a coloured word
+ and a number, which is its count; markdown otherwise.
+*/
+let itemOf = (definitions: dict<definition>, text) => {
+  let tag = (word, count) =>
+    definitions
+    ->Dict.get(word)
+    ->Option.flatMap(d => d.color->Option.map(color => Tag({text: word, color, count, mark: d.mark})))
+  switch tag(text, None) {
+  | Some(item) => item
+  | None =>
+    switch RegExp.exec(counted, text) {
+    | Some(m) =>
+      switch m->RegExp.Result.matches {
+      | [Some(word), Some(count)] => tag(word, Some(count))->Option.getOr(Plain(text))
+      | _ => Plain(text)
+      }
+    | None => Plain(text)
+    }
+  }
+}
+
+/** A line that starts a group: `--- name`. */
+let isBand = trimmed => trimmed == "---" || String.startsWith(trimmed, "--- ")
 
 /** A record as written: its name, and each line's area, value and line. */
 type written = {name: string, lines: array<(string, string, string)>, at: string}
@@ -175,6 +221,9 @@ let read = (text, caption): Node.grid => {
   let definitions: dict<definition> = Dict.make()
   let order: array<string> = []
   let records: array<written> = []
+  // The group whose band waits for its first record, and the line that starts it.
+  let band: ref<option<(string, string)>> = ref(None)
+  let bands: dict<string> = Dict.make()
   let areas = ref([])
   // The part being read: 0 is the shape, 1 what follows it.
   let part = ref(0)
@@ -217,8 +266,25 @@ let read = (text, caption): Node.grid => {
         }
         record.lines->Array.push((area, value, at))
       }
+    } else if isBand(trimmed) {
+      let name = String.trim(String.slice(trimmed, ~start=3))
+      if name == "" {
+        fail(`${block}: a group takes its name after ---, ${at}`)
+      }
+      band.contents->Option.forEach(((empty, from)) =>
+        fail(`${block}: the group ${empty} holds no record. Remove its line, or put a record under it, ${from}`)
+      )
+      band := Some((name, at))
     } else if String.startsWith(trimmed, "{") && String.endsWith(trimmed, "}") {
-      let (word, definition) = readDefinition(trimmed, ~at)
+      let (word, definition) = readDefinition(
+        trimmed,
+        ~block,
+        ~takes="label, name, prose, secondary, color or mark",
+        ~at,
+      )
+      if definition.number || definition.bar {
+        fail(`${block}: number and bar are for cards. A grid draws each value as text, ${at}`)
+      }
       if definitions->Dict.has(word) {
         fail(`${block}: ${word} is defined twice, ${at}`)
       }
@@ -246,23 +312,24 @@ let read = (text, caption): Node.grid => {
       definitions->Dict.set(word, definition)
       order->Array.push(word)
     } else {
+      band.contents->Option.forEach(((name, _)) => bands->Dict.set(Int.toString(Array.length(records)), name))
+      band := None
       records->Array.push({name: trimmed, lines: [], at})
     }
   })
   if part.contents == 0 && shape != [] {
     endShape()
   }
+  band.contents->Option.forEach(((empty, from)) =>
+    fail(`${block}: the group ${empty} holds no record. Remove its line, or put a record under it, ${from}`)
+  )
   let areas = areas.contents
   let nameArea =
     areas
     ->Array.find(a => definitions->Dict.get(a)->Option.mapOr(false, d => d.holdsName))
     ->Option.orElse(areas[0])
     ->Option.getOr("")
-  let item = text =>
-    switch definitions->Dict.get(text)->Option.flatMap(d => d.color) {
-    | Some(color) => Tag({text, color})
-    | None => Plain(text)
-    }
+  let item = text => itemOf(definitions, text)
   {
     caption,
     shape: shape->Array.map(Pair.first)->Array.join(" "),
@@ -274,9 +341,11 @@ let read = (text, caption): Node.grid => {
         holdsName: name == nameArea,
         prose: d->Option.mapOr(false, d => d.prose),
         secondary: d->Option.mapOr(false, d => d.secondary),
+        number: false,
+        bar: false,
       }: gridArea)
     }),
-    records: records->Array.map(record => {
+    records: records->Array.mapWithIndex((record, index) => {
       let filled = Dict.make()
       record.lines->Array.forEach(((area, value, at)) => {
         if !(areas->Array.includes(area)) {
@@ -296,6 +365,7 @@ let read = (text, caption): Node.grid => {
         filled->Dict.set(area, prose ? (value == "" ? [] : [Plain(value)]) : items(value)->Array.map(item))
       })
       ({
+        band: bands->Dict.get(Int.toString(index)),
         name: record.name,
         cells: areas->Array.filterMap(area => filled->Dict.get(area)->Option.map(items => (area, items))),
       }: gridRecord)
@@ -315,12 +385,63 @@ let prose = (item, md) =>
   | Tag({text: t}) => text(t)
   }
 
+/** The words of a tag: its word, and its count after a space. */
+let tagText = (word, count) => count->Option.mapOr(word, c => `${word} ${c}`)
+
 let drawItem = (md, item) =>
   switch item {
-  | Tag({text: t, color}) =>
-    <span className="grid__item grid__tag" style={Braced.tone(color)}> {text(t)} </span>
+  | Tag({text: t, color, count}) =>
+    <span className="grid__item grid__tag" style={Braced.tone(color)}> {text(tagText(t, count))} </span>
   | Plain(source) => <span className="grid__item"> {inline(md, source)} </span>
   }
+
+/** The items of a cell, drawn: a comma between two items, a space between two chips. */
+let drawItems = (md, items: array<gridItem>) =>
+  Draw.array(
+    items->Array.flatMapWithIndex((item, index) => {
+      let between = switch (items[index - 1], item) {
+      | (Some(Tag(_)), Tag(_)) => [text(" ")]
+      | (Some(_), _) => [text(", ")]
+      | (None, _) => []
+      }
+      [...between, drawItem(md, item)]
+    }),
+  )
+
+/** The hue of the first tag that marks a record, among its items. */
+let markOf = (items: array<gridItem>) =>
+  items->Array.findMap(item =>
+    switch item {
+    | Tag({color, mark: true}) => Some(color)
+    | _ => None
+    }
+  )
+
+/** The first hue among a record's items, for a card's bar. */
+let hueOf = (items: array<gridItem>) =>
+  items->Array.findMap(item =>
+    switch item {
+    | Tag({color}) => Some(color)
+    | _ => None
+    }
+  )
+
+/** A link's address is no part of a name's slug. */
+let addresses = RegExp.fromString("\\]\\([^)]*\\)", ~flags="g")
+
+/**
+ The ids of a block's records, by the slug of blocks' headings. A name used
+ twice takes `-2`, then `-3`.
+*/
+let ids = () => {
+  let seen = Dict.make()
+  name => {
+    let slug = Markdown.slugify(String.replaceRegExp(name, addresses, "]"))
+    let n = seen->Dict.get(slug)->Option.getOr(0) + 1
+    seen->Dict.set(slug, n)
+    n == 1 ? slug : `${slug}-${Int.toString(n)}`
+  }
+}
 
 /** The text that heads an area: its label, or its own word. */
 let heading = (area: gridArea) => area.label->Option.getOr(area.name)
@@ -335,12 +456,19 @@ let cell = (~record=false, area: gridArea, content) =>
   </div>
 
 let draw = (md, grid: Node.grid) => {
+  let idOf = ids()
   let rows = [
     <div className="grid__record grid__record--head" ariaHidden="true">
       {grid.areas->Array.map(area => cell(area, text(heading(area))))->Draw.array}
     </div>,
-    ...grid.records->Array.map(record =>
-      <div className="grid__record">
+    ...grid.records->Array.flatMap(record => {
+      let mark = markOf(record.cells->Array.flatMap(Pair.second))
+      [
+      record.band->Option.mapOr(Draw.null, b => <div className="grid__band"> {inline(md, b)} </div>),
+      <div
+        className={mark == None ? "grid__record" : "grid__record grid__record--mark"}
+        id={idOf(record.name)}
+        style=?{mark->Option.map(Braced.tone)}>
         {grid.areas
         ->Array.filterMap(area =>
           if area.holdsName {
@@ -354,14 +482,15 @@ let draw = (md, grid: Node.grid) => {
                 area,
                 area.prose
                   ? items->Array.map(i => i->prose(md))->Draw.array
-                  : items->Array.map(i => drawItem(md, i))->Draw.joined(", "),
+                  : drawItems(md, items),
               )
             )
           }
         )
         ->Draw.array}
-      </div>
-    ),
+      </div>,
+      ]
+    }),
   ]
   <>
     <figure className="grid" style={`--grid: ${grid.shape}`}>

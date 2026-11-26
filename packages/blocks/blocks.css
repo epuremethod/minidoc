@@ -387,7 +387,7 @@ marker[style*="--tone"] .model__end, marker[style*="--tone"] .model__ring, marke
    each record's areas, each after its label. */
 .grid { container-type: inline-size; min-width: 0; margin: 1.25em 0; padding: 0; color: var(--blocks-ink); font-size: .9em; line-height: 1.5; font-variant-numeric: tabular-nums; print-color-adjust: exact; }
 .grid__caption { margin: 0 0 .5em; font-weight: 650; }
-.grid__record { display: grid; grid-template: var(--grid); gap: .1em 1em; align-items: baseline; padding: .5em 0; border-bottom: 1px solid var(--blocks-line); }
+.grid__record { display: grid; grid-template: var(--grid); gap: .1em 1em; align-items: baseline; padding: .5em .6em; border-bottom: 1px solid var(--blocks-line); }
 .grid__record--head { padding-top: 0; color: var(--blocks-muted); font-size: .92em; font-weight: 650; border-bottom-color: var(--blocks-stroke); }
 .grid__cell { min-width: 0; }
 .grid__name { font-weight: 650; }
@@ -403,11 +403,47 @@ marker[style*="--tone"] .model__end, marker[style*="--tone"] .model__ring, marke
   font-size: .94em;
   line-height: 1.45;
 }
+/* A group is a band across the grid, as wide as its lines. A marked
+   record is filled with the hue of the word that marks it. */
+.grid__band { padding: .45em .6em; border-bottom: 1px solid var(--blocks-line); background: var(--blocks-band); color: var(--blocks-band-ink); font-weight: 650; }
+.grid__record--mark { background: color-mix(in srgb, var(--tone) var(--fill-amount), var(--blocks-surface)); }
 @container (max-width: 30em) {
   .grid__record { display: block; }
   .grid__record--head { display: none; }
   .grid__cell::before { content: attr(data-label) " "; color: var(--blocks-muted); font-weight: 650; }
 }
+
+/* Cards: records side by side, each in a box. The block gives `--columns`
+   from the number of cards, so that no card is alone in a row. Under
+   36em, cards take two columns, and under 16em one. A card's name heads
+   it; a number is drawn large, and a bar in the hue of the card's chip.
+   The first text is in ink, the others muted. */
+.cards { container-type: inline-size; min-width: 0; margin: 1.25em 0; padding: 0; color: var(--blocks-ink); font-size: .9em; line-height: 1.45; font-variant-numeric: tabular-nums; print-color-adjust: exact; }
+.cards__caption { margin: 0 0 .5em; font-weight: 650; }
+.cards__list { display: grid; grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr)); gap: 1em; }
+@container (max-width: 36em) {
+  .cards__list { grid-template-columns: repeat(auto-fit, minmax(max(40%, 7em), 1fr)); }
+}
+@container (max-width: 16em) {
+  .cards__list { grid-template-columns: minmax(0, 1fr); }
+}
+.card { display: grid; gap: .3em; align-content: start; min-width: 0; padding: .8em 1em; border: 1px solid var(--blocks-line); border-radius: var(--callout-radius); background: var(--blocks-surface); }
+.card--mark { border-color: color-mix(in srgb, var(--tone) var(--edge-amount), var(--blocks-surface)); background: color-mix(in srgb, var(--tone) var(--fill-amount), var(--blocks-surface)); }
+.card p { margin: 0; }
+.card__name { font-weight: 650; overflow-wrap: anywhere; }
+.card__number { font-size: 2.2em; font-weight: 600; line-height: 1.05; }
+.card__bar { height: .4em; border-radius: .2em; background: var(--blocks-line); overflow: hidden; }
+.card__bar > span { display: block; height: 100%; background: var(--tone, var(--blocks-muted)); }
+.card__text ~ .card__text { color: var(--blocks-muted); }
+.card__line--secondary { color: var(--blocks-muted); font-size: .88em; }
+
+/* A fold: its summary always shows, and its body after a click. */
+.details { margin: 1.25em 0; border: 1px solid var(--blocks-line); border-radius: var(--callout-radius); background: var(--blocks-surface); }
+.details__summary { padding: .6em 1em; font-weight: 650; cursor: pointer; }
+.details[open] > .details__summary { border-bottom: 1px solid var(--blocks-line); }
+.details__body { padding: 0 1em; }
+.details__body > :first-child { margin-top: .8em; }
+.details__body > :last-child { margin-bottom: .8em; }
 
 /* The page around the blocks */
 

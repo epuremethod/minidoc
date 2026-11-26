@@ -108,6 +108,8 @@ let keys = (options: options) => [
   "states",
   "model",
   "grid",
+  "cards",
+  "details",
   "changelog",
   "release",
   ...options.extra->Option.getOr([])->Array.map(e => e.name),
@@ -210,7 +212,7 @@ let rec each = (nodes, f) =>
   nodes->Array.forEach(node => {
     f(node)
     switch node {
-    | Callout({children}) | Quote({children}) | Screens({children}) => each(children, f)
+    | Callout({children}) | Quote({children}) | Screens({children}) | Details({children}) => each(children, f)
     | _ => ()
     }
   })
@@ -289,6 +291,13 @@ let rec readIn = (ctx, page, source, offset) =>
       | "states" => States(States.read(body, caption(info), ctx.statesKinds))
       | "model" => Model(Model.read(body, caption(info)))
       | "grid" => Grid(Grid.read(body, caption(info)))
+      | "cards" => Cards.read(body, caption(info))
+      | "details" =>
+        let summary = String.trim(info)
+        if summary == "" {
+          Html.fail(`details: a fold shows its summary, always. Write it after ::: details, line ${Int.toString(line)}`)
+        }
+        Details({summary, children: inner()})
       | "changelog" | "release" =>
         Changelog.read(~name, ~info, ~body, ~line, ~load=path =>
           switch ctx.read {
@@ -402,6 +411,18 @@ let rec drawIn = (ctx, nodes, env, filed, ~whole=false) =>
         nl
       </>
     | Grid(grid) => Grid.draw(ctx.md, grid)
+    | Cards({caption, areas, cards}) => Cards.draw(ctx.md, caption, areas, cards)
+    | Details({summary, children}) =>
+      <>
+        <details className="details">
+          <summary className="details__summary"> {Grid.inline(ctx.md, summary)} </summary>
+          <div className="details__body">
+            nl
+            {inner(children)}
+          </div>
+        </details>
+        nl
+      </>
     | Changelog({last, entries}) =>
       <>
         {Changelog.draw(ctx.md, ctx.lang, ~last, entries)}

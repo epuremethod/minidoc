@@ -239,6 +239,124 @@ examples:
           cell "notes"
             | Used by the build, not shipped
 
+  - scenario: a line --- name starts a group, drawn as a band under the one header
+    before: |-
+      ::: grid
+      "type state"
+
+      {Résolu, color green}
+
+      --- Fichiers et code
+
+      Fichiers binaires sans propriétaire
+        state Résolu
+
+      --- Dépendances bloquantes
+
+      Dépendances de Protractor
+        state Résolu
+
+      Angular et outillage de build
+        state Résolu
+      :::
+    after: |-
+      grid
+        shape "\"type state\""
+        area "type" name
+        area "state"
+        band "Fichiers et code"
+        record "Fichiers binaires sans propriétaire"
+          cell "state"
+            tag "Résolu" color "green"
+        band "Dépendances bloquantes"
+        record "Dépendances de Protractor"
+          cell "state"
+            tag "Résolu" color "green"
+        record "Angular et outillage de build"
+          cell "state"
+            tag "Résolu" color "green"
+
+  - scenario: records before the first group have no band
+    before: |-
+      ::: grid
+      "name state"
+
+      tar
+        state open
+
+      --- Kept on purpose
+
+      quill
+        state open
+      :::
+    after: |-
+      grid
+        shape "\"name state\""
+        area "name" name
+        area "state"
+        record "tar"
+          cell "state"
+            | open
+        band "Kept on purpose"
+        record "quill"
+          cell "state"
+            | open
+
+  - scenario: a coloured word and a number is a chip with its count, and other words stay text
+    before: |-
+      ::: grid
+      "type counts"
+
+      {critique, color red}
+      {élevée, color orange}
+
+      Dépendances de Protractor
+        counts critique 1, élevée 10, moyenne 10
+
+      Lecteur PDF
+        counts critique 2 fois, élevée
+      :::
+    after: |-
+      grid
+        shape "\"type counts\""
+        area "type" name
+        area "counts"
+        record "Dépendances de Protractor"
+          cell "counts"
+            tag "critique" color "red" count "1"
+            tag "élevée" color "orange" count "10"
+            | moyenne 10
+        record "Lecteur PDF"
+          cell "counts"
+            | critique 2 fois
+            tag "élevée" color "orange"
+
+  - scenario: mark on a coloured word marks the records that hold it
+    before: |-
+      ::: grid
+      "type state"
+
+      {Résolu, color green}
+      {Non résolu, color yellow, mark}
+
+      Lecteur PDF
+        state Résolu
+
+      Éditeur de texte Quill 1
+        state Non résolu
+      :::
+    after: |-
+      grid
+        shape "\"type state\""
+        area "type" name
+        area "state"
+        record "Lecteur PDF"
+          cell "state"
+            tag "Résolu" color "green"
+        record "Éditeur de texte Quill 1"
+          cell "state"
+            tag "Non résolu" color "yellow" mark
+
   # ── Errors ────────────────────────────────────────────────────────────
   # Each message says the right form, so that a person or an AI that wrote
   # the other syntax learns this one.
@@ -290,7 +408,7 @@ examples:
 
       {size, labl Taille}
       :::
-    error: "grid: no attribute called labl: a definition takes label, name, prose, secondary or color, line 3"
+    error: "grid: no attribute called labl: a definition takes label, name, prose, secondary, color or mark, line 3"
 
   - scenario: a label or a name mark on a word that is no area is refused
     before: |-
@@ -339,3 +457,47 @@ examples:
         sev critique
       :::
     error: "grid: form-data fills sev, the area that holds its name. Mark another area with {package, name}, line 4"
+
+  - scenario: a group with no name is refused
+    before: |-
+      ::: grid
+      "name state"
+
+      ---
+
+      tar
+        state open
+      :::
+    error: "grid: a group takes its name after ---, line 3"
+
+  - scenario: a group that holds no record is refused
+    before: |-
+      ::: grid
+      "name state"
+
+      --- Fixed
+
+      --- Kept
+
+      quill
+        state open
+      :::
+    error: "grid: the group Fixed holds no record. Remove its line, or put a record under it, line 3"
+
+  - scenario: mark on a word with no colour is refused
+    before: |-
+      ::: grid
+      "name state"
+
+      {open, mark}
+      :::
+    error: "grid: mark fills a record with its word's hue. Give open a color, line 3"
+
+  - scenario: number and bar are refused in a grid, with the block that takes them
+    before: |-
+      ::: grid
+      "name found"
+
+      {found, number}
+      :::
+    error: "grid: number and bar are for cards. A grid draws each value as text, line 3"

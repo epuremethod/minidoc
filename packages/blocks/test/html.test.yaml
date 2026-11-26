@@ -514,3 +514,105 @@ examples:
     after: |-
       <section class="changelog"><article class="changelog__release changelog__unreleased"><p class="changelog__head"><span class="changelog__version">Unreleased</span></p><ul class="changelog__changes"><li class="change change--add"><span class="change__kind">Add</span> a logo.</li></ul></article><article class="changelog__release"><p class="changelog__head"><span class="changelog__version">v2</span> <time class="changelog__date" datetime="2026-11-14">14 November 2026</time></p><ul class="changelog__changes"><li class="change change--add"><span class="change__kind">Add</span> the first draft.</li></ul></article></section>
       <p class="release"><span class="release__version">v2</span>, <time class="release__date" datetime="2026-11-14">14 November 2026</time></p>
+
+  - scenario: a grid draws a band for each group, a count in its chip, a marked record, and an id on each record
+    before: |-
+      ::: grid
+      "type state"
+
+      {critique, color red}
+      {Non résolu, color yellow, mark}
+
+      --- Fichiers et code
+
+      `eval` sur une expression
+        state critique 5
+
+      --- Gardé volontairement
+
+      Éditeur de texte Quill 1
+        state Non résolu
+
+      Éditeur de texte Quill 1
+        state critique 1
+      :::
+    after: |-
+      <figure class="grid" style="--grid: &quot;type state&quot;"><div class="grid__record grid__record--head" aria-hidden="true"><div class="grid__cell" style="grid-area: type" data-label="type">type</div><div class="grid__cell" style="grid-area: state" data-label="state">state</div></div><div class="grid__band">Fichiers et code</div><div class="grid__record" id="eval-sur-une-expression"><div class="grid__cell" style="grid-area: type" data-label="type"><span class="grid__name"><code>eval</code> sur une expression</span></div><div class="grid__cell" style="grid-area: state" data-label="state"><span class="grid__item grid__tag" style="--tone: var(--hue-red)">critique 5</span></div></div><div class="grid__band">Gardé volontairement</div><div class="grid__record grid__record--mark" id="editeur-de-texte-quill-1" style="--tone: var(--hue-yellow)"><div class="grid__cell" style="grid-area: type" data-label="type"><span class="grid__name">Éditeur de texte Quill 1</span></div><div class="grid__cell" style="grid-area: state" data-label="state"><span class="grid__item grid__tag" style="--tone: var(--hue-yellow)">Non résolu</span></div></div><div class="grid__record" id="editeur-de-texte-quill-1-2"><div class="grid__cell" style="grid-area: type" data-label="type"><span class="grid__name">Éditeur de texte Quill 1</span></div><div class="grid__cell" style="grid-area: state" data-label="state"><span class="grid__item grid__tag" style="--tone: var(--hue-red)">critique 1</span></div></div></figure>
+
+  - scenario: a card draws its name, a large number, a bar in the hue of its chip, its text and its chip
+    before: |-
+      ::: cards Progression
+      {found, number}
+      {part, bar}
+      {meta, secondary}
+      {bloqué, color red}
+      {conforme, color green}
+
+      Avant · 07:58
+        found 131
+        part 131/131
+        Scan de départ
+        meta 65 bloquants, 1379 composants
+        bloqué
+
+      Étape 1 · 14:12
+        found 29
+        part 29/131
+        conforme
+      :::
+    after: |-
+      <figure class="cards"><figcaption class="cards__caption">Progression</figcaption><div class="cards__list" style="--columns: 2"><div class="card" id="avant-07-58" style="--tone: var(--hue-red)"><p class="card__name">Avant · 07:58</p><p class="card__number">131</p><p class="card__bar" role="img" aria-label="131/131"><span style="width: 100%"></span></p><p class="card__text">Scan de départ</p><p class="card__line card__line--secondary"><span class="grid__item">65 bloquants</span>, <span class="grid__item">1379 composants</span></p><p class="card__line"><span class="grid__item grid__tag" style="--tone: var(--hue-red)">bloqué</span></p></div><div class="card" id="etape-1-14-12" style="--tone: var(--hue-green)"><p class="card__name">Étape 1 · 14:12</p><p class="card__number">29</p><p class="card__bar" role="img" aria-label="29/131"><span style="width: 22.1%"></span></p><p class="card__line"><span class="grid__item grid__tag" style="--tone: var(--hue-green)">conforme</span></p></div></div></figure>
+
+  - scenario: a card with no definitions draws its name and its text, and a marked card says so
+    before: |-
+      ::: cards
+      {échec, color red, mark}
+
+      `npm test`
+        319 sur 319, après chaque niveau
+
+      ci-scan
+        échec
+      :::
+    after: |-
+      <figure class="cards"><div class="cards__list" style="--columns: 2"><div class="card" id="npm-test"><p class="card__name"><code>npm test</code></p><p class="card__text">319 sur 319, après chaque niveau</p></div><div class="card card--mark" id="ci-scan" style="--tone: var(--hue-red)"><p class="card__name">ci-scan</p><p class="card__line"><span class="grid__item grid__tag" style="--tone: var(--hue-red)">échec</span></p></div></div></figure>
+
+  - scenario: a fold is a details element, closed, with its summary and its body
+    before: |-
+      ::: details Rapport après : **1** constat
+      Le scan a un seul constat.
+      :::
+    after: |-
+      <details class="details"><summary class="details__summary">Rapport après : <strong>1</strong> constat</summary><div class="details__body">
+      <p>Le scan a un seul constat.</p>
+      </div></details>
+
+  - scenario: two chips side by side are apart by a space, and text by a comma
+    before: |-
+      ::: grid
+      "type counts"
+
+      {critique, color red}
+      {élevée, color orange}
+
+      Protractor
+        counts critique 1, élevée 10, moyenne 10
+      :::
+    after: |-
+      <figure class="grid" style="--grid: &quot;type counts&quot;"><div class="grid__record grid__record--head" aria-hidden="true"><div class="grid__cell" style="grid-area: type" data-label="type">type</div><div class="grid__cell" style="grid-area: counts" data-label="counts">counts</div></div><div class="grid__record" id="protractor"><div class="grid__cell" style="grid-area: type" data-label="type"><span class="grid__name">Protractor</span></div><div class="grid__cell" style="grid-area: counts" data-label="counts"><span class="grid__item grid__tag" style="--tone: var(--hue-red)">critique 1</span> <span class="grid__item grid__tag" style="--tone: var(--hue-orange)">élevée 10</span>, <span class="grid__item">moyenne 10</span></div></div></figure>
+
+  - scenario: cards take balanced columns, so no card is alone in a row
+    before: |-
+      ::: cards
+      one
+
+      two
+
+      three
+
+      four
+
+      five
+      :::
+    after: |-
+      <figure class="cards"><div class="cards__list" style="--columns: 3"><div class="card" id="one"><p class="card__name">one</p></div><div class="card" id="two"><p class="card__name">two</p></div><div class="card" id="three"><p class="card__name">three</p></div><div class="card" id="four"><p class="card__name">four</p></div><div class="card" id="five"><p class="card__name">five</p></div></div></figure>

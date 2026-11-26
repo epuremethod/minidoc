@@ -173,13 +173,30 @@ type entry = {version: option<string>, date: option<string>, changes: array<chan
 /** An item of a grid's cell: markdown, or a word the grid gives a hue, drawn as a chip. */
 type gridItem =
   | Plain(string)
-  | Tag({text: string, color: string})
+  /** A coloured word, with the number after it when it has one, and `mark` when it marks the record that holds it. */
+  | Tag({text: string, color: string, count: option<string>, mark: bool})
 
-/** An area of a grid's shape: its word, the text of its header, whether it holds the record's name, and whether its value is prose, never split, and whether it is secondary, drawn smaller. */
-type gridArea = {name: string, label: option<string>, holdsName: bool, prose: bool, secondary: bool}
+/**
+ * An area of a grid's shape, or a defined word of cards: its word, the text
+ * of its header, whether it holds the record's name, whether its value is
+ * prose, never split, whether it is secondary, drawn smaller, and in cards
+ * whether it is a number, drawn large, or a bar.
+ */
+type gridArea = {
+  name: string,
+  label: option<string>,
+  holdsName: bool,
+  prose: bool,
+  secondary: bool,
+  number: bool,
+  bar: bool,
+}
 
-/** A record of a grid: its name, and the items of each area it fills, in the order of the shape. */
-type gridRecord = {name: string, cells: array<(string, array<gridItem>)>}
+/** A record of a grid: the group it starts, its name, and the items of each area it fills, in the order of the shape. */
+type gridRecord = {band: option<string>, name: string, cells: array<(string, array<gridItem>)>}
+
+/** A card: its name, and its lines in order, each an area's word and its items, or text with no word. */
+type card = {name: string, lines: array<(option<string>, array<gridItem>)>}
 
 /** A grid: its caption, its shape as given to `grid-template`, its areas in the order of the shape, and its records. */
 type grid = {caption: option<string>, shape: string, areas: array<gridArea>, records: array<gridRecord>}
@@ -220,6 +237,10 @@ type rec t =
   | States(drawing<StatesOp.t>)
   | Model(drawing<ModelOp.t>)
   | Grid(grid)
+  /** Records side by side, each in a box: the caption, the defined words, and the cards. */
+  | Cards({caption: option<string>, areas: array<gridArea>, cards: array<card>})
+  /** A fold: its summary, always shown, and its body, shown on a click. */
+  | Details({summary: string, children: array<t>})
   /** A changelog, or with `last` the last release alone: its entries, and the file it read them from. */
   | Changelog({last: bool, file: option<string>, entries: array<entry>})
   | Extra({name: string, info: string, body: string})
