@@ -118,7 +118,7 @@ const parts = { ...(await serve(parted)), folder: parted };
 
 // The folder of the table's check: a frontmatter with a comment, and a table.
 const tabled = mkdtempSync(join(tmpdir(), "minidoc-table-"));
-const grid = "---\ntitle: Grid # the page's name\n---\n# Grid\n\n| Name | Count |\n| --- | ---: |\n| one | 1 |\n| two | 2 |\n";
+const grid = "---\ntitle: Grid # the page's name\n---\n# Grid\n\nThe page has a table.\n\n| Name | Count |\n| --- | ---: |\n| one | 1 |\n| two | 2 |\n";
 writeFileSync(join(tabled, "a.md"), grid);
 const table = { ...(await serve(tabled)), folder: tabled };
 
@@ -584,6 +584,48 @@ try {
   const tableFile = () => readFileSync(join(tabled, "a.md"), "utf8");
   const celled = placed && (await waitFor(() => tableFile() === grid.replace("| two |", "| two more |")));
   report("a table cell is edited in place, and the frontmatter keeps its bytes", celled, JSON.stringify(tableFile()));
+
+  // With no template, the grips take their place from minidoc's editor.css:
+  // a block's grip in the left margin, a column's grip above its header cell.
+  const caretAt = (start) =>
+    cells.evaluate(`(() => {
+      const el = [...document.querySelectorAll("article p, article td")].find((e) => e.textContent.startsWith(${JSON.stringify(start)}));
+      if (!el) return false;
+      el.closest("[contenteditable=true]").focus();
+      const range = document.createRange();
+      range.setStart(el.firstChild, 1);
+      range.collapse(true);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      return true;
+    })()`);
+  const boxes = (target) =>
+    cells.evaluate(`(() => {
+      const box = (el) => el && el.getBoundingClientRect().toJSON();
+      return JSON.stringify({
+        grip: box(document.querySelector(".editor__grip")),
+        column: box(document.querySelector(".editor__column-grip")),
+        target: box(${target}),
+        opacity: getComputedStyle(document.querySelector(".editor__column-grip") ?? document.body).opacity,
+      });
+    })()`).then(JSON.parse);
+  await caretAt("The page has");
+  await pause(300);
+  const margin = await boxes(`[...document.querySelectorAll("article p")].find((p) => p.textContent.startsWith("The page has"))`);
+  await caretAt("one");
+  await pause(300);
+  const header = await boxes(`document.querySelector("article th")`);
+  report(
+    "a block's grip sits in the left margin, a column's grip just above its header cell, on its left, and a grip is half seen",
+    margin.grip !== null &&
+      margin.grip.right <= margin.target.left + 1 &&
+      header.column !== null &&
+      header.column.top < header.target.top &&
+      header.column.bottom <= header.target.top + header.column.height / 2 &&
+      Math.abs(header.column.left - header.target.left) <= 1 &&
+      header.opacity === "0.5",
+    JSON.stringify({ margin, header }),
+  );
 
   // ── A page of several files ──────────────────────────────────────────
   if (chapters.length === 0) {

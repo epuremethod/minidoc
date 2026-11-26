@@ -79,3 +79,47 @@ article .picture__uploading {
   .picture-pane__field span { color: #a0a2a6; }
   .picture-pane__field input { color: inherit; background: #1b1c1e; border-color: #3a3b3f; }
 }
+
+/* The grips, the drop line, the ghost and the menu of the editor. tilia
+   places them in the editor's frame, and sets only their top or their
+   span: these rules give them their side and their look. The grip of a
+   block sits in the left margin; the grip of a column sits just above its
+   header cell, on the cell's left. A grip is half seen until the pointer
+   is on it. A drag draws a line where the block lands, and a ghost of
+   the block under the pointer. A click on a grip opens its menu. */
+.editor__grip {
+  right: 100%; width: 1.5rem; line-height: 1.5; text-align: center;
+  color: var(--blocks-muted); cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.editor__column-grip {
+  transform: translateY(-70%); line-height: 1; text-align: left;
+  color: var(--blocks-muted); cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.editor__grip, .editor__column-grip { opacity: .5; }
+.editor__grip:hover, .editor__column-grip:hover { opacity: 1; color: var(--blocks-ink); }
+.editor__line {
+  left: 0; right: 0; z-index: 3; height: 3px; margin-top: -1px;
+  background: var(--accent, var(--blocks-ink)); pointer-events: none;
+}
+.editor.editor__ghost {
+  z-index: 1000; margin: 0; padding: .5rem 1rem; max-height: 40vh; overflow: hidden;
+  color: var(--blocks-ink); background: var(--blocks-surface); border: 1px solid var(--blocks-line);
+  opacity: .92; transform: rotate(-1.2deg) scale(1.02); transform-origin: left top;
+  box-shadow: 0 18px 40px rgb(0 0 0 / .28), 0 4px 10px rgb(0 0 0 / .18);
+}
+.editor__ghost > * { margin-top: 0; }
+.editor__ghost > :last-child { margin-bottom: 0; }
+.editor [data-carried] { opacity: .3; }
+.editor.editor__ghost--row { box-sizing: content-box; padding: .4rem; margin: -.4rem 0 0 -.4rem; border: none; overflow: visible; }
+.editor.editor__ghost .table { margin: 0; }
+.editor__menu {
+  z-index: 1000; left: 0; display: flex; flex-direction: column; min-width: 12rem; padding: .25rem 0;
+  background: var(--blocks-surface); border: 1px solid var(--blocks-line);
+  box-shadow: 0 18px 40px rgb(0 0 0 / .28), 0 4px 10px rgb(0 0 0 / .18);
+}
+.editor__menu button {
+  display: block; width: 100%; padding: .3rem .8rem; border: 0; background: none;
+  font: inherit; font-size: .9rem; text-align: left; color: var(--blocks-ink); cursor: pointer;
+}
+.editor__menu button:hover { background: var(--blocks-band); }
+@media (max-width: 900px) { .editor__grip { right: auto; left: -1rem; width: 1rem; } }
