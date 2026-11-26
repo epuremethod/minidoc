@@ -130,6 +130,25 @@ examples:
         images:
           - { src: images/cat.png, alt: A cat on a mat }
 
+  - scenario: an image line with a title shows the title as its caption, under the image; with no title, it has none
+    source:
+      a.md: |-
+        # First
+
+        ![Home, on QAS](images/home.png "Home: QAS at the left, Angular 20 at the right")
+
+        ![A cat on a mat](images/cat.png)
+    target:
+      a.html:
+        text:
+          "[role=figure] .picture__caption": "Home: QAS at the left, Angular 20 at the right"
+        count:
+          .picture__caption: 1
+          "[role=figure] img[title]": 0
+        images:
+          - { src: images/home.png, alt: "Home, on QAS" }
+          - { src: images/cat.png, alt: A cat on a mat }
+
   - scenario: the folder's images go with the pages in what the page carries
     source:
       a.md: "# First"

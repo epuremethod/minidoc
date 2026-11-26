@@ -1,8 +1,9 @@
 // An image on a line of its own: an atom of the editor's format `image`,
 // whose value is its markdown line. It draws an `<img>` whose `src` is
 // its path from the folder, at the image's version, or the browser's own copy
-// of a pasted image until `dev` stores it. Its pane holds the image's text
-// and its name: a new name renames the file, and every link to it.
+// of a pasted image until `dev` stores it. An image with a title shows the
+// title under it, as its caption. Its pane holds the image's text, its
+// caption and its name: a new name renames the file, and every link to it.
 
 /** An image line: its text, its source, and a title. */
 type line = {alt: string, src: string, title: option<string>}
@@ -46,11 +47,16 @@ module Drawn = {
     TiliaReact.useTilia()
     switch read(value) {
     | Some({alt, src, title}) =>
-      <span className="picture">
-        <img src={shown(host.site, host.uploads, src, ~root=host.root)} alt ?title />
+      let caption = title->Option.filter(title => title != "")
+      // A span, not a figure: the atom stands in a line of the editor.
+      <span className="picture" role=?{caption->Option.map(_ => "figure")}>
+        <img src={shown(host.site, host.uploads, src, ~root=host.root)} alt />
         {host.uploads->Dict.has(src)
           ? <span className="picture__uploading"> {React.string("Uploading…")} </span>
           : React.null}
+        {caption->Option.mapOr(React.null, caption =>
+          <span className="picture__caption"> {React.string(caption)} </span>
+        )}
       </span>
     | None => <span className="atom__invalid"> {React.string(value)} </span>
     }
@@ -97,6 +103,19 @@ module Pane = {
             onChange->Option.forEach(onChange =>
               onChange(write({...line, alt: ReactEvent.Form.target(event)["value"]}))
             )}
+        />
+      </label>
+      <label className="picture-pane__field">
+        <span> {React.string("Caption")} </span>
+        <input
+          readOnly=readonly
+          placeholder="Under the image"
+          value={line.title->Option.getOr("")}
+          onChange={event =>
+            onChange->Option.forEach(onChange => {
+              let text: string = ReactEvent.Form.target(event)["value"]
+              onChange(write({...line, title: text == "" ? None : Some(text->String.replaceAll("\"", "'"))}))
+            })}
         />
       </label>
       <label className="picture-pane__field">

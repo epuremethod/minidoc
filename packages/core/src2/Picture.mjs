@@ -50,19 +50,24 @@ function Picture$Drawn(props) {
     });
   }
   let src = match.src;
+  let caption = Stdlib_Option.filter(match.title, title => title !== "");
   return JsxRuntime.jsxs("span", {
     children: [
       JsxRuntime.jsx("img", {
-        title: match.title,
         alt: match.alt,
         src: shown(host.site, host.uploads, src, host.root)
       }),
       src in host.uploads ? JsxRuntime.jsx("span", {
           children: "Uploading…",
           className: "picture__uploading"
-        }) : null
+        }) : null,
+      Stdlib_Option.mapOr(caption, null, caption => JsxRuntime.jsx("span", {
+        children: caption,
+        className: "picture__caption"
+      }))
     ],
-    className: "picture"
+    className: "picture",
+    role: Stdlib_Option.map(caption, param => "figure")
   });
 }
 
@@ -128,6 +133,27 @@ function Picture$Pane(props) {
               src: line.src,
               title: line.title
             })))
+          })
+        ],
+        className: "picture-pane__field"
+      }),
+      JsxRuntime.jsxs("label", {
+        children: [
+          JsxRuntime.jsx("span", {
+            children: "Caption"
+          }),
+          JsxRuntime.jsx("input", {
+            placeholder: "Under the image",
+            readOnly: readonly,
+            value: Stdlib_Option.getOr(line.title, ""),
+            onChange: event => Stdlib_Option.forEach(onChange, onChange => {
+              let text = event.target.value;
+              onChange(write({
+                alt: line.alt,
+                src: line.src,
+                title: text === "" ? undefined : text.replaceAll("\"", "'")
+              }));
+            })
           })
         ],
         className: "picture-pane__field"
