@@ -787,7 +787,7 @@ Step 5 ends level 2: a folder of notes, with a template and parts of its
 own. tilia's and radif's websites need much more. This is what each one
 uses today, and where the croquis stands.
 
-| A site uses | tilia | radif | The croquis after step 7 | The step |
+| A site uses | tilia | radif | The croquis after step 9 | The step |
 | --- | --- | --- | --- | --- |
 | A page made of several files: the guide's chapters, the API's entries | yes | yes | yes: `sections` | step 6 |
 | Frontmatter: a menu label, an eyebrow, the API's fields | yes | yes | yes: `data-front`, `nav`, and the components read it | step 6 |
@@ -797,9 +797,9 @@ uses today, and where the croquis stands.
 | A menu of its own: a package switcher, the brief and the working menus | yes | yes | yes, with a component in `nav` | step 5 |
 | The changelog, and the last release on the home page | wanted | wanted | the blocks only, with no `read` | [The changelog in a folder](#the-changelog-in-a-folder) |
 | A template for each kind of page: home, guide, API | yes | yes | yes: `data-template`, and a frame for each section | step 7 |
-| Code in colours, and tilia's TypeScript and ReScript pair | yes | yes | no | step 8 |
-| A static build to a folder, with plain HTML | yes | yes | no: `dev` only | step 9 |
-| Outputs that are not HTML: redirects, `llms.txt` | yes | no | no | step 9 |
+| Code in colours, and tilia's TypeScript and ReScript pair | yes | yes | yes, with the switch in a built page | steps 8 and 9 |
+| A static build to a folder, with plain HTML | yes | yes | yes: `minidoc build` | step 9 |
+| Outputs that are not HTML: redirects, `llms.txt` | yes | no | yes: `moved`, and `llms.txt` | step 9 |
 | Pages from data: `ROOT-TYPES.yaml`, the count of scenarios | no | yes | no | step 10 |
 | Blocks of its own: radif's drawings, KaTeX | no | yes | no | step 10 |
 
@@ -1622,16 +1622,59 @@ tilia's own tests say when the move is done. `site.test.mjs`,
 `output.test.mjs` and `redirects.test.mjs` run on the new `dist/`, and
 pass: the same pages, the same anchors, and every old link lands.
 
-The fixtures of step 9:
+The fixtures of step 9 (written 2026-11-26, in `packages/core/test2/`):
 
-- **`build.test.yaml`**: each page at its place, a page of a sub-folder,
-  the ids of headings and sections, no editor and no socket in a page,
-  the files copied and the files not copied, a symbolic link, the
-  `llms.txt` written and the one kept, the output folder emptied, the
-  output folder refused, and a refused folder that writes nothing.
-- **`moved.test.yaml`**: an old file written, an old place in an old
-  file, an old place in a page, an old place that an `id` still holds,
-  and two pages that name one old place.
+- **`build.test.yaml`**, 16 scenarios: each page at its place, a page of
+  a sub-folder, no editor and no socket in a page, the default
+  stylesheets written, the ids of headings and sections, the template's
+  scripts kept with the code pair's own script, no script of minidoc
+  with no pair, components drawn once, the files copied and the files
+  not copied, a symbolic link, the `llms.txt` written and the one kept,
+  the output folder emptied, two output folders refused, and a refused
+  folder that writes nothing.
+- **`moved.test.yaml`**, 7 scenarios: an old file written, an old place
+  in an old file, an old place in a page, an old place that an `id`
+  still holds, an old place in a sub-folder, two pages that name one old
+  place, and an old file that is a page, refused.
+
+::: technical
+**How step 9 builds**
+- `minidoc build <folder> <out>` in `cli.mjs`. The build reads the folder
+  as `dev` does, and calls `Render.folder` with a new flag: built. Built,
+  a page carries no JSON and no client script, and the editor's view
+  draws with editing off.
+- The pages of the default template link `__minidoc/*.css`. The build
+  writes these stylesheets in `<out>/__minidoc/`, so a built page has
+  the same links as in `dev`.
+- A heading takes its slug as `id`. A section's title heading takes
+  none, because the `<section>` holds the slug.
+- The code pair's script is inline, `<script id="minidoc-code">` in
+  `<head>`, so it sets `data-code` before the page paints. A page with
+  no pair gets no script.
+- An old file is a small page: `<meta http-equiv="refresh">` to the page
+  that names the file, and a script that reads the hash and leads to
+  its new place. A page that has old places gets the same script, with
+  its own places only.
+- The build writes into a new folder next to `<out>`, then puts it in
+  place of `<out>`. A refusal so leaves `<out>` as it was.
+- The test step `a build` writes the folder to a temporary folder, runs
+  the build, and follows each old link: the refresh, then the script of
+  the page, run in `linkedom` with the link's hash.
+:::
+
+The steps:
+
+1. `a build` in `test2/steps.ts`. The 23 scenarios fail.
+2. `Render.folder` built: no JSON, no client, no `contenteditable`, an
+   `id` on each heading.
+3. `build.mjs`: read, render, copy, follow links, `__minidoc/`,
+   `llms.txt`, the swap of the output folder, the refusals.
+4. `moved`: read from each page and section, the refusals, the old
+   files written, the script in each page that has old places.
+5. The code pair's switch: the inline script, the click, the browser's
+   memory, `?code=`.
+6. `dev` leads old links too.
+7. The Chrome checks below, on a build of a copy of tilia's site.
 
 Chrome checks, on a build of a copy of tilia's site, served by a static
 server:
@@ -1640,6 +1683,31 @@ server:
 2. The code pairs switch, and the choice holds from page to page.
 3. `docs.html#carve` opens the API at `carve`.
 4. `guide.html#leaf` opens `react/api.html` at `leaf`.
+
+::: settled
+**Step 9 is built** 2026-11-26
+The 23 scenarios of `build.test.yaml` and `moved.test.yaml` pass, with a
+scenario of `served.test.yaml`: `dev` serves an old file as the build
+writes it. `node test2/chrome.mjs` checks 5 more in Chrome, with the 39
+before them, on a build of a copy of tilia's guide, API and React API.
+
+What it showed:
+
+- React writes `contentEditable`, and linkedom keeps the case of a
+  name: no selector finds it there. The build removes the attribute in
+  any case, and the fixture reads the page's HTML as text. The fixture
+  passed before the fix, and Chrome found the fault.
+- A page of the site leads an old place in it only when no id of the
+  page holds it. The build knows the ids, so the page carries only the
+  places it must lead, and the script runs in the head, before the page
+  paints.
+- The switch of a pair and the style that hides the other block are in
+  the page itself: a site's own template needs no stylesheet of minidoc
+  for them.
+
+Next: tilia moves. Its chapters start with their title as a heading, its
+links take `?code=`, and its tests run on the new `dist/`.
+:::
 
 ### Step 10: `styles.css`
 

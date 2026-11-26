@@ -28,7 +28,7 @@
    - [x] Chrome checks
    - [x] gdos on the new build
    - [x] gdos restarted, and a save checked by the file's mtime
-5. [/] **The croquis: minidoc on a folder** step 7 built; step 8 next
+5. [/] **The croquis: minidoc on a folder** step 9 built; tilia moves next
    - [x] Step 1: pages, default template, menu, the editor's view hydrated
    - [x] A sober default style for long reading and writing, light and dark
    - [x] Step 2: the sync through a socket, merged by View.land
@@ -45,12 +45,16 @@
    - [x] Live page: step 7, step 8 and step 9, and tilia's move
    - [x] The release and changelog components, and a read for the changelog block (32 Chrome checks pass)
    - [x] Step 7: data-template on any element, a frame for each section (36 Chrome checks pass)
+   - [x] Step 8: code in colours, tilia's TypeScript and ReScript pair (39 Chrome checks pass)
+   - [x] styles.css after the default style; a wide table scrolls in its own box
+   - [x] Live page: the table says yes for code in colours
+   - [x] Step 9: the build, moved, llms.txt, the pair's switch (44 Chrome checks pass)
+   - [ ] tilia's chapters start with their title as a heading
+   - [ ] tilia moves: one folder, ?code= links, its tests pass on the new dist
+   - [ ] Pipelines: YAML, the site's own blocks; then radif moves
    - [ ] A block typed in the page reads a new file without a reload
    - [ ] data-front: a key that leaves the frontmatter restores the template's text
    - [ ] The caret crosses from one section to the next (needs a hook of the editor)
-   - [ ] Step 8: code in colours, tilia's TypeScript and ReScript pair
-   - [ ] Step 9: the build, redirects, llms.txt; then tilia moves
-   - [ ] Step 10: YAML pipelines, the site's own blocks; then radif moves
    - [ ] A block whose id changes keeps the words typed in it meanwhile
    - [ ] Live splits a drawing's HTML without a document
    - [ ] The editor draws plain HTML: no zero-width spaces, ids or contenteditable when static
@@ -97,7 +101,7 @@
    - [ ] Breaking: :::, label places, tenant classes, --hue-*, textarea.pane__source
    - [ ] Missing entries: port, prefix, tables in place, card, pane colours, type colour, comment
    - [ ] minidoc's own changelog in CHANGELOG.md, in the settled format
-   - [ ] Added, not breaking: a transform's page gains file; the changelog and release blocks
+   - [ ] Added: the changelog and release blocks, and a transform's page gains file (optional, not breaking)
 13. [ ] **Records**
    - [ ] DECISIONS: tables are edited in place, not in the panel
    - [ ] DECISIONS: components by data-component

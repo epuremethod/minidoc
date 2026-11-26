@@ -1,0 +1,121 @@
+feature: Old links still land
+# For a person whose site moved its pages and anchors, as tiliajs.dev: a
+# page or a section names the old places that lead to it, in `moved` of its
+# frontmatter. An old place is a file, `docs.html`, or a file and a place
+# in it, `docs.html#carve`, relative to the folder.
+#
+# The scenario is a build, as in build.test.yaml. `leads` follows each old
+# link in the built site, as a browser opens it, and gives where it lands.
+# A link that lands where it points leads to itself.
+background:
+  given: a build
+examples:
+  - scenario: an old file that is no page is written, and leads to the page that names it
+    source:
+      guide.md: |-
+        ---
+        moved: [docs.html, guide-fr.html]
+        ---
+        # The Guide
+    target:
+      has: [docs.html, guide-fr.html]
+      leads:
+        docs.html: guide.html
+        guide-fr.html: guide.html
+
+  - scenario: an old place in an old file leads to the section that names it
+    source:
+      guide.md: |-
+        ---
+        moved: [docs.html]
+        ---
+        # The Guide
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/010-carve.md: |-
+        ---
+        moved: [docs.html#carve, guide.html#carve]
+        ---
+        ## carve
+    target:
+      leads:
+        docs.html#carve: api.html#carve
+        docs.html: guide.html
+        docs.html#nothing: guide.html
+
+  - scenario: an old place in a page leads to its new place when no element holds its id
+    source:
+      guide.md: "# The Guide"
+      react/api.md: |-
+        ---
+        sections: react/api/*.md
+        ---
+        # React API
+      react/api/010-leaf.md: |-
+        ---
+        moved: [guide.html#leaf]
+        ---
+        ## leaf
+    target:
+      leads:
+        guide.html#leaf: react/api.html#leaf
+
+  - scenario: an old place that an id of the page still holds stays there
+    source:
+      guide.md: |-
+        # The Guide
+
+        ## leaf
+      react/api.md: |-
+        ---
+        sections: react/api/*.md
+        ---
+        # React API
+      react/api/010-leaf.md: |-
+        ---
+        moved: [guide.html#leaf]
+        ---
+        ## leaf
+    target:
+      leads:
+        guide.html#leaf: guide.html#leaf
+
+  - scenario: an old place of a page in a sub-folder is relative to the folder
+    source:
+      react/api.md: |-
+        ---
+        moved: [react/docs.html, docs-react.html]
+        ---
+        # React API
+    target:
+      has: [react/docs.html, docs-react.html]
+      leads:
+        react/docs.html: react/api.html
+        docs-react.html: react/api.html
+
+  - scenario: two pages that name the same old place are refused, with both names
+    source:
+      guide.md: |-
+        ---
+        moved: [docs.html#carve]
+        ---
+        # The Guide
+      api.md: |-
+        ---
+        moved: [docs.html#carve]
+        ---
+        # API
+    error: "docs.html#carve is moved to api.md and to guide.md"
+
+  - scenario: an old file that is a page of the site is refused
+    source:
+      guide.md: "# The Guide"
+      api.md: |-
+        ---
+        moved: [guide.html]
+        ---
+        # API
+    error: "guide.html is a page of the site: api.md cannot name it in moved"

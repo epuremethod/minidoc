@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -31,6 +31,7 @@ type Shown = {
   contents?: string;
   links?: Record<string, string[]>;
   count?: Record<string, number>;
+  absent?: string[];
 };
 type Scenario = { source: Record<string, string>; target?: Record<string, Shown>; error?: string };
 type Result<T> = { TAG: "Ok"; _0: T } | { TAG: "Error"; _0: string };
@@ -73,10 +74,16 @@ Given("a folder", (_steps, data) => {
   const pages = result._0;
   for (const [name, shown] of Object.entries(target)) {
     expect(pages[name], `${name} should be a page`).toBeDefined();
-    const { document } = parseHTML(pages[name]);
+    shows(name, parseHTML(pages[name]).document, shown, article);
+  }
+});
+
+/** What a page shows, as a target names it; `blocks` reads the text of each block of its article. */
+function shows(name: string, document: Document, shown: Shown, blocks: (document: Document) => unknown[]) {
+  {
     if (shown.title !== undefined) expect(document.title, `${name}: title`).toBe(shown.title);
     if (shown.nav !== undefined) expect(nav(document), `${name}: nav`).toEqual(shown.nav);
-    if (shown.article !== undefined) expect(article(document), `${name}: article`).toEqual(shown.article);
+    if (shown.article !== undefined) expect(blocks(document), `${name}: article`).toEqual(shown.article);
     if (shown.carries !== undefined) expect(carries(document), `${name}: carries`).toMatchObject(shown.carries);
     if (shown.head !== undefined) expect(head(document), `${name}: head`).toEqual(shown.head);
     if (shown.images !== undefined) expect(images(document), `${name}: images`).toEqual(shown.images);
@@ -91,6 +98,115 @@ Given("a folder", (_steps, data) => {
       expect(document.querySelector(selector)?.textContent, `${name}: ${selector}`).toBe(text);
     for (const [selector, count] of Object.entries(shown.count ?? {}))
       expect(document.querySelectorAll(selector).length, `${name}: how many ${selector}`).toBe(count);
+  }
+}
+
+/** The text of each block of a built page's article: a block has no editor's id there. */
+const builtArticle = (document: Document) =>
+  [...document.querySelectorAll("article .editor > *")].map((block) => block.textContent?.replace(/​/g, ""));
+
+type Built = {
+  source: Record<string, string>;
+  outside?: Record<string, string>;
+  links?: Record<string, string>;
+  before?: Record<string, string>;
+  out?: string;
+  target?: {
+    has?: string[];
+    lacks?: string[];
+    texts?: Record<string, string>;
+    pages?: Record<string, Shown>;
+    leads?: Record<string, string>;
+  };
+  error?: string;
+  after?: string[];
+};
+
+/** Write `files`, by their path from `root`. */
+async function writeAll(root: string, files: Record<string, string> = {}) {
+  for (const [name, text] of Object.entries(files)) {
+    await mkdir(dirname(join(root, name)), { recursive: true });
+    await writeFile(join(root, name), text);
+  }
+}
+
+/** Every file under `root`, by its path from it, in order. */
+async function filesOf(root: string, under = ""): Promise<string[]> {
+  const entries = await readdir(join(root, under), { withFileTypes: true }).catch(() => []);
+  const found: string[] = [];
+  for (const entry of entries) {
+    if (entry.isDirectory()) found.push(...(await filesOf(root, `${under}${entry.name}/`)));
+    else found.push(under + entry.name);
+  }
+  return found.sort();
+}
+
+/**
+ * Where a browser lands when it opens `link` in the built site `dist`: the
+ * script of the page that leads an old place runs with the link's place,
+ * then its refresh, and the page it leads to is opened in turn.
+ */
+function lands(dist: string, link: string): string {
+  let at = link;
+  for (let step = 0; step < 5; step++) {
+    const [file, hash = ""] = at.split("#");
+    const { document } = parseHTML(readFileSync(join(dist, file), "utf8"));
+    let to: string | undefined;
+    const script = document.getElementById("minidoc-moved")?.textContent;
+    if (script) {
+      const location = { hash: hash ? `#${hash}` : "", replace: (url: string) => (to ??= url) };
+      new Function("location", script)(location);
+    }
+    const refresh = document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content");
+    to ??= refresh?.match(/url=(.*)$/)?.[1];
+    if (to === undefined) return at;
+    const next = new URL(to, `http://site/${file}${hash ? `#${hash}` : ""}`);
+    at = `${next.pathname.slice(1)}${next.hash}`;
+  }
+  throw new Error(`${link} leads on without end`);
+}
+
+/**
+ * A scenario is a `source` folder, written to disk as `site` and built with
+ * `minidoc build site <out>`, and what the output folder holds, or the
+ * `error` that refuses the build.
+ */
+Given("a build", async (_steps, data) => {
+  const { source, outside, links = {}, before, out = "dist", target = {}, error, after } = data as Built;
+  const parent = await mkdtemp(join(tmpdir(), "minidoc-build-"));
+  try {
+    await writeAll(join(parent, "site"), source);
+    await writeAll(parent, outside);
+    for (const [name, to] of Object.entries(links)) {
+      await mkdir(dirname(join(parent, "site", name)), { recursive: true });
+      await symlink(to, join(parent, "site", name));
+    }
+    const dist = join(parent, out);
+    await writeAll(dist, before);
+    const { build } = await import("../src2/build.mjs");
+    if (error !== undefined) {
+      const refused = await build("site", out, { from: parent }).then(
+        () => "no error",
+        (reason: Error) => reason.message,
+      );
+      expect(refused, "the build should be refused").toBe(error);
+      if (after !== undefined) expect(await filesOf(dist), "the output folder after").toEqual(after);
+      return;
+    }
+    await build("site", out, { from: parent });
+    for (const name of target.has ?? []) expect(existsSync(join(dist, name)), `${name} should be written`).toBe(true);
+    for (const name of target.lacks ?? []) expect(existsSync(join(dist, name)), `${name} should not be written`).toBe(false);
+    for (const [name, text] of Object.entries(target.texts ?? {}))
+      expect(readFileSync(join(dist, name), "utf8"), `the text of ${name}`).toBe(text);
+    for (const [name, shown] of Object.entries(target.pages ?? {})) {
+      const html = readFileSync(join(dist, name), "utf8");
+      shows(name, parseHTML(html).document, shown, builtArticle);
+      // linkedom keeps the case of a name, and its selectors miss `contentEditable`: the HTML is read as text.
+      for (const word of shown.absent ?? []) expect(html.toLowerCase(), `${name} should not hold ${word}`).not.toContain(word.toLowerCase());
+    }
+    for (const [link, place] of Object.entries(target.leads ?? {})) expect(lands(dist, link), `${link} leads to`).toBe(place);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
   }
 });
 
@@ -177,7 +293,11 @@ type Home = { status: number; location?: string; title?: string };
  * serves it. `home` is the answer to `/`, with no redirect followed.
  */
 Given("a served folder", async (_steps, data) => {
-  const { source, home } = data as { source: Record<string, string>; home: Home };
+  const { source, home, asks = {} } = data as {
+    source: Record<string, string>;
+    home: Home;
+    asks?: Record<string, { status: number; refresh?: string }>;
+  };
   const root = await mkdtemp(join(tmpdir(), "minidoc-served-"));
   for (const [name, text] of Object.entries(source)) {
     await mkdir(dirname(join(root, name)), { recursive: true });
@@ -191,6 +311,13 @@ Given("a served folder", async (_steps, data) => {
     expect(answer.status, "status").toBe(home.status);
     if (home.location !== undefined) expect(answer.headers.get("location"), "location").toBe(home.location);
     if (home.title !== undefined) expect(parseHTML(await answer.text()).document.title, "title").toBe(home.title);
+    for (const [path, asked] of Object.entries(asks)) {
+      const answer = await fetch(`http://127.0.0.1:${port}/${path}`, { redirect: "manual" });
+      expect(answer.status, `${path}: status`).toBe(asked.status);
+      const { document } = parseHTML(await answer.text());
+      if (asked.refresh !== undefined)
+        expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content"), `${path}: refresh`).toBe(asked.refresh);
+    }
   } finally {
     server.close();
     await rm(root, { recursive: true, force: true });

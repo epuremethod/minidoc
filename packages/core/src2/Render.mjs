@@ -4,6 +4,7 @@ import * as Body from "./Body.mjs";
 import * as Part from "./Part.mjs";
 import * as Site from "./Site.mjs";
 import * as Frame from "./Frame.mjs";
+import * as Moved from "./Moved.mjs";
 import * as Island from "./Island.mjs";
 import * as Article from "./Article.mjs";
 import * as Outline from "./Outline.mjs";
@@ -237,8 +238,49 @@ function keep(document, page, kind) {
   };
 }
 
-function page(site, page$1, template, live, componentsOpt) {
+let plain = ((document) => {
+  for (const element of document.querySelectorAll("*"))
+    for (const attribute of [...element.attributes])
+      if (attribute.name.toLowerCase() === "contenteditable") element.removeAttribute(attribute.name)
+});
+
+let codeId = "minidoc-code";
+
+function safe(text) {
+  return text.replace(/[^\w-]/g, "");
+}
+
+function codeScript(pairs) {
+  let languages = pairs.map(param => (Object.fromEntries([
+    [
+      "language",
+      param.language
+    ],
+    [
+      "label",
+      param.label
+    ]
+  ])));
+  return `(function(){var p=` + Moved.json(languages) + `,k="minidoc-code",d=document.documentElement;function ok(l){return p.some(function(x){return x.language===l})}function mark(){var l=d.getAttribute("data-code");document.querySelectorAll("[data-code-pick]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-code-pick")===l))})}function set(l,keep){d.setAttribute("data-code",l);if(keep)try{localStorage.setItem(k,l)}catch(e){}mark()}var q=null,s=null;try{q=new URLSearchParams(location.search).get("code")}catch(e){}try{s=localStorage.getItem(k)}catch(e){}if(q&&ok(q))set(q,true);else if(s&&ok(s))set(s,false);document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("pre.code[data-pair] .code__language").forEach(function(label){label.textContent="";p.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="code__pick";b.setAttribute("data-code-pick",x.language);b.textContent=x.label;b.addEventListener("click",function(){set(x.language,true)});label.appendChild(b)})});mark()})})()`;
+}
+
+function codeStyle(pairs) {
+  return pairs.map(param => {
+    let language = safe(param.language);
+    return `html[data-code="` + language + `"] pre.code[data-pair]:not(.language-` + language + `){display:none}`;
+  }).concat([
+    `.code__pick{font:inherit;color:inherit;background:none;border:0;padding:0 .25em;cursor:pointer;opacity:.55}`,
+    `.code__pick[aria-pressed="true"]{opacity:1;text-decoration:underline}`
+  ]).join("\n");
+}
+
+function idsOf(document, headings, page) {
+  return Stdlib_Array.filterMap(document.querySelectorAll("[id]"), element => Primitive_option.fromNullable(element.getAttribute("id"))).concat(headings.map(heading => heading.slug)).concat(page.sections.map(section => section.slug));
+}
+
+function page(site, page$1, template, live, componentsOpt, builtOpt) {
   let components = componentsOpt !== undefined ? componentsOpt : ({});
+  let built = builtOpt !== undefined ? builtOpt : false;
   let match = Linkedom.parseHTML(template);
   let document = match.document;
   let kind = kindOf(page$1);
@@ -246,6 +288,7 @@ function page(site, page$1, template, live, componentsOpt) {
   let match$1 = document.querySelector("article");
   let match$2 = calloutsOf(document);
   let match$3 = pairsOf(document);
+  let match$4 = Moved.read(site);
   if (match$1 == null) {
     return {
       TAG: "Error",
@@ -272,6 +315,12 @@ function page(site, page$1, template, live, componentsOpt) {
     };
   }
   let pairs = match$3._0;
+  if (match$4.TAG !== "Ok") {
+    return {
+      TAG: "Error",
+      _0: match$4._0
+    };
+  }
   let message = keep(document, page$1, kind);
   if (message.TAG !== "Ok") {
     return {
@@ -279,8 +328,8 @@ function page(site, page$1, template, live, componentsOpt) {
       _0: message._0
     };
   }
-  let match$4 = message._0;
-  let article = match$4[0];
+  let match$5 = message._0;
+  let article = match$5[0];
   let kit = Article.kitOf(callouts, pairs);
   let root = Site.rootOf(page$1.href);
   let files = Object.fromEntries([page$1.file].concat(page$1.sections.map(section => section.file)).map(name => [
@@ -303,7 +352,7 @@ function page(site, page$1, template, live, componentsOpt) {
       }));
     });
   }
-  let frame = Stdlib_Option.map(match$4[1], nodeOf);
+  let frame = Stdlib_Option.map(match$5[1], nodeOf);
   Stdlib_Option.forEach(document.querySelectorAll("nav").find(outside), nav => {
     if (nav.getAttribute(Part.attribute) == null) {
       nav.setAttribute(Part.attribute, Part.menu);
@@ -346,26 +395,68 @@ function page(site, page$1, template, live, componentsOpt) {
   if (document.querySelector("[data-blocks-theme]") == null) {
     document.documentElement.setAttribute("data-blocks-theme", theme);
   }
-  let data = document.createElement("script");
-  data.setAttribute("type", "application/json");
-  data.setAttribute("id", dataId);
-  data.textContent = scriptJson({
-    current: page$1.href,
-    root: root,
-    files: files,
-    pages: site.pages,
-    images: site.images,
-    versions: site.versions,
-    headings: Outline.page(page$1, outline.files),
-    outline: outline.files,
-    callouts: callouts,
-    pairs: pairs,
-    reads: site.reads,
-    kind: kind,
-    frame: frame
-  });
-  document.body.append(data);
-  if (live) {
+  let headings = Outline.page(page$1, outline.files);
+  let ids = idsOf(document, headings, page$1);
+  let places = Object.fromEntries(Object.entries(Stdlib_Option.getOr(match$4._0[page$1.href], {})).filter(param => {
+    let at = param[0];
+    if (at !== "") {
+      return !ids.includes(at);
+    } else {
+      return false;
+    }
+  }));
+  if (Object.keys(places).length !== 0) {
+    let script = document.createElement("script");
+    script.setAttribute("id", Moved.scriptId);
+    script.textContent = Moved.script(Moved.from(places, page$1.href), undefined);
+    document.head.prepend(script);
+  }
+  if (built) {
+    let sections = page$1.sections.map(section => section.slug);
+    headings.forEach(heading => {
+      if (heading.block !== "") {
+        return Stdlib_Option.forEach(Primitive_option.fromNullable(document.querySelector(`[id="block-` + heading.block + `"]`)), element => {
+          if (sections.includes(heading.slug)) {
+            element.removeAttribute("id");
+          } else {
+            element.setAttribute("id", heading.slug);
+          }
+        });
+      }
+    });
+    plain(document);
+    if (pairs.length !== 0) {
+      let style = document.createElement("style");
+      style.setAttribute("id", codeId);
+      style.textContent = codeStyle(pairs);
+      document.head.append(style);
+      let script$1 = document.createElement("script");
+      script$1.setAttribute("id", codeId);
+      script$1.textContent = codeScript(pairs);
+      document.head.append(script$1);
+    }
+  } else {
+    let data = document.createElement("script");
+    data.setAttribute("type", "application/json");
+    data.setAttribute("id", dataId);
+    data.textContent = scriptJson({
+      current: page$1.href,
+      root: root,
+      files: files,
+      pages: site.pages,
+      images: site.images,
+      versions: site.versions,
+      headings: headings,
+      outline: outline.files,
+      callouts: callouts,
+      pairs: pairs,
+      reads: site.reads,
+      kind: kind,
+      frame: frame
+    });
+    document.body.append(data);
+  }
+  if (live && !built) {
     let client = document.createElement("script");
     client.setAttribute("type", "module");
     client.setAttribute("src", lead + "__minidoc/client.js");
@@ -377,9 +468,25 @@ function page(site, page$1, template, live, componentsOpt) {
   };
 }
 
-function folder(folder$1, template, liveOpt, componentsOpt) {
+function redirect(site, path) {
+  let message = Moved.read(site);
+  if (message.TAG !== "Ok") {
+    return {
+      TAG: "Error",
+      _0: message._0
+    };
+  }
+  let moved = message._0;
+  return Stdlib_Option.map(Moved.files(site, moved).find(file => file === path), file => ({
+    TAG: "Ok",
+    _0: Moved.page(moved[file], file)
+  }));
+}
+
+function folder(folder$1, template, liveOpt, componentsOpt, builtOpt) {
   let live = liveOpt !== undefined ? liveOpt : false;
   let components = componentsOpt !== undefined ? componentsOpt : ({});
+  let built = builtOpt !== undefined ? builtOpt : false;
   let own = folder$1[Site.templateFile];
   let template$1 = own !== undefined ? own : builtin(template, Stdlib_Option.isSome(folder$1[Site.stylesFile]));
   let message = Site.read(folder$1);
@@ -390,11 +497,11 @@ function folder(folder$1, template, liveOpt, componentsOpt) {
     };
   }
   let site = message._0;
-  return Stdlib_Array.reduce(site.pages, {
+  return Stdlib_Result.flatMap(Stdlib_Array.reduce(site.pages, {
     TAG: "Ok",
     _0: {}
   }, (done, one) => {
-    let match = page(site, one, template$1, live, components);
+    let match = page(site, one, template$1, live, components, built);
     if (done.TAG !== "Ok") {
       return {
         TAG: "Error",
@@ -409,6 +516,28 @@ function folder(folder$1, template, liveOpt, componentsOpt) {
       };
     }
     pages[one.href] = match._0;
+    return {
+      TAG: "Ok",
+      _0: pages
+    };
+  }), pages => {
+    let match = Moved.read(site);
+    if (!built) {
+      return {
+        TAG: "Ok",
+        _0: pages
+      };
+    }
+    if (match.TAG !== "Ok") {
+      return {
+        TAG: "Error",
+        _0: match._0
+      };
+    }
+    let moved = match._0;
+    Moved.files(site, moved).forEach(file => {
+      pages[file] = Moved.page(moved[file], file);
+    });
     return {
       TAG: "Ok",
       _0: pages
@@ -446,7 +575,14 @@ export {
   partsOf,
   refusal,
   keep,
+  plain,
+  codeId,
+  safe,
+  codeScript,
+  codeStyle,
+  idsOf,
   page,
+  redirect,
   folder,
 }
 /* Body Not a pure module */

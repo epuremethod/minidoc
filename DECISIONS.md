@@ -1595,3 +1595,36 @@ sentence split at a comma jumps to the next line.
 Costs: on GitHub the block shows as plain paragraphs. `css-tree` is a
 dependency of the package, loaded only in Node. The two checks are not
 the same code.
+
+## 2026-11-26: The build writes plain pages, and old links live in `moved`
+
+`minidoc build <folder> <out>` writes each page as `dev` draws it, with no
+editor, no React and no socket. Each heading takes its slug as its id,
+and a section's title heading takes none, because the `<section>` holds
+it. Components are drawn once, to plain HTML. The default stylesheets go
+to `<out>/__minidoc/`, so a built page keeps the links it has in `dev`.
+Each other file of the folder is copied, a symbolic link as the file it
+leads to. Markdown files, `index.html`, `components/` and hidden files
+are not copied. With no `llms.txt` in the folder, the build writes one
+from the menu and each page's `description`.
+
+The build writes a new folder next to `<out>`, then puts it in place of
+`<out>`. A refused folder leaves `<out>` as it was. An output folder that
+is the folder, or holds it, is refused.
+
+A page or a section names its old places in `moved`, in its frontmatter.
+An old file that is no page is written as a small page with a refresh
+and a script for its places. A page of the site leads an old place in it
+only when no id of the page holds it, so a built page carries only the
+places it must lead. Two files that name one old place are refused, and
+so is a page of the site named whole. `dev` leads old links too.
+
+A code pair's switch is inline in the head of a built page, with the
+style that hides the other block, so it sets the reader's language
+before the page paints, and a site's own template needs no stylesheet of
+minidoc for it. `?code=` wins over the language the browser keeps.
+
+Refused: one `moved.yaml` for the folder; the old place stays with what
+replaced it. Refused: hydrating components in a built page; tilia's
+components only draw, and a part that moves is a `<script>` of the
+template.

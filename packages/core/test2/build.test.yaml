@@ -1,0 +1,246 @@
+feature: The build
+# For a person who puts a minidoc folder on a static host, as tiliajs.dev:
+# `minidoc build <folder> <out>` writes the site as plain files. A page is
+# what `dev` draws, with no editor, no React and no socket.
+#
+# `source` is the folder, as file names and texts. `outside` holds files
+# next to the folder, and `links` makes symbolic links in the folder, each
+# to a path relative to the link. `before` is what the output folder holds
+# before the build. `out` is the output folder, relative to the folder's
+# parent; `dist` when not said. The folder itself is `site`.
+#
+# A target names `has`, files the output folder holds, and `lacks`, files it
+# does not hold. `texts` gives the whole text of a written file. `pages`
+# checks each built page as folder.test.yaml does: `title`, `nav`,
+# `article`, `text` by selector, `links` in an element, and `count`, and
+# `absent`: words its HTML does not hold, in any case. An
+# `error` refuses the build, and `after` is then every file of the output
+# folder once the build stopped.
+background:
+  given: a build
+examples:
+  - scenario: each page is an HTML file at its place, a page of a sub-folder too
+    source:
+      guide.md: "# The Guide"
+      react/api.md: "# React API"
+    target:
+      has: [guide.html, react/api.html]
+      lacks: [guide.md, react/api.md]
+      pages:
+        guide.html:
+          title: The Guide
+          nav: [The Guide (current), React API]
+          article: [The Guide]
+        react/api.html:
+          title: React API
+          links:
+            nav: ["../guide.html The Guide", "api.html React API"]
+
+  - scenario: a built page loads no editor, no React and no socket
+    source:
+      guide.md: |-
+        # The Guide
+
+        Read in order.
+    target:
+      pages:
+        guide.html:
+          article: [The Guide, Read in order.]
+          count:
+            "script#minidoc-data": 0
+            "script[src$='client.js']": 0
+          absent: [contenteditable]
+
+  - scenario: the default template's stylesheets are written with the pages
+    source:
+      guide.md: "# The Guide"
+      react/api.md: "# React API"
+    target:
+      has: [__minidoc/minidoc.css, __minidoc/blocks.css]
+      pages:
+        react/api.html:
+          count:
+            "link[href='../__minidoc/minidoc.css']": 1
+
+  - scenario: each heading takes its slug as its id, and each section its id
+    source:
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+
+        ## Two words
+      api/010-carve.md: |-
+        ## carve
+
+        ### Its options
+    target:
+      pages:
+        api.html:
+          text:
+            "#two-words": Two words
+            "section#carve h2": carve
+            "#its-options": Its options
+          count:
+            "section#carve h2[id]": 0
+
+  - scenario: the scripts of the template stay, and a code pair adds only its own script
+    source:
+      index.html: |-
+        <html><head>
+        <meta name="code-pair" content="typescript TS">
+        <meta name="code-pair" content="rescript RES">
+        </head><body><article></article><script src="spy.js"></script></body></html>
+      spy.js: "// scroll-spy"
+      guide.md: |-
+        # The Guide
+
+        ```typescript
+        const card = tilia({ front: "gato" });
+        ```
+
+        ```rescript
+        let card = tilia({front: "gato"})
+        ```
+    target:
+      has: [guide.html, spy.js]
+      pages:
+        guide.html:
+          count:
+            "script[src='spy.js']": 1
+            "head script#minidoc-code": 1
+            "script": 2
+            "pre.code[data-pair='TS RES']": 2
+
+  - scenario: a page with no code pair has no script of minidoc
+    source:
+      index.html: <html><head></head><body><article></article></body></html>
+      guide.md: |-
+        # The Guide
+
+        ```typescript
+        const card = tilia({ front: "gato" });
+        ```
+    target:
+      pages:
+        guide.html:
+          count:
+            "script": 0
+            "pre.code .token.keyword": 1
+
+  - scenario: components are drawn once, as plain HTML
+    source:
+      index.html: <html><head></head><body><aside data-component="count"></aside><article></article></body></html>
+      guide.md: "# The Guide"
+      components/count.jsx: |-
+        export default function Count({ pages }) {
+          return <p>{pages.length} pages</p>;
+        }
+    target:
+      lacks: [components/count.jsx]
+      pages:
+        guide.html:
+          text:
+            "aside p": 1 pages
+          count:
+            "script": 0
+
+  - scenario: each other file of the folder is copied at its place
+    source:
+      guide.md: "# The Guide"
+      style.css: "body { color: black; }"
+      fonts/serif.woff2: "a font"
+      images/guide-1.png: "an image"
+      NOTICE.txt: "The notice."
+    target:
+      has: [style.css, fonts/serif.woff2, images/guide-1.png, NOTICE.txt]
+      texts:
+        style.css: "body { color: black; }"
+        NOTICE.txt: "The notice."
+
+  - scenario: markdown files, index.html, components and hidden files are not copied
+    source:
+      index.html: <html><head></head><body><article></article></body></html>
+      guide.md: "# The Guide"
+      guide/01-first.md: "## First"
+      components/menu.jsx: "export default function Menu() { return <p>Menu</p>; }"
+      .env: SECRET=1
+      .maia/notes.md: "# Notes"
+    target:
+      has: [guide.html]
+      lacks: [index.html, guide.md, guide/01-first.md, components/menu.jsx, .env, .maia/notes.md, .maia/notes.html]
+
+  - scenario: a symbolic link is copied as the file it leads to
+    source:
+      guide.md: "# The Guide"
+    outside:
+      tilia/llms.txt: "# tilia, for agents"
+    links:
+      llms.txt: ../tilia/llms.txt
+    target:
+      texts:
+        llms.txt: "# tilia, for agents"
+
+  - scenario: with no llms.txt, the build writes one from the menu and the descriptions
+    source:
+      index.html: <html><head><title>tilia</title></head><body><nav></nav><article></article></body></html>
+      index.md: |-
+        ---
+        description: Reactive objects for TypeScript and ReScript.
+        ---
+        # Home
+      guide.md: |-
+        ---
+        nav: Guide
+        description: The story of tilia, in thirteen chapters.
+        ---
+        # The Guide
+      notes.md: "# Notes"
+    target:
+      texts:
+        llms.txt: |-
+          # tilia
+
+          - [Guide](guide.html): The story of tilia, in thirteen chapters.
+          - [Home](index.html): Reactive objects for TypeScript and ReScript.
+          - [Notes](notes.html)
+
+  - scenario: an llms.txt of the folder stays as written
+    source:
+      guide.md: "# The Guide"
+      llms.txt: "# Our own"
+    target:
+      texts:
+        llms.txt: "# Our own"
+
+  - scenario: the build empties the output folder first
+    source:
+      guide.md: "# The Guide"
+    before:
+      old.html: "<p>Old</p>"
+      old/page.html: "<p>Old</p>"
+    target:
+      has: [guide.html]
+      lacks: [old.html, old/page.html]
+
+  - scenario: an output folder that is the folder itself is refused
+    source:
+      guide.md: "# The Guide"
+    out: site
+    error: the output folder site is the folder itself
+
+  - scenario: an output folder that holds the folder is refused
+    source:
+      guide.md: "# The Guide"
+    out: .
+    error: the output folder . holds the folder site
+
+  - scenario: a refused folder stops the build, and writes nothing
+    source:
+      index.html: <html><head></head><body></body></html>
+      guide.md: "# The Guide"
+    before:
+      old.html: "<p>Old</p>"
+    error: "index.html has no <article>: the page has no place in it"
+    after: [old.html]

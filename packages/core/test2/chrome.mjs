@@ -201,6 +201,51 @@ const example =
 writeFileSync(join(coded, "code.md"), example);
 const code = { ...(await serve(coded)), folder: coded };
 
+// The folder of the build's checks: the kinds' copy of tilia's guide and
+// API, with the code pair, tilia's React API in `react/`, and two old
+// links: `docs.html#carve` and `guide.html#leaf`. Built with `minidoc
+// build`, and served as plain files.
+const tiliaReact = join(core, "../../../tilia/docs/content/react/api");
+const builtParent = mkdtempSync(join(tmpdir(), "minidoc-built-"));
+const builtSite = join(builtParent, "site");
+const builtDist = join(builtParent, "dist");
+const movedTo = (text, old) => text.replace(/^---\n/, `---\nmoved: [${old}]\n`);
+for (const folder of ["guide", "api", "components", "react/api"]) mkdirSync(join(builtSite, folder), { recursive: true });
+writeFileSync(
+  join(builtSite, "index.html"),
+  kindsTemplate("").replace("</head>", '<meta name="code-pair" content="typescript TS"><meta name="code-pair" content="rescript RES"></head>'),
+);
+writeFileSync(join(builtSite, "components", "refs.jsx"), readFileSync(join(kinded, "components", "refs.jsx"), "utf8"));
+writeFileSync(join(builtSite, "guide.md"), readFileSync(join(kinded, "guide.md"), "utf8"));
+writeFileSync(join(builtSite, "api.md"), readFileSync(join(kinded, "api.md"), "utf8"));
+writeFileSync(join(builtSite, "react/api.md"), "---\ntemplate: api\nsections: react/api/*.md\nnav: React API\n---\n# React API\n");
+for (const name of chapters) writeFileSync(join(builtSite, "guide", name), readFileSync(join(tilia, name), "utf8"));
+for (const [group, name] of entries) {
+  const text = readFileSync(join(tiliaApi, group, name), "utf8");
+  writeFileSync(join(builtSite, "api", name), name.endsWith("-carve.md") ? movedTo(text, "docs.html#carve") : text);
+}
+for (const name of existsSync(tiliaReact) ? readdirSync(tiliaReact).filter((name) => name.endsWith(".md")) : []) {
+  const text = readFileSync(join(tiliaReact, name), "utf8");
+  writeFileSync(join(builtSite, "react/api", name), name.endsWith("-leaf.md") ? movedTo(text, "guide.html#leaf") : text);
+}
+const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", builtSite, builtDist], { cwd: core, encoding: "utf8" });
+if (building.status !== 0) console.error(building.stderr);
+// A static host: each file of the output folder as it is.
+const staticPort = ports++;
+const statics = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
+  const file = join(builtDist, path);
+  if (!file.startsWith(builtDist) || !existsSync(file)) {
+    res.writeHead(404);
+    return res.end();
+  }
+  const type = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" }[path.match(/\.[a-z]+$/)?.[0]] ?? "application/octet-stream";
+  res.writeHead(200, { "content-type": `${type}; charset=utf-8` });
+  res.end(readFileSync(file));
+});
+await new Promise((resolve) => statics.listen(staticPort, "127.0.0.1", resolve));
+const builtBase = `http://localhost:${staticPort}/`;
+
 const profile = mkdtempSync(join(tmpdir(), "minidoc-croquis-"));
 const browser = spawn(chrome(), ["--headless=new", "--disable-gpu", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const active = join(profile, "DevToolsActivePort");
@@ -848,6 +893,63 @@ try {
     }
   }
 
+  // The build: plain pages on a static host, a code pair's switch, old links.
+  report("minidoc build builds a copy of tilia's site", building.status === 0, building.stderr.trim().slice(0, 300));
+  if (building.status === 0) {
+    const plain = await tab();
+    const open = async (url) => {
+      await plain.on("Page.navigate", { url });
+      await pause(800);
+    };
+    const since = messages.length;
+    const shown = [];
+    for (const page of ["guide.html", "api.html", "react/api.html"]) {
+      await open(builtBase + page);
+      shown.push(
+        await plain.evaluate(`(() => ({
+          page: ${JSON.stringify(page)},
+          blocks: document.querySelectorAll("article .editor > *").length,
+          sheets: [...document.styleSheets].filter((sheet) => sheet.href).every((sheet) => sheet.cssRules.length > 0),
+          editable: document.querySelectorAll("[contenteditable]").length,
+          scripts: [...document.scripts].filter((script) => script.src.includes("__minidoc") || script.id === "minidoc-data").length,
+        }))()`),
+      );
+    }
+    const errors = messages
+      .slice(since)
+      .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && m.params.type === "error"))
+      .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+    const plainOk = shown.every((one) => one.blocks > 0 && one.sheets && one.editable === 0 && one.scripts === 0);
+    report("each built page shows with its styles and no error, with no editor", plainOk && errors.length === 0, `${JSON.stringify(shown)} ${errors.join(" | ")}`.slice(0, 600));
+
+    // Which language of the first pair shows: the visible block's language.
+    const visible = `(() => [...document.querySelectorAll("article pre.code[data-pair]")].filter((pre) => pre.offsetParent !== null).map((pre) => pre.className.match(/language-(\\w+)/)?.[1]))()`;
+    await open(builtBase + "guide.html");
+    const before = await plain.evaluate(visible);
+    await plain.evaluate(`document.querySelector("[data-code-pick=rescript]").click()`);
+    const after = await plain.evaluate(visible);
+    await open(builtBase + "api.html");
+    const onApi = await plain.evaluate(`document.documentElement.getAttribute("data-code")`);
+    await open(builtBase + "guide.html");
+    const reloaded = await plain.evaluate(visible);
+    await open(builtBase + "guide.html?code=typescript");
+    const asked = await plain.evaluate(visible);
+    const one = (list, language) => list.length > 0 && list.every((found) => found === language);
+    report(
+      "a click on the switch shows ReScript on every example, and the choice holds from page to page",
+      one(before, "typescript") && one(after, "rescript") && onApi === "rescript" && one(reloaded, "rescript") && one(asked, "typescript"),
+      `before ${before?.length} ${before?.[0]}, after ${after?.[0]}, api ${onApi}, reloaded ${reloaded?.[0]}, ?code= ${asked?.[0]}`,
+    );
+
+    const landing = `(() => ({ at: location.pathname + location.hash, there: !!document.getElementById(decodeURIComponent(location.hash.slice(1))) }))()`;
+    await open(builtBase + "docs.html#carve");
+    const carve = await plain.evaluate(landing);
+    report("docs.html#carve opens the API at carve", carve.at === "/api.html#carve" && carve.there, JSON.stringify(carve));
+    await open(builtBase + "guide.html#leaf");
+    const leaf = await plain.evaluate(landing);
+    report("guide.html#leaf opens react/api.html at leaf", leaf.at === "/react/api.html#leaf" && leaf.there, JSON.stringify(leaf));
+  }
+
   // With a path, a screenshot of the page in light and one in dark.
   const shot = process.argv[2];
   if (shot) {
@@ -870,5 +972,6 @@ try {
   changing.child.kill();
   kinds.child.kill();
   code.child.kill();
+  statics.close();
 }
 process.exit(results.every(Boolean) ? 0 : 1);

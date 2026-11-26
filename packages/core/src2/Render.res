@@ -268,9 +268,73 @@ let keep = (document: document, ~page: Site.page, ~kind: string): result<(elemen
   }
 }
 
+@send external removeAttribute: (element, string) => unit = "removeAttribute"
+
+/** Remove `contenteditable` from each element, whatever the case of its name. */
+let plain: document => unit = %raw(`(document) => {
+  for (const element of document.querySelectorAll("*"))
+    for (const attribute of [...element.attributes])
+      if (attribute.name.toLowerCase() === "contenteditable") element.removeAttribute(attribute.name)
+}`)
+
+/** The id of the script and the style of a code pair's switch, in a built page. */
+let codeId = "minidoc-code"
+
+/** A language as a CSS class or attribute value: letters, digits, `-` and `_`. */
+let safe = (text: string) => text->String.replaceRegExp(/[^\w-]/g, "")
+
+/**
+ The script of a code pair's switch, in the head of a built page, so it sets
+ the reader's language before the page paints: `?code=` first, then the
+ language the browser keeps. Once the page is read, each pair's language
+ label becomes the switch: a button for each language.
+*/
+let codeScript = (pairs: array<pair>) => {
+  let languages =
+    pairs
+    ->Array.map(({language, label}) =>
+      JSON.Object(Dict.fromArray([("language", JSON.String(language)), ("label", JSON.String(label))]))
+    )
+    ->JSON.Array
+  `(function(){var p=${Moved.json(languages)},k="minidoc-code",d=document.documentElement;` ++
+  `function ok(l){return p.some(function(x){return x.language===l})}` ++
+  `function mark(){var l=d.getAttribute("data-code");document.querySelectorAll("[data-code-pick]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-code-pick")===l))})}` ++
+  `function set(l,keep){d.setAttribute("data-code",l);if(keep)try{localStorage.setItem(k,l)}catch(e){}mark()}` ++
+  `var q=null,s=null;try{q=new URLSearchParams(location.search).get("code")}catch(e){}try{s=localStorage.getItem(k)}catch(e){}` ++
+  `if(q&&ok(q))set(q,true);else if(s&&ok(s))set(s,false);` ++
+  `document.addEventListener("DOMContentLoaded",function(){` ++
+  `document.querySelectorAll("pre.code[data-pair] .code__language").forEach(function(label){label.textContent="";` ++
+  `p.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="code__pick";` ++
+  `b.setAttribute("data-code-pick",x.language);b.textContent=x.label;b.addEventListener("click",function(){set(x.language,true)});label.appendChild(b)})});` ++
+  `mark()})})()`
+}
+
+/** The style of a code pair's switch: a pair shows only the reader's language. */
+let codeStyle = (pairs: array<pair>) =>
+  pairs
+  ->Array.map(({language}) => {
+    let language = safe(language)
+    `html[data-code="${language}"] pre.code[data-pair]:not(.language-${language}){display:none}`
+  })
+  ->Array.concat([
+    `.code__pick{font:inherit;color:inherit;background:none;border:0;padding:0 .25em;cursor:pointer;opacity:.55}`,
+    `.code__pick[aria-pressed="true"]{opacity:1;text-decoration:underline}`,
+  ])
+  ->Array.join("\n")
+
+/** Each id the page holds: its elements', and the slugs of its headings and sections. */
+let idsOf = (document: document, headings: array<Outline.heading>, page: Site.page) =>
+  document
+  ->querySelectorAll("[id]")
+  ->Array.filterMap(element => element->getAttribute("id")->Nullable.toOption)
+  ->Array.concat(headings->Array.map(heading => heading.slug))
+  ->Array.concat(page.sections->Array.map(section => section.slug))
+
 /**
  The HTML of `page`, in `template`. With `live`, the page loads the
- client that hydrates its islands.
+ client that hydrates its islands. `built`, the page is plain HTML for a
+ static host: it carries nothing for a hydration, loads no client, and
+ each heading takes its slug as its id.
 */
 let page = (
   site: Site.t,
@@ -278,15 +342,17 @@ let page = (
   ~template: string,
   ~live: bool,
   ~components: dict<Part.component>=Dict.make(),
+  ~built: bool=false,
 ): result<string, string> => {
   let {document} = parseHTML(template)
   let kind = kindOf(page)
   // Each component of the template is known, in every kind.
   let named = refusal(partsOf(document, components)->Array.map(((_, part)) => part))
-  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document), named, pairsOf(document)) {
-  | (None, _, _, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
-  | (_, Error(message), _, _) | (_, _, Some(message), _) | (_, _, _, Error(message)) => Error(message)
-  | (Some(_), Ok(callouts), None, Ok(pairs)) =>
+  switch (document->querySelector("article")->Nullable.toOption, calloutsOf(document), named, pairsOf(document), Moved.read(site)) {
+  | (None, _, _, _, _) => Error(`${templateFile} has no <article>: the page has no place in it`)
+  | (_, Error(message), _, _, _) | (_, _, Some(message), _, _) | (_, _, _, Error(message), _) | (_, _, _, _, Error(message)) =>
+    Error(message)
+  | (Some(_), Ok(callouts), None, Ok(pairs), Ok(moved)) =>
     switch keep(document, ~page, ~kind) {
     | Error(message) => Error(message)
     | Ok((article, frame)) =>
@@ -366,28 +432,73 @@ let page = (
     if document->querySelector("[data-blocks-theme]")->Nullable.isNullable {
       document->documentElement->setAttribute("data-blocks-theme", theme)
     }
-    let data = document->createElement("script")
-    data->setAttribute("type", "application/json")
-    data->setAttribute("id", dataId)
-    data->setTextContent(
-      scriptJson({
-        current: page.href,
-        root,
-        files,
-        pages: site.pages,
-        images: site.images,
-        versions: site.versions,
-        headings: Outline.page(page, outline.files),
-        outline: outline.files,
-        callouts,
-        pairs,
-        reads: site.reads,
-        kind,
-        ?frame,
-      }),
-    )
-    document->body->append(data)
-    if live {
+    let headings = Outline.page(page, outline.files)
+    // An old place in this page leads to its new place, when no id of the page holds it.
+    let ids = idsOf(document, headings, page)
+    let places =
+      moved
+      ->Dict.get(page.href)
+      ->Option.getOr(Dict.make())
+      ->Dict.toArray
+      ->Array.filter(((at, _)) => at != "" && !(ids->Array.includes(at)))
+      ->Dict.fromArray
+    if places->Dict.keysToArray->Array.length > 0 {
+      let script = document->createElement("script")
+      script->setAttribute("id", Moved.scriptId)
+      script->setTextContent(Moved.script(Moved.from(places, ~file=page.href), ~fallback=None))
+      document->head->prepend(script)
+    }
+    if built {
+      // A heading's id is its slug; a section's first heading takes none, the section holds it.
+      let sections = page.sections->Array.map(section => section.slug)
+      headings->Array.forEach(heading =>
+        if heading.block != "" {
+          document
+          ->querySelector(`[id="block-${heading.block}"]`)
+          ->Nullable.toOption
+          ->Option.forEach(element =>
+            sections->Array.includes(heading.slug)
+              ? element->removeAttribute("id")
+              : element->setAttribute("id", heading.slug)
+          )
+        }
+      )
+      // React writes `contentEditable`, and linkedom keeps the case of a name: it goes in any case.
+      plain(document)
+      if pairs->Array.length > 0 {
+        let style = document->createElement("style")
+        style->setAttribute("id", codeId)
+        style->setTextContent(codeStyle(pairs))
+        document->head->append(style)
+        let script = document->createElement("script")
+        script->setAttribute("id", codeId)
+        script->setTextContent(codeScript(pairs))
+        document->head->append(script)
+      }
+    } else {
+      let data = document->createElement("script")
+      data->setAttribute("type", "application/json")
+      data->setAttribute("id", dataId)
+      data->setTextContent(
+        scriptJson({
+          current: page.href,
+          root,
+          files,
+          pages: site.pages,
+          images: site.images,
+          versions: site.versions,
+          headings,
+          outline: outline.files,
+          callouts,
+          pairs,
+          reads: site.reads,
+          kind,
+          ?frame,
+        }),
+      )
+      document->body->append(data)
+    }
+    if live && !built {
       let client = document->createElement("script")
       client->setAttribute("type", "module")
       client->setAttribute("src", lead ++ "__minidoc/client.js")
@@ -398,12 +509,27 @@ let page = (
   }
 }
 
-/** Every page of a folder, by the HTML file it is written to, in the folder's template or in `template`. */
+/** The small page of an old file of the site that is no page, if `path` is one. */
+let redirect = (site: Site.t, path: string): option<result<string, string>> =>
+  switch Moved.read(site) {
+  | Error(message) => Some(Error(message))
+  | Ok(moved) =>
+    Moved.files(site, moved)
+    ->Array.find(file => file == path)
+    ->Option.map(file => Ok(Moved.page(moved->Dict.getUnsafe(file), ~file)))
+  }
+
+/**
+ Every page of a folder, by the HTML file it is written to, in the folder's
+ template or in `template`. `built`, the old files that `moved` names are
+ pages too, each a small page that leads to its new place.
+*/
 let folder = (
   folder: dict<string>,
   ~template: string,
   ~live=false,
   ~components: dict<Part.component>=Dict.make(),
+  ~built=false,
 ): result<dict<string>, string> => {
   let template = switch folder->Dict.get(templateFile) {
   | Some(own) => own
@@ -412,12 +538,24 @@ let folder = (
   switch Site.read(folder) {
   | Error(message) => Error(message)
   | Ok(site) =>
-    site.pages->Array.reduce(Ok(Dict.make()), (done, one) =>
-      switch (done, page(site, one, ~template, ~live, ~components)) {
+    site.pages
+    ->Array.reduce(Ok(Dict.make()), (done, one) =>
+      switch (done, page(site, one, ~template, ~live, ~components, ~built)) {
       | (Ok(pages), Ok(html)) =>
         pages->Dict.set(one.href, html)
         Ok(pages)
       | (Error(message), _) | (_, Error(message)) => Error(message)
+      }
+    )
+    ->Result.flatMap(pages =>
+      switch (built, Moved.read(site)) {
+      | (false, _) => Ok(pages)
+      | (true, Error(message)) => Error(message)
+      | (true, Ok(moved)) =>
+        Moved.files(site, moved)->Array.forEach(file =>
+          pages->Dict.set(file, Moved.page(moved->Dict.getUnsafe(file), ~file))
+        )
+        Ok(pages)
       }
     )
   }

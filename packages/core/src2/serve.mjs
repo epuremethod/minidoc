@@ -210,6 +210,9 @@ export async function serve(folder) {
         const html = Render.page(site, page, template, true, components);
         return html.TAG === "Ok" ? send(200, "text/html", html._0) : send(500, "text/plain", html._0);
       }
+      // An old file that `moved` names leads to its new place, as in the build.
+      const moved = Render.redirect(site, href);
+      if (moved !== undefined) return moved.TAG === "Ok" ? send(200, "text/html", moved._0) : send(500, "text/plain", moved._0);
       // The template is never a page, nor a file to serve.
       if (path === Render.templateFile) {
         res.writeHead(302, { location: site.pages[0].href });

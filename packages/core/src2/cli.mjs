@@ -9,11 +9,29 @@ import { register } from "node:module";
 
 register("./one.mjs", import.meta.url);
 
-const folder = process.argv[2];
-if (!folder) {
-  console.error("Usage: minidoc <folder>");
+const usage = "Usage: minidoc <folder>, or minidoc build <folder> <out>";
+const [first, ...rest] = process.argv.slice(2);
+if (!first) {
+  console.error(usage);
   process.exit(1);
 }
 await import("./dom.mjs");
-const { serve } = await import("./serve.mjs");
-await serve(folder);
+if (first === "build") {
+  // `minidoc build <folder> <out>`: the site as plain files.
+  const [folder, out] = rest;
+  if (!folder || !out) {
+    console.error(usage);
+    process.exit(1);
+  }
+  const { build } = await import("./build.mjs");
+  try {
+    await build(folder, out);
+    console.log(`minidoc: ${folder} built in ${out}`);
+  } catch (error) {
+    console.error(`minidoc: ${error?.message ?? error}`);
+    process.exit(1);
+  }
+} else {
+  const { serve } = await import("./serve.mjs");
+  await serve(first);
+}

@@ -4,7 +4,8 @@ feature: The home page of a served folder
 # first page, so that the links of a page in a sub-folder hold.
 #
 # `home` is the answer to `/`: its `status`, the `location` of a redirect,
-# or the `title` of the page drawn.
+# or the `title` of the page drawn. `asks` gives the answer to other paths:
+# its `status`, and the `refresh` of a page that leads elsewhere.
 background:
   given: a served folder
 examples:
@@ -30,3 +31,18 @@ examples:
     home:
       status: 200
       title: Home
+
+  - scenario: an old file that moved names leads to its new place, as in the build
+    source:
+      guide.md: |-
+        ---
+        moved: [docs.html]
+        ---
+        # The Guide
+    home:
+      status: 302
+      location: guide.html
+    asks:
+      docs.html:
+        status: 200
+        refresh: "0; url=guide.html"
