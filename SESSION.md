@@ -5,6 +5,70 @@ the session closes, any choice worth remembering is appended to
 `DECISIONS.md` and this file is cleared back to exactly what you are
 reading. See `CONTRIBUTING.md`.
 
+## Handoff (2026-11-26, croquis steps 11 and 12)
+
+Read this first. Then the Live page, `packages/docs/content/live/03-gently.md`:
+"Step 11: minidoc's own site" (built, all settled) and "Step 12: the small
+gaps" (accepted with footnotes: "You can build step 12 with footnotes").
+The last entry of `DECISIONS.md`. The plan in maia, stage 5.
+
+### Nothing since bc4fe36 is committed
+
+The owner asks for commits ("you can commit"); one commit per feature,
+one line, no trailer. The uncommitted work, in feature order:
+1. Grips placed by the default `core/src2/editor.css` (with a Chrome check).
+2. `index.md` first in its folder (`Site.byName`; folder and build fixtures).
+3. Step 11: minidoc's docs on the croquis. src2: `data-file` for a folder
+   component with `{{key}}` (Island, Frame, Part, Render.needs, Site.fill);
+   the template's `<title>` names the site (Render.titled, empty title in
+   `template.html`); a section's heading is the one its text opens with
+   (`Site.section.headed`, Outline); `@minidoc/*` external in
+   `parts.mjs` and in serve's one-copy plugin; the callout label's colour
+   in editor.css. docs: `content/` is the croquis folder (index.html,
+   4 pages, components pages/refs/raw/plates, site.css, symlinks),
+   `test/site.test.mjs` and `site.yaml`, old `src/` removed but
+   `src/options.mjs` kept; `core/bin/llms.mjs` + `core/llms.md` replace
+   llms.yaml. Escapes `{{`x`}}` removed from the content. `pnpm check`
+   passed, 52 Chrome checks pass (`node packages/core/test2/chrome.mjs`;
+   "editing turns on once hydrated" fails now and then: timing).
+4. Step 12, in progress (below).
+
+### Step 12, where it stands
+
+- Done: an image with a title shows `.picture__caption` (core/src2/Picture.res,
+  a Caption field in the pane, editor.css; fixture in folder.test.yaml).
+- In progress: `::: frame [phone|WxH] paths…`, a block of `@minidoc/blocks`.
+  Fixtures written and failing: `blocks/test/frame.test.yaml` (5) and the
+  last scenario of `blocks/test/html.test.yaml`. To write: a `Frame` node
+  in Node.res, read in Blocks.res (key "frame" in `keys`), Write.res,
+  the HTML draw in Blocks.res, CSS in blocks.css (variables only; scale
+  with `scale: calc(100cqi / (var(--frame-width) * 1px))` in a container,
+  checked in Chrome 158), a blocks docs page with its plates
+  (`content/blocks/` with `fixture: frame`), and a Chrome look.
+- Asked of the editor session (editor-59), in tilia: the marked code span
+  `` `! text` `` and GitHub footnotes. Its fixtures are written, no code
+  yet; it waits for the owner. Class names as asked: `code--mark`,
+  `footnote-ref`, `footnote`, `footnote__number`, `footnote__back`; style
+  them in `core/src2/editor.css` once tilia is built. Footnotes go in
+  `@epure/editor`'s Page too. The owner chose: minidoc's blocks
+  declare the `!` mark (the code prefix `!` and the mark `mark`), and the
+  editor draws `<code class="code--mark">`; with no declaration, `! text`
+  is plain code. editor-59 sends the exact field of the blocks' options
+  when tilia is built; then add it to `@minidoc/blocks` (with a fixture)
+  and pass it in the croquis. It also proposes: a definition that no reference
+  names draws no number.
+- Then record step 12 on the Live page (settled callouts, costs: a frame's
+  path is written as on the page; Safari's support of the scale is unknown).
+
+### Open questions in maia
+
+- The old editor's checks (`docs/test/edit.test.mjs`, `edit-chrome.mjs`,
+  `pnpm docs:edit-check`) need the old build; they do not run. Recommended:
+  move them to `packages/live/test` with a frozen copy of the docs.
+- Learned: `@minidoc/blocks` already takes a site's own blocks through
+  `options.extra` (`{name, fence, render}`), as ding and proc use. The
+  croquis could pass it for "a site's own blocks".
+
 ## Handoff (2026-11-14, end of the croquis session: steps 4 and 5, the changelog)
 
 Read this first. Then the Live page of the docs,

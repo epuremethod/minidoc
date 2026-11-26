@@ -616,3 +616,11 @@ examples:
       :::
     after: |-
       <figure class="cards"><div class="cards__list" style="--columns: 3"><div class="card" id="one"><p class="card__name">one</p></div><div class="card" id="two"><p class="card__name">two</p></div><div class="card" id="three"><p class="card__name">three</p></div><div class="card" id="four"><p class="card__name">four</p></div><div class="card" id="five"><p class="card__name">five</p></div></div></figure>
+
+  - scenario: a frame is a figure of pages, each in an iframe with a link that opens it alone, then the caption
+    before: |-
+      ::: frame phone screens/home.html screens/review.html
+      Home, and the **review**.
+      :::
+    after: |-
+      <figure class="frame frame--phone" style="--frame-width:390;--frame-height:844;--frame-count:2"><div class="frame__pages"><div class="frame__page"><div class="frame__screen"><iframe src="screens/home.html" width="390" height="844" loading="lazy" title="screens/home.html"></iframe></div><a class="frame__open" href="screens/home.html" target="_blank" rel="noopener">home.html ↗</a></div><div class="frame__page"><div class="frame__screen"><iframe src="screens/review.html" width="390" height="844" loading="lazy" title="screens/review.html"></iframe></div><a class="frame__open" href="screens/review.html" target="_blank" rel="noopener">review.html ↗</a></div></div><figcaption class="frame__caption">Home, and the <strong>review</strong>.</figcaption></figure>

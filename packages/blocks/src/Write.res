@@ -245,6 +245,11 @@ let rec lines = (node, pad) => {
         ),
       ]),
     ]
+  | Framed({phone, width, height, pages, caption}) => [
+      `${pad}frame${phone ? " phone" : ""} ${Int.toString(width)} ${Int.toString(height)}`,
+      ...pages->Array.map(page => `${inner}page ${quote(page)}`),
+      ...caption->Option.mapOr([], c => [`${inner}caption ${quote(c)}`]),
+    ]
   | Extra({name, info, body}) => [`${pad}extra ${name} ${quote(info)}`, ...markdown(body, inner)]
   }
 }

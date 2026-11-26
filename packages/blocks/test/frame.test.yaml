@@ -1,0 +1,55 @@
+feature: Frames
+# For a person who shows a mockup or another page of the site in a page:
+# a phone app's screens side by side, or one screen of a desktop app. Each
+# page is drawn live, in a frame, and a click opens it alone.
+#
+# The words after `::: frame` are an optional kind, then the pages. The
+# kind is `phone`, a page 390 px wide in a phone's frame, or a size such
+# as `1180x820`, a screen of that size. With no kind, a page is a screen of
+# 1280x800. A frame narrower than the page is made smaller to fit. The
+# body is the caption, inline markdown. A page's path is written as on the
+# page, as an image's is.
+background:
+  given: a document
+examples:
+  - scenario: a frame shows one page, as a screen of 1280x800
+    before: |-
+      ::: frame screens/home.html
+      :::
+    after: |-
+      frame 1280 800
+        page "screens/home.html"
+
+  - scenario: a frame shows several phones side by side, with a caption
+    before: |-
+      ::: frame phone screens/home.html screens/review.html screens/reply.html
+      Home, the review of a list, and the review of a **reply**.
+      :::
+    after: |-
+      frame phone 390 844
+        page "screens/home.html"
+        page "screens/review.html"
+        page "screens/reply.html"
+        caption "Home, the review of a list, and the review of a **reply**."
+
+  - scenario: a size gives the screen of the page
+    before: |-
+      ::: frame 1180x820 screens/home-list.html
+      Home: all the processes, side by side.
+      :::
+    after: |-
+      frame 1180 820
+        page "screens/home-list.html"
+        caption "Home: all the processes, side by side."
+
+  - scenario: a frame with no page is refused
+    before: |-
+      ::: frame phone
+      :::
+    error: "frame: name a page after ::: frame, line 1"
+
+  - scenario: a word that is no kind and no page is refused
+    before: |-
+      ::: frame tablet screens/home.html
+      :::
+    error: "frame: tablet is no page, and no kind: phone, or a size such as 1180x820. Line 1"

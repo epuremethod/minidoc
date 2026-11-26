@@ -243,4 +243,6 @@ type rec t =
   | Details({summary: string, children: array<t>})
   /** A changelog, or with `last` the last release alone: its entries, and the file it read them from. */
   | Changelog({last: bool, file: option<string>, entries: array<entry>})
+  /** Pages of the site, each in a frame of `width` by `height`, a phone's or a screen's, and the caption. */
+  | Framed({phone: bool, width: int, height: int, pages: array<string>, caption: option<string>})
   | Extra({name: string, info: string, body: string})

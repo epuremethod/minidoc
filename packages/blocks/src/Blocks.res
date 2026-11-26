@@ -112,6 +112,7 @@ let keys = (options: options) => [
   "details",
   "changelog",
   "release",
+  "frame",
   ...options.extra->Option.getOr([])->Array.map(e => e.name),
 ]
 
@@ -298,6 +299,7 @@ let rec readIn = (ctx, page, source, offset) =>
           Html.fail(`details: a fold shows its summary, always. Write it after ::: details, line ${Int.toString(line)}`)
         }
         Details({summary, children: inner()})
+      | "frame" => Frames.read(~info, ~body, ~line)
       | "changelog" | "release" =>
         Changelog.read(~name, ~info, ~body, ~line, ~load=path =>
           switch ctx.read {
@@ -421,6 +423,11 @@ let rec drawIn = (ctx, nodes, env, filed, ~whole=false) =>
             {inner(children)}
           </div>
         </details>
+        nl
+      </>
+    | Framed({phone, width, height, pages, caption}) =>
+      <>
+        {Frames.draw(ctx.md, ~phone, ~width, ~height, ~pages, ~caption)}
         nl
       </>
     | Changelog({last, entries}) =>

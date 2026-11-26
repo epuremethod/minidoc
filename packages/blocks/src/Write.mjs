@@ -364,6 +364,14 @@ function lines(node, pad) {
           ]);
         })
       ]);
+    case "Framed" :
+      return Belt_Array.concatMany([
+        [pad + `frame` + (
+            node.phone ? " phone" : ""
+          ) + ` ` + node.width.toString() + ` ` + node.height.toString()],
+        node.pages.map(page => inner + `page ` + quote(page)),
+        Stdlib_Option.mapOr(node.caption, [], c => [inner + `caption ` + quote(c)])
+      ]);
     case "Extra" :
       return Belt_Array.concatMany([
         [pad + `extra ` + node.name + ` ` + quote(node.info)],

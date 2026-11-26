@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home, all processes</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#202a38, #dcdfe4); --muted: light-dark(#626770, #9ca2aa); --line: light-dark(#d9dce0, #3b3e44); --surface: light-dark(#ffffff, #1f2024); --canvas: light-dark(#f4f3ef, #18191c); --accent: light-dark(#2f6f5e, #7cc4ae); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--line); font-weight: 650; }
+  header small { color: var(--muted); font-weight: 400; }
+  main { padding: 16px 18px; display: grid; gap: 12px; }
+  .row { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .row b { display: block; }
+  .row span { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .button { padding: 12px; border-radius: 10px; background: var(--accent); color: var(--surface); text-align: center; font-weight: 650; }
+  textarea { width: 100%; min-height: 140px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: inherit; background: var(--surface); }
+</style>
+</head>
+<body>
+<header>All processes <small>6 open</small></header>
+<main class="grid">
+  <div class="row"><b>Intake</b><span>12 waiting, 3 late</span></div>
+  <div class="row"><b>Review</b><span>8 waiting</span></div>
+  <div class="row"><b>Approval</b><span>2 waiting</span></div>
+  <div class="row"><b>Billing</b><span>5 waiting, 1 late</span></div>
+  <div class="row"><b>Shipping</b><span>9 waiting</span></div>
+  <div class="row"><b>Archive</b><span>140 done</span></div>
+</main>
+</body>
+</html>

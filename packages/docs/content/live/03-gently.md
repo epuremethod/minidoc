@@ -1914,6 +1914,118 @@ the Chrome check of that editor on a copy of the docs. Both need the old
 build: `config.yaml` and `src/options.mjs`. They stay, and do not run.
 :::
 
+### Step 12: the small gaps
+
+36 projects use the first minidoc. 12 can move to the croquis today. 8
+more need only minidoc's blocks and a few small things. Each one is
+fixed here before any project writes a block of its own.
+
+| A project uses | Projects | In the croquis |
+| --- | --- | --- |
+| A copy of `flow`, `sequence`, `states`, `ui-dialog` or the callouts | imu, muse, editor, SWISSID, the vs projects, radif | nothing to add: the project uses minidoc's blocks |
+| A contents list from the headings | imu, padanisa, editor, muse | done: the `contents` component |
+| tilia's TypeScript and ReScript pairs | tilia | done: step 8 |
+| A lone image, with its title as a caption | BPE | proposed below |
+| A page of the site in a frame: `phones`, `mockup`, `frame` | ding, proc, lea, lea-radif | proposed below |
+| A marked word, `` `! à préciser` `` | the vs projects | proposed below |
+| A `<section>` for each `##` | 8 vs projects | nothing to add: a rule of CSS, below |
+| Footnotes, `[^1]` | KIDOS, 26 notes | see the open question below |
+
+::: settled
+**An image with a title shows it as its caption** 2026-11-26
+`![Home, on QAS](captures/home.webp "Home: QAS at the left, Angular 20 at the right")`
+draws a `<figure>`: the image, then the title in a `<figcaption>`. An
+image with no title stays an image. In the editor, the caption shows
+under the image, and the image's pane edits it.
+
+Fixture, in `folder.test.yaml`: an image line with a title shows a
+`figure figcaption` with its text; an image line with no title has no
+`figcaption`.
+
+Built in the croquis: `core/src2/Picture.res`, a Caption field in the
+image's pane, and `editor.css`.
+:::
+
+::: settled
+**`::: frame` shows pages of the site, side by side** 2026-11-26
+```text
+::: frame phone screens/home.html screens/review.html
+Home, and the review of a list, on the same morning.
+:::
+```
+Each path is a page of the site, relative to the file, in an
+`<iframe>`. The text under the opening line is the caption. `phone`
+draws each page in the frame of a phone, at 390 px; with no word, each
+page is a screen at 1280 px, made smaller to fit the column. A click
+opens the page itself.
+
+Fixtures, in `blocks/test/frame.test.yaml`: one page, three pages,
+`phone`, a caption, and two refusals: no path, and an unknown word.
+
+Built in `@minidoc/blocks` (`Frames.res`, `blocks.css`), and taught on
+its own page, [Frames](./blocks.html#frames). A size such as `1180x820`
+sets the screen's size too. The page is scaled with
+`scale: calc(100cqi / (var(--frame-width) * 1px))`, in a container.
+
+Costs: a frame's path is written as on the page, so a page moved
+breaks its frames. Chrome draws the scale; Safari's support of a length
+divided by a length is not checked.
+:::
+
+::: proposed
+**`` `! text` `` marks the text**
+A code span that starts with `!` shows its text marked, in
+`--tone-mark` and `--mark-ink`, as a highlighter does. The `!` and the
+space after it do not show on the page. While the caret is in the span,
+the editor shows them, so the person sees what is written.
+
+Fixture, in `blocks/test/html.test.yaml`: `` `! à préciser` `` draws
+`<code class="code--mark">à préciser</code>`; `` `!important` ``
+draws `important`. The editor's part is in tilia: the editor session
+does it.
+:::
+
+::: technical
+**A section for each `##`, with CSS alone**
+The vs projects wrap each `##` and what follows it in
+`<section class="need">`, to number it and set its text in. A rule of
+the site's `styles.css` does the same with no wrapper:
+
+```css
+article { counter-reset: need; padding-inline-start: 52px; }
+article h2 { counter-increment: need; margin-inline-start: -52px; }
+article h2::before { content: counter(need, decimal-leading-zero); }
+```
+:::
+
+::: open
+**Footnotes: now, or with the other inline syntax?**
+KIDOS has 26 footnotes. `[^1]` is GitHub's markdown, so the editor in
+tilia must read it, keep it and draw it. Math, `$x$`, is inline syntax
+too (radif 30, lea 48, editor 3), and `:::` cannot draw it.
+
+1. *Recommended.* Together, in one later step: the inline syntax of
+   the editor, with footnotes and math.
+2. Now, with the small gaps.
+:::
+
+::: technical
+**What `:::` can do after step 12**
+A block of a site is a module that reads a `:::` block and draws it, as
+minidoc's blocks do: in the page, and in the editor with its source.
+- **The 6 drawing sources: yes.** `@radif/drawings`, muse's engine,
+  maia's mockup, lea's pad, editor's schema, radif's access drawings.
+  Each reads the text of its block.
+- **Math in a block, `$$`: yes**, as a `::: math` block.
+- **Data from a file: yes.** A block names its file, as
+  `::: release ../CHANGELOG.md` does: a model, a CSV, a story, the
+  source of a rule.
+- **Data from a folder: not yet.** unicum's scenarios, ishq's media and
+  lea's icons read a whole folder. A block's `read` would need a glob.
+- **Inline syntax: no.** Math in a sentence, `$x$`, and footnotes are
+  inside a paragraph. They need the editor's inline syntax.
+:::
+
 ::: technical
 **Choices of the croquis**
 - ReScript, compiled to `.mjs`, as the rest of minidoc.

@@ -445,13 +445,29 @@ marker[style*="--tone"] .model__end, marker[style*="--tone"] .model__ring, marke
 .details__body > :first-child { margin-top: .8em; }
 .details__body > :last-child { margin-bottom: .8em; }
 
+/* Frames: pages of the site, each drawn live, side by side. The block
+   gives --frame-width and --frame-height, the page's size in pixels, and
+   --frame-count. A page is never wider than its size, and a column
+   narrower than that makes it smaller: the screen is a container, and the
+   page inside it is scaled to the container's width. A phone's page sits
+   in a thick rounded frame. */
+.frame { min-width: 0; margin: 1.25em 0; padding: 0; color: var(--blocks-ink); print-color-adjust: exact; }
+.frame__pages { display: grid; grid-template-columns: repeat(var(--frame-count, 1), minmax(0, calc(var(--frame-width) * 1px))); justify-content: center; gap: var(--flow-gap); }
+.frame__page { display: grid; justify-items: center; gap: .4em; min-width: 0; }
+.frame__screen { container-type: inline-size; box-sizing: content-box; width: calc(100% - 2 * var(--ui-dialog-border)); aspect-ratio: var(--frame-width) / var(--frame-height); overflow: hidden; border: var(--ui-dialog-border) solid var(--blocks-line); border-radius: var(--ui-dialog-radius); background: var(--blocks-surface); }
+.frame__screen > iframe { display: block; width: calc(var(--frame-width) * 1px); height: calc(var(--frame-height) * 1px); border: 0; transform-origin: 0 0; scale: calc(100cqi / (var(--frame-width) * 1px)); }
+.frame--phone .frame__screen { width: calc(100% - 8 * var(--ui-dialog-border)); border-width: calc(4 * var(--ui-dialog-border)); border-color: var(--blocks-stroke); border-radius: calc(2 * var(--ui-dialog-radius)); }
+.frame__open { color: var(--blocks-muted); font-size: .8em; text-decoration: none; }
+.frame__open:hover { color: var(--blocks-ink); }
+.frame__caption { margin-top: .7em; color: var(--blocks-muted); font-size: .85em; text-align: center; }
+
 /* The page around the blocks */
 
 :not(pre) > code.code--mark { padding: .12em .35em; border-radius: 3px; background: var(--tone-mark); color: var(--mark-ink); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; print-color-adjust: exact; }
 .table-wrap { overflow-x: auto; }
 
 @media print {
-  .callout, .quote, .ui-dialog, .ui-flow, .sequence, .states, .model, .api, .plan, .changelog__release { break-inside: avoid; }
+  .callout, .quote, .ui-dialog, .ui-flow, .sequence, .states, .model, .api, .plan, .changelog__release, .frame { break-inside: avoid; }
   .plan--long .plan__stages { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .plan--long .plan__group { display: block; grid-column: 1; grid-row: auto; margin: 0 0 .6em; padding: .2em 0 .2em 1em; }
 }

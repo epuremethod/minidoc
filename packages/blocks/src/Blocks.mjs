@@ -14,6 +14,7 @@ import * as Scan$MinidocBlocks from "./Scan.mjs";
 import * as Cards$MinidocBlocks from "./Cards.mjs";
 import * as Model$MinidocBlocks from "./Model.mjs";
 import * as Write$MinidocBlocks from "./Write.mjs";
+import * as Frames$MinidocBlocks from "./Frames.mjs";
 import * as Screen$MinidocBlocks from "./Screen.mjs";
 import * as States$MinidocBlocks from "./States.mjs";
 import * as Markdown$MinidocBlocks from "./Markdown.mjs";
@@ -110,7 +111,8 @@ function keys(options) {
       "cards",
       "details",
       "changelog",
-      "release"
+      "release",
+      "frame"
     ],
     Stdlib_Option.getOr(options.extra, []).map(e => e.name)
   ]);
@@ -362,6 +364,8 @@ function readIn(ctx, page, source, offset) {
         };
       case "flow" :
         return Flow$MinidocBlocks.read(ctx.md, body, "Flow");
+      case "frame" :
+        return Frames$MinidocBlocks.read(info, body, line);
       case "grid" :
         return {
           TAG: "Grid",
@@ -565,6 +569,13 @@ function drawIn(ctx, nodes, env, filed, wholeOpt) {
         return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
           children: Draw$MinidocBlocks.array([
             Changelog$MinidocBlocks.draw(ctx.md, ctx.lang, node.last, node.entries),
+            nl
+          ])
+        });
+      case "Framed" :
+        return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
+          children: Draw$MinidocBlocks.array([
+            Frames$MinidocBlocks.draw(ctx.md, node.phone, node.width, node.height, node.pages, node.caption),
             nl
           ])
         });
