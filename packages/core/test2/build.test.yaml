@@ -202,8 +202,8 @@ examples:
         llms.txt: |-
           # tilia
 
-          - [Guide](guide.html): The story of tilia, in thirteen chapters.
           - [Home](index.html): Reactive objects for TypeScript and ReScript.
+          - [Guide](guide.html): The story of tilia, in thirteen chapters.
           - [Notes](notes.html)
 
   - scenario: an llms.txt of the folder stays as written

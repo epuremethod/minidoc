@@ -170,8 +170,19 @@ function rootOf(href) {
   return "../".repeat(href.split("/").length - 1 | 0);
 }
 
+function byName(a, b) {
+  let key = name => {
+    if (name === "index.md" || name.endsWith("/index.md")) {
+      return name.slice(0, name.length - "index.md".length | 0) + "\u0000";
+    } else {
+      return name;
+    }
+  };
+  return Primitive_string.compare(key(a), key(b));
+}
+
 function pagesOf(texts) {
-  let names = Object.keys(texts).filter(isMarkdown).toSorted(Primitive_string.compare);
+  let names = Object.keys(texts).filter(isMarkdown).toSorted(byName);
   let fronts = Object.fromEntries(names.map(name => [
     name,
     frontOf(texts[name])
@@ -375,6 +386,7 @@ export {
   slugOf,
   relative,
   rootOf,
+  byName,
   pagesOf,
   resolve,
   reading,

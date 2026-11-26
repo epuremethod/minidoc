@@ -180,12 +180,24 @@ let relative = (~from: string, to_: string) => {
 let rootOf = (href: string) => "../"->String.repeat(href->String.split("/")->Array.length - 1)
 
 /**
+ The order of the files: `index.md` first in its folder, the home page,
+ and the other files in the order of their names. A digit sorts before a
+ letter, so a numbered page would otherwise come before the home.
+*/
+let byName = (a: string, b: string) => {
+  let key = name => name == "index.md" || name->String.endsWith("/index.md")
+    ? name->String.slice(~start=0, ~end=String.length(name) - String.length("index.md")) ++ "\u0000"
+    : name
+  String.compare(key(a), key(b))
+}
+
+/**
  The pages of a folder's markdown files, by name with their text, in the
- order of the file names. A file that a page names in `sections` is a
- section of that page, and no page. A file that two pages name is refused.
+ order of `byName`. A file that a page names in `sections` is a section
+ of that page, and no page. A file that two pages name is refused.
 */
 let pagesOf = (texts: dict<string>): result<array<page>, string> => {
-  let names = texts->Dict.keysToArray->Array.filter(isMarkdown)->Array.toSorted(String.compare)
+  let names = texts->Dict.keysToArray->Array.filter(isMarkdown)->Array.toSorted(byName)
   let fronts = names->Array.map(name => (name, frontOf(texts->Dict.getUnsafe(name))))->Dict.fromArray
   // The files a file names: those of each glob in the order of their names, the globs in turn, each file once.
   let named = name =>

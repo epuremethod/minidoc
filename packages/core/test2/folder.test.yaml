@@ -71,12 +71,23 @@ examples:
     target:
       about.html:
         title: About
-        nav: [About (current), Home]
+        nav: [Home, About (current)]
         article: [About]
       index.html:
         title: Home
-        nav: [About, Home (current)]
+        nav: [Home (current), About]
         article: [Home]
+
+  - scenario: index.md is the first page of its folder, and the other pages keep the order of their file names
+    source:
+      01-screens.md: "# Screens"
+      02-workflow.md: "# Workflow"
+      index.md: "# Vision"
+      notes/01-today.md: "# Today"
+      notes/index.md: "# Notes"
+    target:
+      index.html:
+        nav: [Vision (current), Screens, Workflow, Notes, Today]
 
   - scenario: a page carries the files its render read, and the pages, as JSON
     source:
