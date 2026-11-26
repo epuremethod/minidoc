@@ -1,7 +1,7 @@
 // The site's own components, the `.jsx` files of `components/`, built by
 // esbuild: for Node, to draw the pages, and for the page, with the client.
-// A component's name is its file's name. The folder has no `node_modules`:
-// `react` comes from minidoc, and the JSX needs no import.
+// A component's name is its file's name. The folder needs no `node_modules`:
+// `react` and `@minidoc/*` come from minidoc, and the JSX needs no import.
 import { createRequire } from "node:module";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -57,7 +57,9 @@ export async function forNode(root, paths) {
     format: "cjs",
     write: false,
     logLevel: "silent",
-    external: ["react", "react/*", "react-dom", "react-dom/*"],
+    // React and minidoc's packages are minidoc's own, required as they are: one copy, and
+    // the packages keep `import.meta.url`, which a CommonJS bundle loses.
+    external: ["react", "react/*", "react-dom", "react-dom/*", "@minidoc/*"],
     ...jsx,
   });
   return run(built.outputFiles[0].text);

@@ -4,7 +4,8 @@
 // of the section's frontmatter, a link to `#` leads to the section, and
 // `<slot>` holds the section's text, the editor on its file; a frame with
 // no `<slot>` takes it at its end. A component in the frame gets the
-// section. The frame is plain values, so the page carries it, and the
+// section, and the file its element names in `data-file`, where `{{key}}`
+// takes the value of that key of the section's frontmatter. The frame is plain values, so the page carries it, and the
 // server and the hydration draw the same HTML.
 
 module Tree = MinidocLive.Tree
@@ -55,7 +56,7 @@ let draw = (
         ->Option.flatMap(key => section.front->Dict.get(key))
         ->Option.flatMap(Site.scalar)
       let inner = switch (attributes->Dict.get(Part.attribute), front) {
-      | (Some(name), _) => [part(name, attributes->Dict.get("data-file"))]
+      | (Some(name), _) => [part(name, attributes->Dict.get("data-file")->Option.flatMap(file => Site.fill(file, section.front)))]
       | (None, Some(text)) => [React.string(text)]
       | (None, None) => children->Array.map(child => one(child, ~root=false))
       }

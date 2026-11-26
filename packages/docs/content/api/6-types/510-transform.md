@@ -3,12 +3,12 @@ name: Transform
 slug: transform
 kind: type
 summary: A function from text to text, named in run and picked by name in a config.
-lang: ts
-signature: |-
-  type Transform = (text: string, page: Page) => string
-  type Page = { lang?: string }
-  type Transforms = Record<string, Transform>
 ---
+```ts
+type Transform = (text: string, page: Page) => string
+type Page = { lang?: string }
+type Transforms = Record<string, Transform>
+```
 
 #### Built in
 

@@ -3,17 +3,17 @@ name: pages
 slug: pages
 kind: build key
 summary: Fan a build entry out over a folder — one output per file.
-lang: yaml
-signature: |-
-  - pages:
-      dir: path
-      glob: "*.md"          # optional
-      order: asc | desc     # optional
-      transform: md         # optional
-      optional: true        # optional
-    output: "…{{`file.stem`}}…"
-    input: template         # or { file: … }
 ---
+```yaml
+- pages:
+    dir: path
+    glob: "*.md"          # optional
+    order: asc | desc     # optional
+    transform: md         # optional
+    optional: true        # optional
+  output: "…{{file.stem}}…"
+  input: template         # or { file: … }
+```
 
 #### Fields
 
@@ -30,9 +30,9 @@ signature: |-
 | Name | Value |
 | --- | --- |
 | frontmatter names | the page's own [frontmatter](#frontmatter), over the config's vars and under the entry's `var` |
-| ``{{`page`}}`` | the page's rendered body |
-| ``{{`file.name`}}``, ``{{`file.stem`}}`` | its file name, with and without the extension |
-| ``{{`file.dir`}}`` | the name of its parent folder |
+| ``{{page}}`` | the page's rendered body |
+| ``{{file.name}}``, ``{{file.stem}}`` | its file name, with and without the extension |
+| ``{{file.dir}}`` | the name of its parent folder |
 
 #### Behavior
 
@@ -49,8 +49,8 @@ signature: |-
 ```yaml
 build:
   - pages: { dir: candidatures, glob: "*/cv.md" }
-    output: "../dist/{{`file.dir`}}-cv.html"   # dist/2026-01-acme-cv.html
-    input: "{{`layouts.cv`}}"
+    output: "../dist/{{file.dir}}-cv.html"   # dist/2026-01-acme-cv.html
+    input: "{{layouts.cv}}"
 ```
 
 Guide: [A page per file](./index.html#a-page-per-file).

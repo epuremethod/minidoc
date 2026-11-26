@@ -1641,3 +1641,17 @@ progression strip, and ids written by hand, `{#quill}`. Cost: an id that
 equals a heading's id is not made unique yet, and a long name gives a
 long id.
 
+
+## 2026-11-26: minidoc's own site is built by the croquis
+
+`packages/docs/content` is a folder of the croquis: `index.html`, four
+pages with `sections`, and four components. A component reads the file
+its element names in `data-file`, with `{{key}}` taken from the section's
+frontmatter: the plates read the blocks' fixtures so. The template's
+`<title>` names the site after each page's title. A section's own
+heading is the one its text opens with. A component requires `react` and
+`@minidoc/*` from minidoc. `core/bin/llms.mjs` writes `llms.txt` and
+`llms-full.txt` from `core/llms.md` with no engine, and the pages write
+braces with no escape. Refused: a script that draws the plates before
+the build. Cost: no `<meta name="description">`, and an old heading's
+place leads to its section, not to the heading.

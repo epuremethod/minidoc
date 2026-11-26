@@ -3,10 +3,10 @@ name: makeMemoryFileSystem
 slug: make-memory-file-system
 kind: function
 summary: A filesystem held in memory, seeded from a map of paths to contents.
-lang: ts
-signature: |-
-  function makeMemoryFileSystem(seed?: Record<string, string>): FileSystem
 ---
+```ts
+function makeMemoryFileSystem(seed?: Record<string, string>): FileSystem
+```
 
 #### Parameters
 
@@ -27,7 +27,7 @@ signature: |-
 import { makeMemoryFileSystem, run } from "@minidoc/core"
 
 const fs = makeMemoryFileSystem({
-  "config.yaml": "var:\n  site: marmot\nbuild:\n  - output: out.html\n    input: '<p>{{`site`}}</p>'\n",
+  "config.yaml": "var:\n  site: marmot\nbuild:\n  - output: out.html\n    input: '<p>{{site}}</p>'\n",
 })
 await run({ fs, glob: "config.yaml" })
 await fs.readFile("out.html") // "<p>marmot</p>"

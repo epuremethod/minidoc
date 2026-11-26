@@ -151,6 +151,17 @@ examples:
           .eyebrow: Guide · v6.x
           .count: The Guide, one of 1 pages
 
+  - scenario: the template's title names the site, after the title of each page
+    source:
+      index.html: <html><head><title>minidoc</title></head><body><article></article></body></html>
+      guide.md: "# Guide"
+      api.md: "# API"
+    target:
+      guide.html:
+        title: Guide — minidoc
+      api.html:
+        title: API — minidoc
+
   - scenario: an index.html with no data-template keeps every element on each page
     source:
       index.html: <html><head></head><body><header>tilia</header><article></article><footer>The end</footer></body></html>

@@ -3,16 +3,16 @@ name: Watcher, Server
 slug: watcher
 kind: type
 summary: The handles watch and dev return.
-lang: ts
-signature: |-
-  interface Watcher {
-    stop(): void
-  }
-
-  interface Server extends Watcher {
-    port: number
-  }
 ---
+```ts
+interface Watcher {
+  stop(): void
+}
+
+interface Server extends Watcher {
+  port: number
+}
+```
 
 #### Members
 

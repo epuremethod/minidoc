@@ -3,17 +3,17 @@ name: dirs
 slug: dirs
 kind: var kind
 summary: Render one item per subfolder, each with vars loaded in that subfolder.
-lang: yaml
-signature: |-
-  name:
-    dirs: path
-    each: "…{{`folder.name`}}…"
-    var:                  # optional, loaded in each subfolder
-      readme: { file: readme.md }
-    order: asc | desc     # optional
-    join: "\n"            # optional
-    optional: true        # optional
 ---
+```yaml
+name:
+  dirs: path
+  each: "…{{folder.name}}…"
+  var:                  # optional, loaded in each subfolder
+    readme: { file: readme.md }
+  order: asc | desc     # optional
+  join: "\n"            # optional
+  optional: true        # optional
+```
 
 #### Fields
 
@@ -30,8 +30,8 @@ signature: |-
 
 | Name | Value |
 | --- | --- |
-| ``{{`folder.name`}}`` | the subfolder's name, also usable in the item's paths |
-| the item's `var` | each var; a file var's frontmatter under its name: ``{{`readme.title`}}`` |
+| ``{{folder.name}}`` | the subfolder's name, also usable in the item's paths |
+| the item's `var` | each var; a file var's frontmatter under its name: ``{{readme.title}}`` |
 
 #### Behavior
 
@@ -52,7 +52,7 @@ var:
   examples:
     dirs: examples
     order: desc
-    each: "<section id='{{`folder.name`}}'>{{`readme`}}{{`code`}}</section>"
+    each: "<section id='{{folder.name}}'>{{readme}}{{code}}</section>"
     var:
       readme: { file: readme.md }
       code: { file: example.ts, transform: typescript, optional: true }

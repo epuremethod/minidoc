@@ -3,15 +3,15 @@ name: config
 slug: config
 kind: file
 summary: A YAML file with three keys — base, var, build.
-lang: yaml
-signature: |-
-  base: path/to/base.yaml   # optional
-  var:                      # optional
-    name: template
-  build:                    # optional
-    - output: path
-      input: template
 ---
+```yaml
+base: path/to/base.yaml   # optional
+var:                      # optional
+  name: template
+build:                    # optional
+  - output: path
+    input: template
+```
 
 #### Keys
 
@@ -44,9 +44,9 @@ var:
     file: layout.html
 build:
   - output: ../dist/index.html
-    input: "{{`layout`}}"
+    input: "{{layout}}"
     var:
-      title: "{{`site`}}"
+      title: "{{site}}"
 ```
 
 Guide: [One page](./index.html#one-page), [Formulas, not values](./index.html#formulas-not-values).

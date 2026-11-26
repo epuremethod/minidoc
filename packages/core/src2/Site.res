@@ -11,8 +11,10 @@ type section = {
   file: string,
   /** Its file name without the number and `.md`: the id of its element in the page. */
   slug: string,
-  /** The text of the file's first heading, else `title` of its frontmatter, else its slug. */
+  /** The text of the heading its text opens with, else `title` of its frontmatter, else its slug. */
   title: string,
+  /** Whether its text opens with a heading: that heading is the section's own. */
+  headed: bool,
   /** `nav` of its frontmatter: a short label. */
   nav?: string,
   /** Its frontmatter, as YAML reads it. */
@@ -126,6 +128,15 @@ let scalar = (value: JSON.t): option<string> =>
   }
 
 let navOf = (front: dict<JSON.t>) => front->Dict.get("nav")->Option.flatMap(scalar)
+
+/** The heading a text opens with after its frontmatter, or none: a heading further down is no title. */
+let openingOf = (text: string) => {
+  let (_, body) = split(text)
+  body
+  ->String.split("\n")
+  ->Array.find(line => line->String.trim != "")
+  ->Option.flatMap(line => headingOf(line))
+}
 
 /** The title of a text: its first heading after the frontmatter, or none. */
 let titleOf = (text: string) => {
@@ -247,13 +258,15 @@ let pagesOf = (texts: dict<string>): result<array<page>, string> => {
                 slugs->Dict.set(slug, count + 1)
                 `${slug}-${Int.toString(count + 1)}`
               }
+              let opening = openingOf(texts->Dict.getUnsafe(file))
               {
                 file,
                 slug,
-                // A section with no heading: `title` of its frontmatter, else its slug.
-                title: titleOf(texts->Dict.getUnsafe(file))
+                // A section whose text opens with no heading: `title` of its frontmatter, else its slug.
+                title: opening
                 ->Option.orElse(front->Dict.get("title")->Option.flatMap(scalar))
                 ->Option.getOr(slug),
+                headed: opening->Option.isSome,
                 nav: ?navOf(front),
                 front,
               }
@@ -293,6 +306,21 @@ let resolve = (~from: string, path: string) =>
     }
   )
   ->Array.join("/")
+
+/**
+ `path` with each `{{key}}` in it replaced by the value of that key of
+ `front`: none when a key has no value, or an empty one.
+*/
+let fill: (string, dict<JSON.t>) => option<string> = %raw(`(path, front) => {
+  let missing = false
+  const filled = path.replace(/\{\{\s*([^{}\s]+)\s*\}\}/g, (_, key) => {
+    const value = front[key]
+    if ((typeof value === "string" && value !== "") || typeof value === "number") return String(value)
+    missing = true
+    return ""
+  })
+  return missing ? undefined : filled
+}`)
 
 /** The blocks that read a file: a changelog, and its last release. */
 let reading = ["changelog", "release"]

@@ -115,6 +115,48 @@ examples:
         text:
           section#carve .xref: "carve: carve, derived in The Guide"
 
+  - scenario: a component of the folder reads the file its element names, with a key of the section's frontmatter in the name
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section><slot></slot><div class="plates" data-component="plates" data-file="../fixtures/{{fixture}}.yaml"></div></section>
+        </article></body></html>
+      blocks.md: |-
+        ---
+        sections: blocks/*.md
+        ---
+        # Blocks
+      blocks/01-cards.md: |-
+        ---
+        fixture: cards
+        ---
+        ## Cards
+      blocks/02-intro.md: "## Intro"
+      ../fixtures/cards.yaml: "scenarios: 12"
+      components/plates.jsx: |-
+        export default function Plates({ section, file }) {
+          return <p>{section.slug}: {file ? `${file.path} ${file.text}` : "no file"}</p>;
+        }
+    target:
+      blocks.html:
+        text:
+          section#cards .plates: "cards: ../fixtures/cards.yaml scenarios: 12"
+          section#intro .plates: "intro: no file"
+
+  - scenario: a component of the folder outside the article reads the file its element names
+    source:
+      index.html: <html><head></head><body><aside data-component="motto" data-file="motto.txt"></aside><article></article></body></html>
+      a.md: "# A"
+      motto.txt: Less is more.
+      components/motto.jsx: |-
+        export default function Motto({ file }) {
+          return <p>{file.text}</p>;
+        }
+    target:
+      a.html:
+        text:
+          aside: Less is more.
+
   - scenario: a section with no heading takes title of its frontmatter as its title; a heading wins
     source:
       index.html: <html><head></head><body><article><section><h2 data-front="title"></h2><slot></slot></section></article></body></html>

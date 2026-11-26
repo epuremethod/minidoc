@@ -147,6 +147,26 @@ examples:
         links:
           aside: ["#living A living object", "#an-object-unchanged An object, unchanged", "#values-that-follow Values that follow"]
 
+  - scenario: a section whose text does not open with a heading takes title of its frontmatter, and its first heading stays a heading of its own
+    source:
+      index.html: <html><head></head><body><aside data-component="contents"></aside><article></article></body></html>
+      guide.md: |-
+        ---
+        sections: guide/*.md
+        ---
+        # The Guide
+      guide/01-one-page.md: |-
+        ---
+        title: One page
+        ---
+        Mara starts with one page.
+
+        ### The layout
+    target:
+      guide.html:
+        links:
+          aside: ["#one-page One page", "#the-layout The layout"]
+
   - scenario: a page carries the files of its sections, and the pages with their sections
     source:
       guide.md: |-

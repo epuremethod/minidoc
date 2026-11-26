@@ -3,10 +3,10 @@ name: output
 slug: output
 kind: rule
 summary: Outputs are planned before any is written, and written in place.
-lang: txt
-signature: |-
-  Output path collision: dist/same.html is written by both build[0] (page cvs/a.md) and build[0] (page cvs/b.md)
 ---
+```txt
+Output path collision: dist/same.html is written by both build[0] (page cvs/a.md) and build[0] (page cvs/b.md)
+```
 
 #### Behavior
 

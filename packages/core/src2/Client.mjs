@@ -67,6 +67,7 @@ function start(components) {
   if (carried === undefined) {
     return;
   }
+  let name = carried.name;
   let frame = carried.frame;
   let kind = carried.kind;
   let root = carried.root;
@@ -169,7 +170,8 @@ function start(components) {
     }));
   });
   Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
-    document.title = one.title;
+    let title = Render.titled(one.title, name);
+    document.title = title;
   }));
   Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
     if (Render.kindOf(one) !== kind) {

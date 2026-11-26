@@ -1,13 +1,13 @@
 ---
-name: "{{&#96;name&#96;}}"
+name: "{{`name`}}"
 slug: escape
 kind: syntax
 summary: A backtick-quoted name prints the reference as text, unrendered.
-lang: txt
-signature: |-
-  {{&#96;name&#96;}}      →  {{`name`}}
-  ${{ &#96;github.sha&#96; }}  →  ${{ `github.sha` }}
 ---
+```txt
+{{`name`}}      →  {{name}}
+${{ `github.sha` }}  →  ${{ github.sha }}
+```
 
 #### Behavior
 
@@ -22,7 +22,7 @@ signature: |-
 #### Example
 
 ```md
-The footer shows the commit: `${{ `github.sha` }}`.
+The footer shows the commit: `${{ github.sha }}`.
 ```
 
 In the source of that line, the reference is written with backticks around

@@ -3,23 +3,23 @@ name: list
 slug: list
 kind: var kind
 summary: Render a list of scalars through one template, join them, and wrap them.
-lang: yaml
-signature: |-
-  name:
-    list: var-name
-    each: "…{{`item`}}…"
-    join: ""                  # optional
-    template: "…{{`body`}}…"  # optional
 ---
+```yaml
+name:
+  list: var-name
+  each: "…{{item}}…"
+  join: ""                  # optional
+  template: "…{{body}}…"  # optional
+```
 
 #### Fields
 
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `list` | required | The name of a var holding a list of scalars, from a config or a frontmatter. |
-| `each` | required | The template of one element, given as ``{{`item`}}``. |
+| `each` | required | The template of one element, given as ``{{item}}``. |
 | `join` | nothing | What sits between elements. |
-| `template` | none | Wraps the joined elements, given as ``{{`body`}}``. |
+| `template` | none | Wraps the joined elements, given as ``{{body}}``. |
 
 #### Behavior
 
@@ -33,9 +33,9 @@ signature: |-
 var:
   seeAlsoLinks:
     list: seeAlso
-    each: '<a href="#{{`item`}}">{{`item`}}</a>'
+    each: '<a href="#{{item}}">{{item}}</a>'
     join: ", "
-    template: "<p>See also: {{`body`}}</p>"
+    template: "<p>See also: {{body}}</p>"
 ```
 
 Guide: [A reference](./index.html#a-reference).

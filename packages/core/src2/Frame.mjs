@@ -41,7 +41,7 @@ function draw(frame, section, slot, part) {
     }
     let front = Stdlib_Option.flatMap(Stdlib_Option.flatMap(attributes[frontAttribute], key => section.front[key]), Site.scalar);
     let match = attributes[Part.attribute];
-    let inner = match !== undefined ? [part(match, attributes["data-file"])] : (
+    let inner = match !== undefined ? [part(match, Stdlib_Option.flatMap(attributes["data-file"], file => Site.fill(file, section.front)))] : (
         front !== undefined ? [front] : node.children.map(child => one(child, false))
       );
     let inner$1 = root && !hasSlot(frame) ? inner.concat([slot]) : inner;

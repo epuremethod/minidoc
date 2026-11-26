@@ -20,6 +20,14 @@ import * as Server from "react-dom/server";
 import * as JsxRuntime from "react/jsx-runtime";
 import * as Blocks$MinidocBlocks from "@minidoc/blocks/src/Blocks.mjs";
 
+function titled(title, name) {
+  if (name !== undefined) {
+    return title + ` — ` + name;
+  } else {
+    return title;
+  }
+}
+
 let dataId = "minidoc-data";
 
 function scriptJson(value) {
@@ -119,12 +127,19 @@ let codeAttribute = "data-code";
 let theme = "soft";
 
 function needs(texts, template) {
-  let inPages = Object.entries(texts).filter(param => Site.isMarkdown(param[0])).flatMap(param => Site.readsIn(param[0], param[1]));
-  let inTemplate = template !== undefined ? Stdlib_Array.filterMap(Linkedom.parseHTML(template).document.querySelectorAll(`[` + Part.attribute + `][` + Island.fileAttribute + `]`), element => {
-      let match = element.getAttribute(Part.attribute);
-      let match$1 = element.getAttribute(Island.fileAttribute);
-      if (!(match == null) && !(match$1 == null) && Site.reading.includes(match)) {
-        return Site.resolve(Site.templateFile, match$1);
+  let markdown = Object.entries(texts).filter(param => Site.isMarkdown(param[0]));
+  let inPages = markdown.flatMap(param => Site.readsIn(param[0], param[1]));
+  let fronts = markdown.map(param => Site.frontOf(param[1]));
+  let inTemplate = template !== undefined ? Linkedom.parseHTML(template).document.querySelectorAll(`[` + Part.attribute + `][` + Island.fileAttribute + `]`).flatMap(element => {
+      let file = element.getAttribute(Island.fileAttribute);
+      if (file == null) {
+        return [];
+      } else if (file.includes("{{")) {
+        return Stdlib_Array.filterMap(fronts, front => Site.fill(file, front)).map(Island.pathOf);
+      } else if (file !== "") {
+        return [Island.pathOf(file)];
+      } else {
+        return [];
       }
     }) : [];
   return Array.from(new Set(inPages.concat(inTemplate)).values()).toSorted(Primitive_string.compare);
@@ -378,10 +393,11 @@ function page(site, page$1, template, live, componentsOpt, builtOpt) {
     frame: frame,
     components: components
   }));
+  let name = Stdlib_Option.filter(Stdlib_Option.map(Primitive_option.fromNullable(document.querySelector("title")), title => title.textContent.trim()), name => name !== "");
   if (document.querySelector("title") == null) {
     document.head.append(document.createElement("title"));
   }
-  document.title = page$1.title;
+  document.title = titled(page$1.title, name);
   let lead = root === "" ? "./" : root;
   sheets.toReversed().forEach(href => {
     let link = document.createElement("link");
@@ -452,7 +468,8 @@ function page(site, page$1, template, live, componentsOpt, builtOpt) {
       pairs: pairs,
       reads: site.reads,
       kind: kind,
-      frame: frame
+      frame: frame,
+      name: name
     });
     document.body.append(data);
   }
@@ -552,6 +569,7 @@ let frontAttribute = Frame.frontAttribute;
 let fileAttribute = Island.fileAttribute;
 
 export {
+  titled,
   dataId,
   scriptJson,
   templateFile,

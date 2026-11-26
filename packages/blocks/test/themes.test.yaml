@@ -15,5 +15,5 @@ examples:
     after: "missing: none"
 
   - scenario: llms.txt names every variable a theme sets
-    before: ../docs/content/llms.yaml
+    before: ../core/llms.md
     after: "missing: none"

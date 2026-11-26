@@ -1,9 +1,10 @@
-// The `plates` transform: a fixture of @minidoc/blocks, drawn as one
-// plate per scenario. Its value is the fixture's name. A plate has three
-// columns: the markdown an author writes, the nodes the reader gives, and
-// the page a reader sees. The page is a frame drawn as a screenshot, with
-// fixed text above and below the block. The package does every step; this
-// file only lays the three out.
+// The plates of a blocks section: a fixture of @minidoc/blocks, named by
+// `fixture` in the section's frontmatter, drawn as one plate per
+// scenario. minidoc reads the fixture for the element's `data-file`. A
+// plate has three columns: the markdown an author writes, the nodes the
+// reader gives, and the page a reader sees. The page is a frame drawn as
+// a screenshot, with fixed text above and below the block. The package
+// does every step; this file only lays the three out.
 //
 // A scenario that expects an error is drawn after the others, under its own
 // subtitle, so a reader sees a refusal as part of the contract and not as a
@@ -16,11 +17,10 @@
 // gives other nodes, the plate says so and shows the expected ones under
 // them.
 
-import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { read, render, write } from "@minidoc/blocks/src/index.js";
 
-const fixtures = new URL("../../blocks/test/", import.meta.url);
+
 
 const escape = (text) =>
   String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -82,10 +82,8 @@ function plate(feature, example) {
 </figure>`;
 }
 
-export function plates(name) {
-  const fixture = name.trim();
-  if (fixture === "") return "";
-  const data = parse(readFileSync(new URL(`${fixture}.test.yaml`, fixtures), "utf8"));
+function plates(fixture, text) {
+  const data = parse(text);
   if (data.background?.given !== "a document") {
     throw new Error(`plates: ${fixture} is not a reader fixture (its given is "${data.background?.given}")`);
   }
@@ -98,5 +96,10 @@ export function plates(name) {
       : `\n<h3 class="plates__subtitle">Errors</h3>
 <p class="plates__lead">Each of these stops the build, and the message names the line in the page.</p>
 ${draw(refused)}`;
-  return `<div class="plates">\n${draw(drawn)}${errors}\n</div>`;
+  return `${draw(drawn)}${errors}`;
+}
+
+export default function Plates({ section, file }) {
+  if (!file) return null;
+  return <div dangerouslySetInnerHTML={{ __html: plates(section.front.fixture, file.text) }} />;
 }

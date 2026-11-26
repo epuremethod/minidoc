@@ -48,19 +48,35 @@ function page(page$1, files) {
   return of_(page$1.file).map(raw => slugged(undefined, raw)).concat(page$1.sections.flatMap(section => {
     let before = section.slug + "-";
     let headings = of_(section.file);
-    let match = headings[0];
-    let first = match !== undefined ? ({
-        level: Math.max(2, match.level),
-        text: match.text,
-        slug: section.slug,
-        block: before + match.block
-      }) : ({
-        level: 2,
-        text: section.title,
-        slug: section.slug,
-        block: ""
-      });
-    return [first].concat(headings.slice(1).map(raw => slugged(before, raw)));
+    let match = section.headed;
+    let match$1 = headings[0];
+    let match$2;
+    let exit = 0;
+    if (match && match$1 !== undefined) {
+      match$2 = [
+        {
+          level: Math.max(2, match$1.level),
+          text: match$1.text,
+          slug: section.slug,
+          block: before + match$1.block
+        },
+        headings.slice(1)
+      ];
+    } else {
+      exit = 1;
+    }
+    if (exit === 1) {
+      match$2 = [
+        {
+          level: 2,
+          text: section.title,
+          slug: section.slug,
+          block: ""
+        },
+        headings
+      ];
+    }
+    return [match$2[0]].concat(match$2[1].map(raw => slugged(before, raw)));
   }));
 }
 

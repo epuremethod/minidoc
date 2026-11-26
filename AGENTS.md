@@ -27,7 +27,7 @@ literal in `blocks.css`, to style one block.
   `--drawing-ink-amount` for drawings. A coloured text mixes toward
   `--blocks-ink` instead, so it stands out from the surface.
 - Every variable a theme sets is listed in `05-contracts.md` and in
-  llms.txt (`docs/content/llms.yaml`); `blocks/test/themes.test.yaml`
+  llms.txt (`core/llms.md`); `blocks/test/themes.test.yaml`
   checks the themes and both lists.
 - Shapes are variables too: radii, padding, borders and gaps.
 

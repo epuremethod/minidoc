@@ -91,7 +91,7 @@ let carried =
 let start = (components: dict<Part.component>) =>
   switch carried {
   | None => ()
-  | Some({current, root, files, pages, images, versions, outline, callouts, pairs, reads, kind, ?frame}) =>
+  | Some({current, root, files, pages, images, versions, outline, callouts, pairs, reads, kind, ?frame, ?name}) =>
     let site = Tilia.tilia(({files, pages, images, versions, reads}: Site.t))
     let outline: Outline.t = Tilia.tilia({Outline.files: outline})
     let kit = Article.kitOf(callouts, ~pairs)
@@ -157,7 +157,7 @@ let start = (components: dict<Part.component>) =>
       ->Option.forEach(element =>
         ReactDOM.Client.hydrateRoot(element, <Body site current kit root channel outline ?frame components />)->ignore
       )
-      Tilia.observe(() => page()->Option.forEach(one => setTitle(one.title)))->ignore
+      Tilia.observe(() => page()->Option.forEach(one => setTitle(Render.titled(one.title, ~name))))->ignore
       // The page names another kind: it loads again, in that kind.
       Tilia.observe(() =>
         page()->Option.forEach(one =>

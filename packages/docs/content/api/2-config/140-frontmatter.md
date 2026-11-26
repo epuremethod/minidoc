@@ -3,17 +3,17 @@ name: frontmatter
 slug: frontmatter
 kind: file block
 summary: A YAML block at the top of a content file — the most local layer.
-lang: md
-signature: |-
-  ---
-  title: Install
-  tags: [setup, npm]
-  meta:
-    order: 1
-  ---
-
-  The body.
 ---
+```md
+---
+title: Install
+tags: [setup, npm]
+meta:
+  order: 1
+---
+
+The body.
+```
 
 #### Behavior
 
@@ -27,7 +27,7 @@ signature: |-
 
 | Loaded by | The frontmatter is read |
 | --- | --- |
-| a [`file`](#file) var | inside the file, and by the config under the var's name: ``{{`intro.title`}}`` |
+| a [`file`](#file) var | inside the file, and by the config under the var's name: ``{{intro.title}}`` |
 | a `file` build input | as the build's least local layer, usable in its output path |
 | a [`dir`](#dir) item | inside that item only |
 | a [`dirs`](#dirs) item's file | inside that item, under the file var's name |

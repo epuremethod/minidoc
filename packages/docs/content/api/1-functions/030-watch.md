@@ -3,18 +3,18 @@ name: watch
 slug: watch
 kind: function
 summary: Build once, then rebuild on every content, config or script change.
-lang: ts
-signature: |-
-  function watch(options: WatchOptions): Promise<Watcher>
-
-  type WatchOptions = RunOptions & {
-    build?: string
-    root?: string
-    watch?: string[]
-    ignore?: string[]
-    extensions?: string[]
-  }
 ---
+```ts
+function watch(options: WatchOptions): Promise<Watcher>
+
+type WatchOptions = RunOptions & {
+  build?: string
+  root?: string
+  watch?: string[]
+  ignore?: string[]
+  extensions?: string[]
+}
+```
 
 #### Options
 

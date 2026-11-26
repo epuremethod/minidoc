@@ -3,14 +3,14 @@ name: build
 slug: build
 kind: config key
 summary: The list of outputs a config writes — each an output path and an input.
-lang: yaml
-signature: |-
-  build:
-    - output: path            # a template
-      input: template         # or { file: … }, { dir: … }, { copy: … }
-      var: { … }              # optional
-      pages: { dir: path }    # optional, see pages
 ---
+```yaml
+build:
+  - output: path            # a template
+    input: template         # or { file: … }, { dir: … }, { copy: … }
+    var: { … }              # optional
+    pages: { dir: path }    # optional, see pages
+```
 
 #### Fields
 
@@ -43,13 +43,13 @@ signature: |-
 
 ```yaml
 build:
-  - output: "../dist/{{`slug`}}.html"
+  - output: "../dist/{{slug}}.html"
     input:
       file: home.md
   - output: ../dist/guide.html
-    input: "{{`layout`}}"
+    input: "{{layout}}"
     var:
-      main: "{{`chapters`}}"
+      main: "{{chapters}}"
 ```
 
 Guide: [One page](./index.html#one-page).

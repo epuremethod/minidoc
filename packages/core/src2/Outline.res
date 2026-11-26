@@ -70,11 +70,15 @@ let page = (page: Site.page, files: dict<array<raw>>): array<heading> => {
     page.sections->Array.flatMap(section => {
       let before = prefix(section)
       let headings = of_(section.file)
-      let first = switch headings->Array.get(0) {
-      | Some({level, text, block}) => {level: Math.Int.max(2, level), text, slug: section.slug, block: before ++ block}
-      | None => {level: 2, text: section.title, slug: section.slug, block: ""}
+      // The heading the section's text opens with is the section's own; a section with none has its title.
+      let (first, rest) = switch (section.headed, headings->Array.get(0)) {
+      | (true, Some({level, text, block})) => (
+          {level: Math.Int.max(2, level), text, slug: section.slug, block: before ++ block},
+          headings->Array.slice(~start=1),
+        )
+      | _ => ({level: 2, text: section.title, slug: section.slug, block: ""}, headings)
       }
-      [first]->Array.concat(headings->Array.slice(~start=1)->Array.map(raw => slugged(~before, raw)))
+      [first]->Array.concat(rest->Array.map(raw => slugged(~before, raw)))
     }),
   )
 }

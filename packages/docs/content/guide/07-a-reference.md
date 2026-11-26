@@ -34,12 +34,12 @@ them, and wraps the result:
 var:
   seeAlsoLinks:
     list: seeAlso
-    each: '<a href="#{{`item`}}">{{`item`}}</a>'
+    each: '<a href="#{{item}}">{{item}}</a>'
     join: ", "
-    template: "<p>See also: {{`body`}}</p>"
+    template: "<p>See also: {{body}}</p>"
 ```
 
-``{{`item`}}`` is one element. An empty list renders nothing, wrapper
+``{{item}}`` is one element. An empty list renders nothing, wrapper
 included, so an entry without `seeAlso` has no empty *See also*.
 
 ### A value var
@@ -50,21 +50,21 @@ and passes the result through a transform:
 ```yaml
 var:
   signatureHtml:
-    value: "{{`signature`}}"
+    value: "{{signature}}"
     transform: typescript
   entries:
     dir: api
     each: |-
-      <article id="{{`slug`}}">
-        <h2>{{`name`}}</h2>
-        {{`signatureHtml`}}
-        {{`body`}}
-        {{`seeAlsoLinks`}}
+      <article id="{{slug}}">
+        <h2>{{name}}</h2>
+        {{signatureHtml}}
+        {{body}}
+        {{seeAlsoLinks}}
       </article>
 ```
 
 `signatureHtml` and `seeAlsoLinks` are declared once, in the config. They
-render inside `each`, so ``{{`signature`}}`` and `seeAlso` are those of the
+render inside `each`, so ``{{signature}}`` and `seeAlso` are those of the
 entry being rendered. This is the second chapter's rule again: the config
 holds the formula, each entry supplies the values.
 

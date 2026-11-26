@@ -24,12 +24,12 @@ name between double braces.
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>{{`title`}}</title>
+    <title>{{title}}</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <main>
-      {{`main`}}
+      {{main}}
     </main>
   </body>
 </html>
@@ -48,10 +48,10 @@ var:
     file: layout.html
 build:
   - output: ../dist/index.html
-    input: "{{`layout`}}"
+    input: "{{layout}}"
     var:
-      title: "{{`site`}} — dates, small"
-      main: "<h1>{{`site`}}</h1>"
+      title: "{{site}} — dates, small"
+      main: "<h1>{{site}}</h1>"
   - output: ../dist/styles.css
     input: { copy: styles.css }
 ```
@@ -84,9 +84,9 @@ heading follow.
 
 ### What happened
 
-`title` is itself a template: ``"{{`site`}} — dates, small"``. When the
-layout asked for ``{{`title`}}``, minidoc rendered that template, which asked
-for ``{{`site`}}``, which it found one level up, in the config's `var`.
+`title` is itself a template: ``"{{site}} — dates, small"``. When the
+layout asked for ``{{title}}``, minidoc rendered that template, which asked
+for ``{{site}}``, which it found one level up, in the config's `var`.
 References resolve as deep as they need to, and only when something asks
 for them.
 

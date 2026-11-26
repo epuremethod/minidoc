@@ -110,6 +110,11 @@ function navOf(front) {
   return Stdlib_Option.flatMap(front["nav"], scalar);
 }
 
+function openingOf(text) {
+  let match = split(text);
+  return Stdlib_Option.flatMap(match[1].split("\n").find(line => line.trim() !== ""), headingOf);
+}
+
 function titleOf(text) {
   let match = split(text);
   return headingOf(match[1]);
@@ -237,10 +242,12 @@ function pagesOf(texts) {
             let slug = slugOf(file);
             let count = slugs[slug];
             let slug$1 = count !== undefined ? (slugs[slug] = count + 1 | 0, slug + `-` + (count + 1 | 0).toString()) : (slugs[slug] = 0, slug);
+            let opening = openingOf(texts[file]);
             return {
               file: file,
               slug: slug$1,
-              title: Stdlib_Option.getOr(Stdlib_Option.orElse(titleOf(texts[file]), Stdlib_Option.flatMap(front["title"], scalar)), slug$1),
+              title: Stdlib_Option.getOr(Stdlib_Option.orElse(opening, Stdlib_Option.flatMap(front["title"], scalar)), slug$1),
+              headed: Stdlib_Option.isSome(opening),
               nav: navOf(front),
               front: front
             };
@@ -280,6 +287,17 @@ function resolve(from, path) {
     }
   }).join("/");
 }
+
+let fill = ((path, front) => {
+  let missing = false
+  const filled = path.replace(/\{\{\s*([^{}\s]+)\s*\}\}/g, (_, key) => {
+    const value = front[key]
+    if ((typeof value === "string" && value !== "") || typeof value === "number") return String(value)
+    missing = true
+    return ""
+  })
+  return missing ? undefined : filled
+});
 
 let reading = [
   "changelog",
@@ -380,6 +398,7 @@ export {
   frontOf,
   scalar,
   navOf,
+  openingOf,
   titleOf,
   globsOf,
   pattern,
@@ -389,6 +408,7 @@ export {
   byName,
   pagesOf,
   resolve,
+  fill,
   reading,
   readsIn,
   isRead,

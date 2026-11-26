@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-blocks-theme="graphic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>minidoc</title>
+<meta name="callout" content="story Story">
+<link rel="stylesheet" href="./site.css">
+<link rel="stylesheet" href="./themes/graphic.css">
+<link rel="alternate" type="text/markdown" href="./llms.txt" title="llms.txt — documentation index for LLMs">
+<link rel="alternate" type="text/markdown" href="./llms-full.txt" title="llms-full.txt — full documentation for LLMs">
+</head>
+<body>
+<aside class="contents" aria-label="Contents">
+  <a class="brand" href="./index.html">minidoc <span class="brand__family">épure</span></a>
+  <p class="contents__label">Contents</p>
+  <div data-component="pages"></div>
+  <footer class="contents__colophon">
+    <a href="https://github.com/epuremethod/minidoc">github.com/epuremethod/minidoc</a>
+    <a href="./llms.txt">llms.txt</a>
+    <span>Part of <a href="https://epuremethod.com">épure</a>. Built with minidoc and
+    <a href="https://epurejs.dev">@epure/vitest</a>.</span>
+  </footer>
+</aside>
+<main class="page">
+  <p class="running-head"><span>minidoc</span><span data-front="running"></span></p>
+  <div class="theme-switch" data-template="blocks" role="group" aria-label="Theme of the drawn pages">
+    <span class="theme-switch__label">Theme</span>
+    <button type="button" data-theme-switch="soft" aria-pressed="true">Soft</button>
+    <button type="button" data-theme-switch="graphic" aria-pressed="false">Graphic</button>
+  </div>
+  <article>
+    <section class="chapter" data-template="guide"><h2 class="chapter__title" data-front="title"></h2><div class="chapter__figure" data-component="raw" data-file="figures/{{figure}}.html"></div><div class="prose"><slot></slot><p class="chapter__refs" data-component="refs"></p></div></section>
+    <section class="entry" data-template="api"><header class="entry__head"><h3 class="entry__name"><a href="#" data-front="name"></a></h3><span class="entry__kind" data-front="kind"></span></header><p class="entry__summary" data-front="summary"></p><div class="prose"><slot></slot></div></section>
+    <section class="chapter" data-template="blocks"><h2 class="chapter__title" data-front="title"></h2><div class="prose"><slot></slot></div><div class="plates" data-component="plates" data-file="../../blocks/test/{{fixture}}.test.yaml"></div></section>
+    <section class="chapter" data-template="live"><h2 class="chapter__title" data-front="title"></h2><div class="prose"><slot></slot></div></section>
+  </article>
+  <div data-template="guide" data-component="raw" data-file="gallery.html"></div>
+</main>
+<script data-template="blocks">
+// The theme switch: it changes the drawn pages of the plates, not the site.
+(() => {
+  const buttons = [...document.querySelectorAll("[data-theme-switch]")]
+  const pick = (theme) => {
+    for (const shot of document.querySelectorAll(".shot[data-blocks-theme]")) shot.dataset.blocksTheme = theme
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.themeSwitch === theme))
+    try { localStorage.setItem("minidoc-blocks-theme", theme) } catch {}
+  }
+  for (const button of buttons) button.addEventListener("click", () => pick(button.dataset.themeSwitch))
+  let saved = null
+  try { saved = localStorage.getItem("minidoc-blocks-theme") } catch {}
+  if (saved === "soft" || saved === "graphic") pick(saved)
+})()
+</script>
+<script>
+// The viewer opens a drawing full screen, on the built page only. While the
+// editor runs, a click on a drawing opens its source, and the viewer would
+// change the drawings before the editor takes them.
+addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("minidoc-data")) return
+  const viewer = document.createElement("script")
+  viewer.src = "./viewer.js"
+  document.head.append(viewer)
+})
+</script>
+</body>
+</html>

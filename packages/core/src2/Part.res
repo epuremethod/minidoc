@@ -18,8 +18,15 @@ type page = {
 /** A page of the site, in the menu's order: its address is relative to the current page. */
 type link = {title: string, href: string, nav?: string, front: dict<JSON.t>}
 
-/** `section` is given to a component in a section's frame: the section it draws in. */
-type given = {page: page, pages: array<link>, section?: Site.section}
+/** A file that the element names in `data-file`: its path from the folder, and its text. */
+type file = {path: string, text: string}
+
+/**
+ `section` is given to a component in a section's frame: the section it
+ draws in. `file` is given when the element names a file that minidoc
+ reads.
+*/
+type given = {page: page, pages: array<link>, section?: Site.section, file?: file}
 
 type component = React.component<given>
 
@@ -37,6 +44,7 @@ let make = (
   ~current: string,
   ~outline: Outline.t,
   ~section: option<Site.section>=?,
+  ~file: option<string>=?,
 ) => {
   TiliaReact.useTilia()
   let href = Site.relative(~from=current, ...)
@@ -51,5 +59,6 @@ let make = (
     }
   | None => {title: "", href: href(current), headings: [], front: Dict.make(), sections: []}
   }
-  React.createElement(component, {page, pages, ?section})
+  let file = file->Option.flatMap(path => Site.lookup(site, path)->Option.map(text => {path, text}))
+  React.createElement(component, {page, pages, ?section, ?file})
 }

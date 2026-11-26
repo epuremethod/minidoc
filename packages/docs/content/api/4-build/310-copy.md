@@ -3,11 +3,11 @@ name: copy
 slug: copy
 kind: build input
 summary: Copy a file or a folder to the output, without reading it.
-lang: yaml
-signature: |-
-  - output: path
-    input: { copy: path }
 ---
+```yaml
+- output: path
+  input: { copy: path }
+```
 
 #### Fields
 

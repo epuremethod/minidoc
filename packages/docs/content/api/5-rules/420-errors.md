@@ -3,14 +3,14 @@ name: errors
 slug: errors
 kind: rule
 summary: Errors stop the build and name where they happened — or render in place.
-lang: txt
-signature: |-
-  out.html: Undefined variable {{`missing`}} at line 3 in file content/intro.md
-  out.html: Variable cycle in file content/intro.md: intro -> intro
-  cvs/b.html (cvs/b.md): Undefined variable {{`title`}} in build[0] input
-  out.html: Undefined variable {{`role`}} in folder candidatures/acme (var (config.yaml).applications)
-  Undefined variable {{`slug`}} in build[0] output (page cvs/b.md)
 ---
+```txt
+out.html: Undefined variable {{missing}} at line 3 in file content/intro.md
+out.html: Variable cycle in file content/intro.md: intro -> intro
+cvs/b.html (cvs/b.md): Undefined variable {{title}} in build[0] input
+out.html: Undefined variable {{role}} in folder candidatures/acme (var (config.yaml).applications)
+Undefined variable {{slug}} in build[0] output (page cvs/b.md)
+```
 
 #### Sites
 

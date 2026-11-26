@@ -79,7 +79,7 @@ var:
   port: 51234   # written by dev on first launch
 ```
 
-The site keeps that address: it can be bookmarked, and ``{{`port`}}`` is a
+The site keeps that address: it can be bookmarked, and ``{{port}}`` is a
 var like any other. Comments and layout of the config survive the rewrite.
 When the site is already running, a second `dev` prints its address and
 returns. When something else holds the port, `dev` fails.

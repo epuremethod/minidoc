@@ -6,6 +6,7 @@ import * as Site from "./Site.mjs";
 import * as Pager from "./Pager.mjs";
 import * as Changes from "./Changes.mjs";
 import * as Contents from "./Contents.mjs";
+import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as JsxRuntime from "react/jsx-runtime";
 
 let builtin = Object.fromEntries([
@@ -25,6 +26,10 @@ let builtin = Object.fromEntries([
 
 let fileAttribute = "data-file";
 
+function pathOf(file) {
+  return Site.resolve(Site.templateFile, file);
+}
+
 function partOf(components, name, file) {
   let component = components[name];
   if (component !== undefined) {
@@ -32,7 +37,8 @@ function partOf(components, name, file) {
       TAG: "Ok",
       _0: {
         TAG: "Component",
-        _0: component
+        _0: component,
+        _1: Stdlib_Option.map(Stdlib_Option.filter(file, file => file !== ""), pathOf)
       }
     };
   }
@@ -58,7 +64,8 @@ function partOf(components, name, file) {
       TAG: "Ok",
       _0: {
         TAG: "Component",
-        _0: component$1
+        _0: component$1,
+        _1: undefined
       }
     };
   } else {
@@ -76,7 +83,8 @@ function draw(part, site, current, outline, section) {
       site: site,
       current: current,
       outline: outline,
-      section: section
+      section: section,
+      file: part._1
     });
   } else {
     return JsxRuntime.jsx(Changes.make, {
@@ -90,6 +98,7 @@ function draw(part, site, current, outline, section) {
 export {
   builtin,
   fileAttribute,
+  pathOf,
   partOf,
   draw,
 }

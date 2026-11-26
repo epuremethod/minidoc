@@ -17,16 +17,16 @@ A build entry with `pages` writes one output for each file of a folder:
 ```yaml
 build:
   - pages: { dir: how-to }
-    output: "../dist/how-to/{{`file.stem`}}.html"
-    input: "{{`layout`}}"
+    output: "../dist/how-to/{{file.stem}}.html"
+    input: "{{layout}}"
     var:
-      main: "<h1>{{`title`}}</h1>{{`page`}}"
+      main: "<h1>{{title}}</h1>{{page}}"
 ```
 
 Each page renders the entry's `input` in its own context. The file's
-frontmatter is a layer there, and two names are added: ``{{`page`}}``, the
-file's rendered body, and ``{{`file.name`}}``, ``{{`file.stem`}}`` and
-``{{`file.dir`}}``. Every one of them works in the output path.
+frontmatter is a layer there, and two names are added: ``{{page}}``, the
+file's rendered body, and ``{{file.name}}``, ``{{file.stem}}`` and
+``{{file.dir}}``. Every one of them works in the output path.
 
 `how-to/parse-iso-dates.md` becomes `dist/how-to/parse-iso-dates.html`,
 with its own title in the tab.

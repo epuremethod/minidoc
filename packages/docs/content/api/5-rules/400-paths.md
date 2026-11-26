@@ -3,10 +3,10 @@ name: paths
 slug: paths
 kind: rule
 summary: A path is relative to the layer that declares it, and is a template.
-lang: yaml
-signature: |-
-  base | output | file | dir | dirs | pages.dir | copy
 ---
+```yaml
+base | output | file | dir | dirs | pages.dir | copy
+```
 
 #### Anchors
 

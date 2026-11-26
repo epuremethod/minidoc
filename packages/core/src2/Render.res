@@ -63,7 +63,16 @@ type carried = {
   kind: string,
   /** The `<section>` of the template's article, which frames each section. */
   frame?: Frame.node,
+  /** The site's name: the text of the template's `<title>`. */
+  name?: string,
 }
+
+/** A page's title in `<title>`: the page's title, then the site's name when the template gives one. */
+let titled = (title: string, ~name: option<string>) =>
+  switch name {
+  | Some(name) => `${title} — ${name}`
+  | None => title
+  }
 
 /** The id of the script that holds what a page carries. */
 let dataId = "minidoc-data"
@@ -166,22 +175,26 @@ let theme = "soft"
 /** The attribute that names the file a component of minidoc reads. */
 let fileAttribute = Island.fileAttribute
 
-/** The files that the blocks of the pages and the components of the template read, by their path from the folder. */
+/**
+ The files that the blocks of the pages and the components of the
+ template read, by their path from the folder. A file named with
+ `{{key}}` is read for each markdown file whose frontmatter gives the key.
+*/
 let needs = (texts: dict<string>, template: option<string>): array<string> => {
-  let inPages =
-    texts
-    ->Dict.toArray
-    ->Array.filter(((name, _)) => Site.isMarkdown(name))
-    ->Array.flatMap(((name, text)) => Site.readsIn(~file=name, text))
+  let markdown = texts->Dict.toArray->Array.filter(((name, _)) => Site.isMarkdown(name))
+  let inPages = markdown->Array.flatMap(((name, text)) => Site.readsIn(~file=name, text))
+  let fronts = markdown->Array.map(((_, text)) => Site.frontOf(text))
   let inTemplate = switch template {
   | None => []
   | Some(template) =>
     parseHTML(template).document
     ->querySelectorAll(`[${Part.attribute}][${fileAttribute}]`)
-    ->Array.filterMap(element =>
-      switch (element->getAttribute(Part.attribute)->Nullable.toOption, element->getAttribute(fileAttribute)->Nullable.toOption) {
-      | (Some(name), Some(file)) if Site.reading->Array.includes(name) => Some(Site.resolve(~from=templateFile, file))
-      | _ => None
+    ->Array.flatMap(element =>
+      switch element->getAttribute(fileAttribute)->Nullable.toOption {
+      | Some(file) if file->String.includes("{{") =>
+        fronts->Array.filterMap(front => Site.fill(file, front))->Array.map(Island.pathOf)
+      | Some(file) if file != "" => [Island.pathOf(file)]
+      | _ => []
       }
     )
   }
@@ -414,10 +427,16 @@ let page = (
     article->setInnerHTML(
       ReactDOMServer.renderToString(<Body site current=page.href kit root outline ?frame components />),
     )
+    let name =
+      document
+      ->querySelector("title")
+      ->Nullable.toOption
+      ->Option.map(title => title->textContent->String.trim)
+      ->Option.filter(name => name != "")
     if document->querySelector("title")->Nullable.isNullable {
       document->head->append(document->createElement("title"))
     }
-    document->setTitle(page.title)
+    document->setTitle(titled(page.title, ~name))
     let lead = root == "" ? "./" : root
     sheets
     ->Array.toReversed
@@ -494,6 +513,7 @@ let page = (
           reads: site.reads,
           kind,
           ?frame,
+          ?name,
         }),
       )
       document->body->append(data)

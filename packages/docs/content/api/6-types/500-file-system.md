@@ -3,18 +3,18 @@ name: FileSystem
 slug: file-system
 kind: type
 summary: The one interface minidoc reads and writes through.
-lang: ts
-signature: |-
-  interface FileSystem {
-    readFile(path: string): Promise<string>
-    writeFile(path: string, content: string): Promise<void>
-    copy(source: string, output: string): Promise<void>
-    exists(path: string): Promise<boolean>
-    glob(pattern: string): Promise<string[]>
-    listFiles(dir: string): Promise<string[]>
-    listDirs(dir: string): Promise<string[]>
-  }
 ---
+```ts
+interface FileSystem {
+  readFile(path: string): Promise<string>
+  writeFile(path: string, content: string): Promise<void>
+  copy(source: string, output: string): Promise<void>
+  exists(path: string): Promise<boolean>
+  glob(pattern: string): Promise<string[]>
+  listFiles(dir: string): Promise<string[]>
+  listDirs(dir: string): Promise<string[]>
+}
+```
 
 #### Methods
 

@@ -3,12 +3,12 @@ name: nodeFs
 slug: node-fs
 kind: function
 summary: The Node filesystem, fenced to its root and the folders it allows.
-lang: ts
-signature: |-
-  function nodeFs(root?: string | URL, options?: FsOptions): FileSystem
-
-  type FsOptions = { allow?: string[] }
 ---
+```ts
+function nodeFs(root?: string | URL, options?: FsOptions): FileSystem
+
+type FsOptions = { allow?: string[] }
+```
 
 #### Parameters
 

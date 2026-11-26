@@ -55,7 +55,7 @@ Mara's tests use the in-memory one instead:
 import { makeMemoryFileSystem, run } from "@minidoc/core"
 
 const fs = makeMemoryFileSystem({
-  "config.yaml": "build:\n  - output: out.html\n    input: '<p>{{`site`}}</p>'\nvar:\n  site: marmot\n",
+  "config.yaml": "build:\n  - output: out.html\n    input: '<p>{{site}}</p>'\nvar:\n  site: marmot\n",
 })
 await run({ fs, glob: "config.yaml" })
 await fs.readFile("out.html") // "<p>marmot</p>"

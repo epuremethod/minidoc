@@ -183,7 +183,7 @@ examples:
       b.md: "# Second"
     target:
       a.html:
-        title: First
+        title: First — Notes
         nav: [First (current), Second]
         article: [First]
         text: { header: My notes }
@@ -195,7 +195,7 @@ examples:
       a.md: "# First"
     target:
       a.html:
-        title: First
+        title: First — x
         nav: []
         article: [First]
 

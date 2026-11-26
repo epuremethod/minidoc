@@ -44,7 +44,10 @@ article .display blockquote > :last-child { margin-bottom: 0; }
    or after the last, so the frame's padding is the only margin. */
 article .callout:has(> .callout__head) { --callout-padding: .8em 1em; display: flow-root; }
 article .callout__head { float: right; margin: -.5rem -.3em .3em .3em; }
-article .callout__head .callout__label { margin: 0; padding: 0; border: 0; background: none; }
+article .callout__head .callout__label {
+  margin: 0; padding: 0; border: 0; background: none;
+  color: color-mix(in srgb, var(--tone) var(--drawing-ink-amount, 80%), var(--blocks-ink));
+}
 article .callout:has(> .callout__head) > :is(p, ul, ol, pre, blockquote, table, .display) { margin: 0 0 .55em; }
 article .callout:has(> .callout__head) > :last-child { margin-bottom: 0; }
 article .callout__byline { margin: 0 0 .3em; color: var(--blocks-muted); font-size: .85em; line-height: 1.5; }

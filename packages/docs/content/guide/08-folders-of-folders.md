@@ -29,10 +29,10 @@ var:
   examples:
     dirs: examples
     each: |-
-      <section id="{{`folder.name`}}">
-        <h2>{{`readme.title`}}</h2>
-        {{`readme`}}
-        {{`code`}}
+      <section id="{{folder.name}}">
+        <h2>{{readme.title}}</h2>
+        {{readme}}
+        {{code}}
       </section>
     var:
       readme: { file: readme.md }
@@ -41,8 +41,8 @@ var:
         transform: typescript
 ```
 
-Inside `each`, ``{{`folder.name`}}`` is the subfolder's name, and each file's
-frontmatter reads under its var's name: ``{{`readme.title`}}``. The paths of
+Inside `each`, ``{{folder.name}}`` is the subfolder's name, and each file's
+frontmatter reads under its var's name: ``{{readme.title}}``. The paths of
 the item's `var` are relative to the subfolder. `example.ts` has no extension
 minidoc knows, so its `transform` is given.
 
@@ -57,14 +57,14 @@ the subfolders with a glob holding a `/`:
 ```yaml
 build:
   - pages: { dir: examples, glob: "*/readme.md" }
-    output: "../dist/examples/{{`file.dir`}}.html"
-    input: "{{`layout`}}"
+    output: "../dist/examples/{{file.dir}}.html"
+    input: "{{layout}}"
     var:
-      main: "{{`page`}}"
+      main: "{{page}}"
 ```
 
 `*/readme.md` matches one level down, `**/readme.md` at any depth. Here
-``{{`file.dir`}}`` is the name of each readme's folder, so
+``{{file.dir}}`` is the name of each readme's folder, so
 `01-today/readme.md` becomes `examples/01-today.html`.
 
 ::: story

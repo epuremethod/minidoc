@@ -1,20 +1,20 @@
 ---
-name: "{{`name`}}"
+name: "{{name}}"
 slug: reference
 kind: syntax
 summary: A reference renders the var of that name, looked up in the nearest context.
-lang: txt
-signature: |-
-  {{`name`}}
-  {{`group.key`}}
-  {{ `name` }}
 ---
+```txt
+{{name}}
+{{group.key}}
+{{ name }}
+```
 
 #### Syntax
 
 - Two braces, optional spaces, a name, optional spaces, two braces.
 - A name starts with a letter or `_`, then letters, digits, `_`, `-` or `.`.
-- A `.` reads into a group: ``{{`intro.title`}}`` is the `title` of `intro`.
+- A `.` reads into a group: ``{{intro.title}}`` is the `title` of `intro`.
 
 #### Behavior
 
@@ -35,7 +35,7 @@ signature: |-
 ```yaml
 var:
   site: marmot
-  title: "{{`site`}} — dates, small"   # renders to "marmot — dates, small"
+  title: "{{site}} — dates, small"   # renders to "marmot — dates, small"
 ```
 
 Guide: [One page](./index.html#one-page).

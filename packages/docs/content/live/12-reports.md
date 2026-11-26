@@ -2,6 +2,8 @@
 slug: reports
 nav: Reports
 title: A report in plain markdown
+# The slugs of the first minidoc, before the slugs of GitHub.
+moved: [live.html#proposed-cards, live.html#proposed-details]
 ---
 A report, such as the CI scan of bpeui, is one markdown file. `minidoc
 <folder>` shows it, and `minidoc build` writes it. The file holds no

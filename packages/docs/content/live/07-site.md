@@ -15,7 +15,9 @@ it names is a page, with the HTML file of its slug. A file that a page
 names in `sections` is a section of that page, and not a page of its
 own. The pages are in the order of their file names, as the sections
 are: `01-guide.md`, `02-api.md`, `03-blocks.md`. `index.md` is the home
-page, written to `index.html`. A page with `menu: false` in its
+page, written to `index.html`, and it is the first page of its folder:
+a digit sorts before a letter, but the home comes before `01-guide.md`.
+A page with `menu: false` in its
 frontmatter has `inMenu` false.
 
 ### The menu, and the current page

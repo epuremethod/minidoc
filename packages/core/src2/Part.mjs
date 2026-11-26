@@ -4,6 +4,7 @@ import * as Site from "./Site.mjs";
 import * as React from "react";
 import * as Outline from "./Outline.mjs";
 import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
+import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 
 function Part(props) {
   let current = props.current;
@@ -33,10 +34,15 @@ function Part(props) {
       front: {},
       sections: []
     });
+  let file = Stdlib_Option.flatMap(props.file, path => Stdlib_Option.map(Site.lookup(site, path), text => ({
+    path: path,
+    text: text
+  })));
   return React.createElement(props.component, {
     page: page,
     pages: pages,
-    section: props.section
+    section: props.section,
+    file: file
   });
 }
 

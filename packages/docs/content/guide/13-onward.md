@@ -4,6 +4,7 @@ slug: onward
 desc: Where to go next — the API reference, the blocks package, and the
   épure method minidoc belongs to.
 refs: []
+moved: [index.html#epure]
 ---
 
 Mara's site has a guide, a reference, how-to pages and examples. Its config

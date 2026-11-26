@@ -7,19 +7,19 @@ refs: [escape, reference]
 ---
 
 `marmot` formats dates with patterns, and Mara's CI writes the commit into
-the footer with a GitHub expression: ``${{ `github.sha` }}``. Both need double
+the footer with a GitHub expression: ``${{ github.sha }}``. Both need double
 braces on the page. minidoc would try to render them.
 
 ### The escape
 
 Quote the name in backticks, and the reference is printed as text instead
-of rendered: `{{&#96;title&#96;}}` writes ``{{`title`}}``. The name needs no
+of rendered: ``{{`title`}}`` writes ``{{title}}``. The name needs no
 var. Only the two backticks are removed, so spacing stays as written:
-`${{ &#96;github.sha&#96; }}` writes ``${{ `github.sha` }}``.
+``${{ `github.sha` }}`` writes ``${{ github.sha }}``.
 
 ```yaml
 # .github/workflows/deploy.yml, documented on Mara's site
-- run: echo "built from ${{ `github.sha` }}"
+- run: echo "built from ${{ github.sha }}"
 ```
 
 ### It stays text

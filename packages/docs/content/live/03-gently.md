@@ -2,6 +2,12 @@
 slug: gently
 nav: Complexity comes gently
 title: Complexity comes gently
+# The slugs of the first minidoc, before the slugs of GitHub.
+moved:
+  - live.html#level-1-index-html
+  - live.html#step-3-index-html
+  - live.html#what-tilia-s-and-radif-s-websites-need
+  - live.html#step-10-styles-css
 ---
 A person points minidoc at a folder of markdown files, and gets a site
 that they can read and edit. Each thing that they add to the folder
@@ -44,7 +50,8 @@ it as it is written, and fills three elements:
   only an example, to see the template in a browser.
 - `<nav>` takes a link to each page. The current page has
   `aria-current="page"`.
-- `<title>` takes the page's title.
+- `<title>` takes the page's title, then its own text, the site's name:
+  "A folder of markdown — Notes".
 
 ```html
 <!doctype html>
@@ -250,12 +257,23 @@ examples:
     target:
       about.html:
         title: About
-        nav: [About (current), Home]
+        nav: [Home, About (current)]
         article: [About]
       index.html:
         title: Home
-        nav: [About, Home (current)]
+        nav: [Home (current), About]
         article: [Home]
+
+  - scenario: index.md is the first page of its folder, and the other pages keep the order of their file names
+    source:
+      01-screens.md: "# Screens"
+      02-workflow.md: "# Workflow"
+      index.md: "# Vision"
+      notes/01-today.md: "# Today"
+      notes/index.md: "# Notes"
+    target:
+      index.html:
+        nav: [Vision (current), Screens, Workflow, Notes, Today]
 
   - scenario: a page carries the files its render read, and the pages, as JSON
     source:
@@ -800,7 +818,7 @@ uses today, and where the croquis stands.
 | Code in colours, and tilia's TypeScript and ReScript pair | yes | yes | yes, with the switch in a built page | steps 8 and 9 |
 | A static build to a folder, with plain HTML | yes | yes | yes: `minidoc build` | step 9 |
 | Outputs that are not HTML: redirects, `llms.txt` | yes | no | yes: `moved`, and `llms.txt` | step 9 |
-| Pages from data: `ROOT-TYPES.yaml`, the count of scenarios | no | yes | no | step 10 |
+| Pages from data: `ROOT-TYPES.yaml`, the count of scenarios | no | yes | yes: a component reads the file its element names in `data-file` | step 11 |
 | Blocks of its own: radif's drawings, KaTeX | no | yes | no | step 10 |
 
 ::: proposed
@@ -1775,6 +1793,125 @@ many columns can still pass the article on a wide screen.
 The 2 new scenarios of the folder and the 2 of the sync pass. Put a
 `styles.css` in the folder, and the default template loads it after
 `minidoc.css`. The scan reports of BPE use it for a wider page.
+:::
+
+### Step 11: minidoc's own site
+
+The first minidoc builds this site today: `config.yaml`, 318 lines of
+templates, and six scripts in `packages/docs/src`. The croquis builds
+tilia's site. It must build its own site too. Then we read and edit
+these pages with the croquis every day, and its gaps show first here.
+
+`minidoc build packages/docs/content` runs today, but it gives 67 pages:
+one for each file. The site has four pages, each made of sections. Each
+part of today's site has a place in the folder:
+
+| minidoc.dev today | In the folder |
+| --- | --- |
+| `pageShell`: the contents column, the running head, the colophon | `content/index.html`; the pages and their sections in `components/pages.jsx` |
+| `index.html`, `api.html`, `blocks.html`, `live.html` | `index.md`, `api.md`, `blocks.md`, `live.md`, each with `sections` |
+| The guide's chapters, `guide/*.md` | `sections: guide/*.md` in `index.md` |
+| The API's six groups, `api/1-functions/` to `api/6-types/` | a file for each group, `api/1-functions.md` with `## Functions`, before the entries of its folder in `sections` |
+| A chapter's `title` and `refs`; an entry's `name`, `kind` and `summary` | the same frontmatter, drawn by the frame of each kind (`data-template`); `refs` by `components/refs.jsx` |
+| An entry's `signature` and `lang` | a code block at the start of the entry's text, in its language |
+| `slug` of each file | it stays, and changes nothing: the file name gives the same slug to all 65 files |
+| `figures/contexts.html`, the figure of one chapter | `components/raw.jsx`, with `data-file="figures/{{figure}}.html"` in the guide's frame |
+| `gallery.html`, at the end of the guide | `components/raw.jsx`, with `data-file="gallery.html"`, in an element of the guide's kind |
+| The plates of a blocks section, named by `fixture` | `components/plates.jsx`, with `data-file="../../blocks/test/{{fixture}}.test.yaml"` in the blocks' frame |
+| `themeSwitch`, the switch of the plates' theme | the switch and its `<script>` in `index.html`, with `data-template="blocks"` |
+| `assets/site.css`, `assets/fonts/`, `assets/shots/` | files of the folder |
+| `blocks.css` and `themes/` | `__minidoc/blocks.css` and `soft.css`; `themes/graphic.css` is a symbolic link to the package's |
+| `llms.yaml`: `llms.txt` and `llms-full.txt` | `core/bin/llms.mjs` writes both from `core/llms.md` and the folder's files; the folder links to them |
+| `transforms.mjs` and `options.mjs`: Prism, the escape of a reference | nothing: minidoc colours the code, and a page writes braces as they are |
+| `pnpm dev`: `dev.mjs`, `edit.mjs`, `bundle.mjs` | `minidoc content`: the croquis and its editor |
+| `pnpm build`: `build.mjs` | `minidoc build content dist` |
+
+::: settled
+**A component reads the file that its element names** 2026-11-26
+`data-file` names a file relative to `index.html`, in the folder or
+outside it, and the folder's component gets it as `file`: its `path` and
+its `text`. In a section's frame, `{{key}}` in the name takes that key of
+the section's frontmatter. A section that lacks the key gets no file.
+minidoc reads the file at the build, and `dev` watches it.
+
+```html
+<div class="plates" data-component="plates" data-file="../../blocks/test/{{fixture}}.test.yaml"></div>
+```
+
+This is also the "pages from data" that radif needs for
+`ROOT-TYPES.yaml`. Rejected: a script that draws the plates to files
+before the build. It is a second build step, outside minidoc.
+:::
+
+::: settled
+**The template's `<title>` names the site** 2026-11-26
+A page's `<title>` is its title, then the text of the template's
+`<title>`: "Guide — minidoc". The default template's `<title>` is empty,
+so a folder with no `index.html` keeps the page's title alone. This
+changes step 3, where the template's `<title>` was replaced.
+:::
+
+::: settled
+**A section's own heading is the one its text opens with** 2026-11-26
+A guide chapter opens with text and has `### One idea` further down.
+Before, that heading became the chapter's title and lost its id. Now
+only a heading that opens the text is the section's own. A section
+with none takes `title` of its frontmatter, and keeps each heading.
+:::
+
+::: settled
+**A component takes minidoc's own packages from minidoc** 2026-11-26
+`@minidoc/*`, as `react`, is required from minidoc when a component draws
+a page. There is one copy, and the grid of `@minidoc/blocks` keeps
+`import.meta.url`, with which it finds `css-tree`. A bundle of the
+folder lost it, and each grid of the plates failed.
+:::
+
+::: settled
+**The pages write braces as they are** 2026-11-26
+The first minidoc read `{{name}}` in a page, so the guide escaped it as
+``{{`name`}}``. The croquis reads no reference. The move removed the 36
+escapes, and `llms-full.txt` shows the same text as before. An API entry's
+signature is now a code block at the start of its text: a frame cannot
+take the language of each entry.
+:::
+
+::: settled
+**Old places of headings lead on** 2026-11-26
+A heading's slug is now GitHub's: `épure`, `step-10-stylescss`. The first
+minidoc wrote `epure` and `step-10-styles-css`. `moved` in each file
+leads the 8 old places to their section. Cost: the link lands at the
+top of the section, not at the heading.
+:::
+
+::: settled
+**The viewer runs on the built page only** 2026-11-26
+`viewer.js` marks each drawing as a button. While the editor runs, a
+click on a drawing opens its source, and the marks broke the hydration.
+`index.html` loads the viewer when the page carries no editor.
+:::
+
+::: settled
+**Step 11 is built** 2026-11-26
+`pnpm build` and `pnpm dev` in `packages/docs` run the croquis. The 6
+checks of `test/site.test.mjs` pass: the four pages with their titles,
+every id of `site.yaml` or a place that leads on, 163 plates, the
+package's `llms.txt`, no editor in a built page, and the escape's text.
+In `dev`, the four pages hydrate with no error, 163 plates included.
+The fixtures of minidoc: 5 new scenarios, in `frames`, `templates`,
+`sections` and `build`; 52 Chrome checks pass.
+
+Costs: a page has no `<meta name="description">`. A `####` heading has
+no id, as the editor draws it as a block of its own; a link to it was
+broken before the move too.
+:::
+
+::: open
+**What becomes of the old editor's checks?**
+`test/edit.test.mjs` reads and writes each docs file with
+`@minidoc/live/edit`. `test/edit-chrome.mjs`, `pnpm docs:edit-check`, is
+the Chrome check of that editor on a copy of the docs. Both need the old
+build: `config.yaml` and `src/options.mjs`. They stay, and do not run.
 :::
 
 ::: technical

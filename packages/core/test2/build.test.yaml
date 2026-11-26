@@ -146,6 +146,22 @@ examples:
           count:
             "script": 0
 
+  - scenario: a component uses minidoc's own packages, as it uses minidoc's React
+    source:
+      index.html: <html><head></head><body><aside data-component="drawn"></aside><article></article></body></html>
+      guide.md: "# The Guide"
+      components/drawn.jsx: |-
+        import { read, render } from "@minidoc/blocks/src/index.js";
+        const grid = ["::: grid", '"name size"', "", "tar", "  size 1.2 MB", ":::"].join("\n");
+        export default function Drawn() {
+          return <div dangerouslySetInnerHTML={{ __html: render(read(grid, {}), {}) }} />;
+        }
+    target:
+      pages:
+        guide.html:
+          count:
+            "aside .grid__record:not(.grid__record--head)": 1
+
   - scenario: each other file of the folder is copied at its place
     source:
       guide.md: "# The Guide"

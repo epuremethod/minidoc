@@ -20,8 +20,8 @@ const core = fileURLToPath(new URL("..", import.meta.url));
 // The blocks' stylesheet and theme, which draw a quote or a `:::` block.
 const blocks = fileURLToPath(new URL("../../blocks/", import.meta.url));
 
-// One React, one tilia and one runtime in the page: this package's.
-const shared = /^(react|react-dom|tilia|@tilia\/react|@rescript\/react|@rescript\/runtime)(\/.*)?$/;
+// One React, one tilia, one runtime and one copy of minidoc's packages in the page: this package's.
+const shared = /^(react|react-dom|tilia|@tilia\/react|@rescript\/react|@rescript\/runtime|@minidoc\/[^/]+)(\/.*)?$/;
 const one = {
   name: "one-copy",
   setup(build) {

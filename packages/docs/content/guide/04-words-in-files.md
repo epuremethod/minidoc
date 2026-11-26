@@ -31,30 +31,30 @@ title: Dates, small
 lead: One function per question you ask about a date.
 ---
 
-**{{`site`}}** answers questions about dates and nothing else.
+**{{site}}** answers questions about dates and nothing else.
 ```
 
 ### Frontmatter belongs to the var
 
 The block between the `---` lines is the file's frontmatter. Its names form
 the innermost layer of the file's own context: inside `intro.md`,
-``{{`title`}}`` is *Dates, small*.
+``{{title}}`` is *Dates, small*.
 
-The config reads those names under the var's name. ``{{`intro.title`}}`` and
-``{{`intro.lead`}}`` work anywhere in the config — in a template, in another
+The config reads those names under the var's name. ``{{intro.title}}`` and
+``{{intro.lead}}`` work anywhere in the config — in a template, in another
 file, even in an output path:
 
 ```yaml
 build:
   - output: ../dist/index.html
-    input: "{{`layout`}}"
+    input: "{{layout}}"
     var:
-      title: "{{`intro.title`}} — {{`site`}}"
-      main: "<p class='lead'>{{`intro.lead`}}</p>{{`intro`}}"
+      title: "{{intro.title}} — {{site}}"
+      main: "<p class='lead'>{{intro.lead}}</p>{{intro}}"
 ```
 
 Two file vars can both have a `title` without conflict: one is
-``{{`intro.title`}}``, the other ``{{`install.title`}}``.
+``{{intro.title}}``, the other ``{{install.title}}``.
 
 ### Optional files
 
@@ -66,11 +66,11 @@ var:
   banner:
     file: banner.md
     optional: true
-    template: "<aside class='banner'>{{`body`}}</aside>"
+    template: "<aside class='banner'>{{body}}</aside>"
 ```
 
 With `optional: true`, a missing file renders as nothing. `template` wraps
-the rendered file as ``{{`body`}}`` — and renders nothing at all when the
+the rendered file as ``{{body}}`` — and renders nothing at all when the
 body is empty, so the page never shows an empty `aside`.
 
 ::: story

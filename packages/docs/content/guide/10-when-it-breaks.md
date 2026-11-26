@@ -10,7 +10,7 @@ Mara renames `lead` to `summary` in one chapter and forgets the template that
 reads it.
 
 ```txt
-dist/guide.html: Undefined variable {{`lead`}} at line 3 in file content/guide/02-parsing.md
+dist/guide.html: Undefined variable {{lead}} at line 3 in file content/guide/02-parsing.md
 ```
 
 ### Loud, and sited
@@ -26,8 +26,8 @@ is line 3 in the editor.
 
 ```txt
 dist/index.html: Variable cycle in file content/intro.md: intro -> intro
-dist/how-to/b.html (how-to/b.md): Undefined variable {{`title`}} in build[0] input
-dist/index.html: Undefined variable {{`role`}} in folder examples/03-holidays (var (config.yaml).examples)
+dist/how-to/b.html (how-to/b.md): Undefined variable {{title}} in build[0] input
+dist/index.html: Undefined variable {{role}} in folder examples/03-holidays (var (config.yaml).examples)
 ```
 
 An error in a transform's own code, such as a `TypeError`, is a bug rather

@@ -19,7 +19,7 @@ Mara moves the shared templates into a file of their own:
 var:
   layout:
     file: layout.html
-  header: "<header><a href='./'>{{`site`}}</a></header>"
+  header: "<header><a href='./'>{{site}}</a></header>"
 ```
 
 Each site's config names it as its `base` and adds what is its own:
@@ -31,14 +31,14 @@ var:
   site: marmot-tz
 build:
   - output: ../dist/index.html
-    input: "{{`layout`}}"
+    input: "{{layout}}"
     var:
-      title: "{{`site`}}"
-      main: "{{`header`}}<p>Time zones for marmot.</p>"
+      title: "{{site}}"
+      main: "{{header}}<p>Time zones for marmot.</p>"
 ```
 
 Sam's header reads *marmot-tz*. The base never knew that name. It declared
-``{{`site`}}`` as a reference, and the reference is rendered in Sam's
+``{{site}}`` as a reference, and the reference is rendered in Sam's
 context, where `site` is `marmot-tz`.
 
 This is the rule from the first chapter, at work: **you inherit formulas,
@@ -56,11 +56,11 @@ A context is built from layers, each merged over the one before:
 
 The later layer wins. A frontmatter `title` beats the build's, which beats
 the config's. Since references render in the nearest context, the base's
-``{{`site`}}`` sees whatever the nearest layer says `site` is.
+``{{site}}`` sees whatever the nearest layer says `site` is.
 
 ### Nested vars
 
-Templates can be grouped. ``{{`layouts.cv`}}`` reads the `cv` key of the
+Templates can be grouped. ``{{layouts.cv}}`` reads the `cv` key of the
 `layouts` group. Layers merge leaf by leaf, so a later layer can replace one
 key and keep the others:
 

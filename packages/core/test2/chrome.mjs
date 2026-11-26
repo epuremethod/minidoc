@@ -353,7 +353,7 @@ try {
   report("the page shows the blocks the server drew", shown === blocks(served) && shown > 0, `${shown} shown, ${blocks(served)} served`);
 
   const title = await evaluate("document.title");
-  report("the title is the page's title", title === "A folder of markdown", title);
+  report("the title is the page's title, then the site's name from the template's title", title === "A folder of markdown — Funky notes", title);
 
   const current = await evaluate(`document.querySelector("nav a[aria-current=page]")?.textContent`);
   report("the menu marks the current page", current === "A folder of markdown", current);

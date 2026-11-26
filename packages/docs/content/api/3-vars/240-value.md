@@ -3,12 +3,12 @@ name: value
 slug: value
 kind: var kind
 summary: Render an inline template, then pass it through a named transform.
-lang: yaml
-signature: |-
-  name:
-    value: "…{{`name`}}…"
-    transform: name
 ---
+```yaml
+name:
+  value: "…{{name}}…"
+  transform: name
+```
 
 #### Fields
 
@@ -29,11 +29,11 @@ signature: |-
 ```yaml
 var:
   signatureHtml:
-    value: "{{`signature`}}"
+    value: "{{signature}}"
     transform: typescript
   entries:
     dir: api
-    each: "<article>{{`signatureHtml`}}{{`body`}}</article>"
+    each: "<article>{{signatureHtml}}{{body}}</article>"
 ```
 
 Guide: [A reference](./index.html#a-reference).
