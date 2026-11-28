@@ -93,7 +93,7 @@ let start = (components: dict<Part.component>) =>
   | None => ()
   | Some({current, root, files, pages, images, versions, outline, callouts, pairs, reads, kind, ?frame, ?name}) =>
     let site = Tilia.tilia(({files, pages, images, versions, reads}: Site.t))
-    let outline: Outline.t = Tilia.tilia({Outline.files: outline})
+    let outline: Outline.t = Tilia.tilia(Outline.make(outline))
     let kit = Article.kitOf(callouts, ~pairs)
     let page = () => site.pages->Array.find(page => page.href == current)
     // A part in a section's frame hydrates with the article.
@@ -168,7 +168,7 @@ let start = (components: dict<Part.component>) =>
       )->ignore
       // Each element that names a key of the frontmatter follows its value.
       Tilia.observe(() =>
-        page()->Option.forEach(one =>
+        page()->Option.map(one => Outline.fronted(one, outline.fronts))->Option.forEach(one =>
           elements(`[${Render.frontAttribute}]`)->Array.filter(outside)->Array.forEach(element =>
             element
             ->attributeOf(Render.frontAttribute)

@@ -48,8 +48,10 @@ let make = (
 ) => {
   TiliaReact.useTilia()
   let href = Site.relative(~from=current, ...)
-  let pages = site.pages->Array.map(({title, href: to_, ?nav, front}) => {title, href: href(to_), ?nav, front})
-  let page = switch site.pages->Array.find(one => one.href == current) {
+  // Each page with the frontmatter its open files hold.
+  let all = site.pages->Array.map(one => Outline.fronted(one, outline.fronts))
+  let pages = all->Array.map(({title, href: to_, ?nav, front}) => {title, href: href(to_), ?nav, front})
+  let page = switch all->Array.find(one => one.href == current) {
   | Some(one) => {
       title: one.title,
       href: href(current),

@@ -977,6 +977,52 @@ Rejected for step 6: the fields above the text. tilia's API entries
 have ten keys each, and ten inputs over each entry make the page a form.
 :::
 
+::: settled
+**The frontmatter opens in a panel, one file at a time** 2026-11-27
+A file with a frontmatter shows a "Frontmatter" button in its right
+margin, at its first line, when the mouse is over the file. A click
+opens the editor's `FrontFields` above the text of that file. A second
+click or Escape closes it.
+
+- A text, a number, a date or a yes or no is a field.
+- A list or a map shows as YAML. You edit it in the file.
+- A change saves with the file, 300 ms after the last key, as a word
+  does. The YAML keeps its comments, its order and its spaces.
+- Each `data-front` element and each component shows the new value
+  once the file is saved.
+- The button and the panel take their look from minidoc's `editor.css`.
+
+Rejected: the fields always above the text, for the reason of step 6.
+
+Cost: the page cannot add or remove a key. A file with no frontmatter
+has no button.
+:::
+
+::: settled
+**Each file gives its frontmatter to the page at each change, as it gives its headings** 2026-11-27
+A value typed in a field showed late: a `data-front` element and a
+frame read the page's frontmatter from the server. The value waited
+300 ms for the save, then for the server to write the file, read every
+page again and send the `pages` back.
+
+Each file of the page already puts its headings in a tilia map, and the
+contents draw at the key press. Its frontmatter now goes into a second
+map of the same kind, `fronts`, from the engine's value, at each change.
+
+- The page's frontmatter and each section's frontmatter read that map
+  first, then what the server sent.
+- A `data-front` element, a frame and a component draw the new value at
+  the key press.
+- The menu and the title still follow the server: a `nav` or a `title`
+  shows once the file is saved.
+
+Rejected: a new text of the page sent for each key, through the server.
+The wait is the round trip.
+
+Cost: a second map beside the headings, which each file fills and
+empties.
+:::
+
 #### Callouts of the site's own
 
 tilia writes `::: story`, `::: pro` and `::: def`. A site names its own

@@ -627,6 +627,37 @@ try {
     JSON.stringify({ margin, header }),
   );
 
+  // The frontmatter opens in a panel: its button sits in the right margin
+  // at the file's first line, a field writes its value and keeps the
+  // comment, and Escape closes the panel.
+  const fronted = await cells.evaluate(`(() => {
+    const button = document.querySelector("article .front__button");
+    const text = document.querySelector("article .editor__frame");
+    if (!button || !text) return "none";
+    const b = button.getBoundingClientRect(), t = text.getBoundingClientRect();
+    button.click();
+    return JSON.stringify({ margin: b.left >= t.right && b.top < t.top + 40 });
+  })()`);
+  await pause(200);
+  const titleField = await cells.evaluate(`(() => {
+    const input = document.querySelector('.front__panel [data-front="title"] input');
+    if (!input) return null;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    return input.value;
+  })()`);
+  await cells.on("Input.insertText", { text: " two" });
+  const retitled = await waitFor(() => tableFile().startsWith("---\ntitle: Grid two # the page's name\n---\n"));
+  await cells.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await cells.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await pause(200);
+  const closedPanel = await cells.evaluate(`document.querySelector(".front__panel") === null`);
+  report(
+    "the frontmatter opens in a panel from a button in the margin, a field writes the file and keeps its comment, and Escape closes it",
+    fronted !== "none" && JSON.parse(fronted).margin && titleField === "Grid" && retitled && closedPanel,
+    `${fronted}, field ${titleField}, closed ${closedPanel}: ${JSON.stringify(tableFile())}`,
+  );
+
   // ── A page of several files ──────────────────────────────────────────
   if (chapters.length === 0) {
     report("a page of several files, on a copy of tilia's guide", false, `${tilia} is not there`);
@@ -644,7 +675,7 @@ try {
     const drawn = await book.evaluate(`(() => {
       const article = document.querySelector("article");
       return JSON.stringify({
-        head: article.firstElementChild.querySelector("h1")?.textContent,
+        head: article.querySelector(":scope > .editor__frame h1")?.textContent,
         sections: [...article.querySelectorAll(":scope > section")].map((section) => section.id),
         editable: [...article.querySelectorAll(".editor")].every((editor) => editor.getAttribute("contenteditable") === "true"),
         editors: article.querySelectorAll(".editor").length,
@@ -749,6 +780,28 @@ try {
       })()`).catch(() => false),
     );
     report("guide.html#a-living-object opens at the chapter", opened, await linked.evaluate(`"scrollY " + scrollY + ", top " + Math.round(document.getElementById("a-living-object")?.getBoundingClientRect().top)`));
+
+    // A value typed in the head's frontmatter panel shows in the template's
+    // `data-front` element at the key press, before the file is saved.
+    const eyebrowField = await book.evaluate(`(() => {
+      document.querySelector("article .front__button").click();
+      return new Promise((resolve) => setTimeout(() => {
+        const input = document.querySelector('.front__panel [data-front="eyebrow"] input');
+        if (!input) return resolve(null);
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        resolve(input.value);
+      }, 100));
+    })()`);
+    await book.on("Input.insertText", { text: " beta" });
+    const early = await book.evaluate(`new Promise((resolve) => setTimeout(() => resolve(document.querySelector(".eyebrow").textContent), 60))`);
+    const unsaved = !readFileSync(join(guided, "guide.md"), "utf8").includes("v6.x beta");
+    const eyebrowSaved = await waitFor(() => readFileSync(join(guided, "guide.md"), "utf8").includes("eyebrow: Guide · v6.x beta\n"));
+    report(
+      "a value typed in the frontmatter panel shows in its data-front element before the file is saved",
+      eyebrowField === "Guide · v6.x" && early === "Guide · v6.x beta" && unsaved && eyebrowSaved,
+      `field ${eyebrowField}, shown "${early}", unsaved then ${unsaved}, saved ${eyebrowSaved}`,
+    );
   }
 
   // ── A changelog in a folder ──────────────────────────────────────────

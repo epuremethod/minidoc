@@ -3,6 +3,25 @@
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 
+function make(files) {
+  return {
+    files: files,
+    fronts: {}
+  };
+}
+
+function fronted(page, fronts) {
+  let of_ = (file, front) => Stdlib_Option.getOr(fronts[file], front);
+  let newrecord = {...page};
+  newrecord.sections = page.sections.map(section => {
+    let newrecord = {...section};
+    newrecord.front = of_(section.file, section.front);
+    return newrecord;
+  });
+  newrecord.front = of_(page.file, page.front);
+  return newrecord;
+}
+
 function slug(text) {
   return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 }
@@ -89,6 +108,8 @@ function shown(headings) {
 }
 
 export {
+  make,
+  fronted,
   slug,
   raws,
   prefix,

@@ -376,7 +376,7 @@ let page = (
       ->Array.concat(page.sections->Array.map(section => section.file))
       ->Array.map(name => (name, site.files->Dict.getUnsafe(name)))
       ->Dict.fromArray
-    let outline: Outline.t = {files: files->Dict.mapValues(file => headingsOf(kit, file.text))}
+    let outline = Outline.make(files->Dict.mapValues(file => headingsOf(kit, file.text)))
     // A page in a sub-folder: each link of the template leads from the page.
     if root != "" {
       ["href", "src"]->Array.forEach(name =>

@@ -113,6 +113,46 @@ external heard: JSON.t => heard = "%identity"
 /** The engine's options: minidoc's blocks, and the rules that draw them. */
 let engineOptions = ({blocks}: kit, drawn): Markdown.options => {blocks: [blocks, {rules: drawn}]}
 
+/**
+ The frontmatter of a file, in a panel. A file with a frontmatter shows a
+ button in its margin, at its first line; a click opens the editor's
+ fields above its text, and a second click or Escape closes them. A field
+ changes the engine's value, which writes the frontmatter text and saves
+ the file as a word does. Drawn once editing is on: the server and the
+ hydration draw nothing here.
+ */
+module Front = {
+  @react.component
+  let make = (~notes: Markdown.t<'front>) => {
+    TiliaReact.useTilia()
+    let (opened, setOpened) = React.useState(() => false)
+    let json: dict<JSON.t> = notes.json
+    switch json->Dict.keysToArray {
+    | [] => React.null
+    | _ =>
+      <div className="front">
+        <button
+          type_="button"
+          className="front__button"
+          ariaExpanded=opened
+          onClick={_ => setOpened(opened => !opened)}>
+          {"Frontmatter"->React.string}
+        </button>
+        {opened
+          ? <div
+              className="front__panel"
+              onKeyDown={event =>
+                if ReactEvent.Keyboard.key(event) == "Escape" {
+                  setOpened(_ => false)
+                }}>
+              <TiliaEditor.FrontFields engine=notes />
+            </div>
+          : React.null}
+      </div>
+    }
+  }
+}
+
 /** What the page holds of the sync. */
 type held = {
   mutable version: int,
@@ -194,6 +234,19 @@ let make = (
         }
       })
       () => stops()
+    })
+  )
+  // The file's frontmatter, set again at each change of the engine's
+  // value: each frame, part and `data-front` element draws it at once,
+  // before the save. The file leaves the page: the server's value stays.
+  React.useEffect0(() =>
+    outline->Option.map(outline => {
+      let json: dict<JSON.t> = notes.json
+      let stops = Tilia.watch(() => json->Dict.toArray->Dict.fromArray, front => outline.fronts->Dict.set(path, front))
+      () => {
+        stops()
+        outline.fronts->Dict.delete(path)
+      }
     })
   )
   let (editable, setEditable) = React.useState(() => false)
@@ -282,5 +335,8 @@ let make = (
       }
     })
   )
-  <View state storage editable prefix ?paste highlight=kit.highlight />
+  <>
+    {editable ? <Front notes /> : React.null}
+    <View state storage editable prefix ?paste highlight=kit.highlight />
+  </>
 }

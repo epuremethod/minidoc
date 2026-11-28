@@ -7,6 +7,7 @@ import * as Channel from "./Channel.mjs";
 import * as Colours from "./Colours.mjs";
 import * as Outline from "./Outline.mjs";
 import * as Picture from "./Picture.mjs";
+import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
 import * as Page$Editor from "@epure/editor/src/domain/feature/Page.mjs";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
@@ -18,6 +19,7 @@ import * as JsxRuntime from "react/jsx-runtime";
 import * as Blocks$MinidocLive from "@minidoc/live/src/edit/Blocks.mjs";
 import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
+import * as FrontFields$TiliaEditor from "@tilia/editor/src/view/FrontFields.mjs";
 
 function kitOf(callouts, pairsOpt) {
   let pairs = pairsOpt !== undefined ? pairsOpt : [];
@@ -124,6 +126,47 @@ function engineOptions(param, drawn) {
   };
 }
 
+function Article$Front(props) {
+  let notes = props.notes;
+  TiliaReact.useTilia();
+  let match = React.useState(() => false);
+  let setOpened = match[1];
+  let opened = match[0];
+  let json = notes.json;
+  let match$1 = Object.keys(json);
+  if (match$1.length !== 0) {
+    return JsxRuntime.jsxs("div", {
+      children: [
+        JsxRuntime.jsx("button", {
+          children: "Frontmatter",
+          "aria-expanded": opened,
+          className: "front__button",
+          type: "button",
+          onClick: param => setOpened(opened => !opened)
+        }),
+        opened ? JsxRuntime.jsx("div", {
+            children: JsxRuntime.jsx(FrontFields$TiliaEditor.make, {
+              engine: notes
+            }),
+            className: "front__panel",
+            onKeyDown: event => {
+              if (event.key === "Escape") {
+                return setOpened(param => false);
+              }
+            }
+          }) : null
+      ],
+      className: "front"
+    });
+  } else {
+    return null;
+  }
+}
+
+let Front = {
+  make: Article$Front
+};
+
 function Article(props) {
   let outline = props.outline;
   let channel = props.channel;
@@ -197,8 +240,19 @@ function Article(props) {
     });
     return () => stops();
   }), []);
+  React.useEffect(() => Stdlib_Option.map(outline, outline => {
+    let json = notes.json;
+    let stops = Tilia.watch(() => Object.fromEntries(Object.entries(json)), front => {
+      outline.fronts[path] = front;
+    });
+    return () => {
+      stops();
+      Stdlib_Dict.$$delete(outline.fronts, path);
+    };
+  }), []);
   let match = React.useState(() => false);
   let setEditable = match[1];
+  let editable = match[0];
   React.useEffect(() => {
     setEditable(param => true);
   }, []);
@@ -365,13 +419,20 @@ function Article(props) {
       unasked();
     };
   }), []);
-  return JsxRuntime.jsx(View$TiliaEditor.make, {
-    state: state,
-    storage: storage,
-    paste: paste,
-    editable: match[0],
-    prefix: __prefix_value,
-    highlight: kit.highlight
+  return JsxRuntime.jsxs(JsxRuntime.Fragment, {
+    children: [
+      editable ? JsxRuntime.jsx(Article$Front, {
+          notes: notes
+        }) : null,
+      JsxRuntime.jsx(View$TiliaEditor.make, {
+        state: state,
+        storage: storage,
+        paste: paste,
+        editable: editable,
+        prefix: __prefix_value,
+        highlight: kit.highlight
+      })
+    ]
   });
 }
 
@@ -400,6 +461,7 @@ export {
   bytesOf,
   nameFor,
   engineOptions,
+  Front,
   make,
 }
 /* plain Not a pure module */

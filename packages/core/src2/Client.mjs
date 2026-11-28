@@ -79,9 +79,7 @@ function start(components) {
     versions: carried.versions,
     reads: carried.reads
   });
-  let outline = Tilia.tilia({
-    files: carried.outline
-  });
+  let outline = Tilia.tilia(Outline.make(carried.outline));
   let kit = Article.kitOf(carried.callouts, carried.pairs);
   let page = () => site.pages.find(page => page.href === current);
   elements(`[` + Part.attribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
@@ -178,7 +176,7 @@ function start(components) {
       return Channel.reload(channel);
     }
   }));
-  Tilia.observe(() => Stdlib_Option.forEach(page(), one => {
+  Tilia.observe(() => Stdlib_Option.forEach(Stdlib_Option.map(page(), one => Outline.fronted(one, outline.fronts)), one => {
     elements(`[` + Render.frontAttribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Render.frontAttribute)), key => one.front[key]), Site.scalar), value => {
       if (element.textContent !== value) {
         element.textContent = value;

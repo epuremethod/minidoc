@@ -22,10 +22,12 @@ let make = (
     | Some({text, version}) => <Article key=path site kit root path prefix text version ?channel ?outline />
     | None => React.null
     }
-  let parts = outline->Option.getOr({Outline.files: Dict.make()})
+  let parts = outline->Option.getOr(Outline.make(Dict.make()))
   switch site.pages->Array.find(page => page.href == current) {
   | None => React.null
   | Some(page) =>
+    // Each frame and each part draws the frontmatter its file's editor holds.
+    let page = Outline.fronted(page, parts.fronts)
     <>
       {file(page.file)}
       {page.sections

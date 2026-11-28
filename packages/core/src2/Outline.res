@@ -19,8 +19,33 @@ type heading = {
   block: string,
 }
 
-/** The headings of each file of the page, which its editor sets at each change, and the components read. */
-type t = {files: dict<array<raw>>}
+/**
+ What each file of the page tells it at each change, before the server
+ knows: its headings, and its frontmatter once its editor changed it. The
+ components, the frames and each `data-front` element read them.
+ */
+type t = {
+  files: dict<array<raw>>,
+  /** The frontmatter of each file whose editor changed it, by file. */
+  fronts: dict<dict<JSON.t>>,
+}
+
+/** An outline with the headings of each file, and no frontmatter changed yet. */
+let make = (files: dict<array<raw>>): t => {files, fronts: Dict.make()}
+
+/**
+ A page with the frontmatter its open files hold: the page's own and each
+ section's, from `fronts` when the file's editor changed it, else what the
+ server sent.
+ */
+let fronted = (page: Site.page, fronts: dict<dict<JSON.t>>): Site.page => {
+  let of_ = (file, front) => fronts->Dict.get(file)->Option.getOr(front)
+  {
+    ...page,
+    front: of_(page.file, page.front),
+    sections: page.sections->Array.map(section => {...section, front: of_(section.file, section.front)}),
+  }
+}
 
 /** The slug of a heading's text: lower case, letters, digits and hyphens, a hyphen for each space. */
 let slug = (text: string) =>

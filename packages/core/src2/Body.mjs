@@ -40,39 +40,37 @@ function Body(props) {
       return null;
     }
   };
-  let parts = Stdlib_Option.getOr(outline, {
-    files: {}
-  });
+  let parts = Stdlib_Option.getOr(outline, Outline.make({}));
   let page = site.pages.find(page => page.href === current);
-  if (page !== undefined) {
-    return JsxRuntime.jsxs(JsxRuntime.Fragment, {
-      children: [
-        file(page.file, undefined),
-        page.sections.map(section => {
-          let text = file(section.file, Outline.prefix(section));
-          if (frame !== undefined) {
-            return JsxRuntime.jsx(React.Fragment, {
-              children: Frame.draw(frame, section, text, (name, file) => {
-                let part = Island.partOf(__components_value, name, file);
-                if (part.TAG === "Ok") {
-                  return Island.draw(part._0, site, current, parts, section);
-                } else {
-                  return null;
-                }
-              })
-            }, section.file);
-          } else {
-            return JsxRuntime.jsx("section", {
-              children: text,
-              id: section.slug
-            }, section.file);
-          }
-        })
-      ]
-    });
-  } else {
+  if (page === undefined) {
     return null;
   }
+  let page$1 = Outline.fronted(page, parts.fronts);
+  return JsxRuntime.jsxs(JsxRuntime.Fragment, {
+    children: [
+      file(page$1.file, undefined),
+      page$1.sections.map(section => {
+        let text = file(section.file, Outline.prefix(section));
+        if (frame !== undefined) {
+          return JsxRuntime.jsx(React.Fragment, {
+            children: Frame.draw(frame, section, text, (name, file) => {
+              let part = Island.partOf(__components_value, name, file);
+              if (part.TAG === "Ok") {
+                return Island.draw(part._0, site, current, parts, section);
+              } else {
+                return null;
+              }
+            })
+          }, section.file);
+        } else {
+          return JsxRuntime.jsx("section", {
+            children: text,
+            id: section.slug
+          }, section.file);
+        }
+      })
+    ]
+  });
 }
 
 let make = Body;

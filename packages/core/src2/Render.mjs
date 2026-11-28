@@ -351,9 +351,7 @@ function page(site, page$1, template, live, componentsOpt, builtOpt) {
     name,
     site.files[name]
   ]));
-  let outline = {
-    files: Stdlib_Dict.mapValues(files, file => headingsOf(kit, file.text))
-  };
+  let outline = Outline.make(Stdlib_Dict.mapValues(files, file => headingsOf(kit, file.text)));
   if (root !== "") {
     [
       "href",

@@ -7,20 +7,22 @@ import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 
 function Part(props) {
+  let outline = props.outline;
   let current = props.current;
   let site = props.site;
   TiliaReact.useTilia();
-  let pages = site.pages.map(param => ({
+  let all = site.pages.map(one => Outline.fronted(one, outline.fronts));
+  let pages = all.map(param => ({
     title: param.title,
     href: Site.relative(current, param.href),
     nav: param.nav,
     front: param.front
   }));
-  let one = site.pages.find(one => one.href === current);
+  let one = all.find(one => one.href === current);
   let page = one !== undefined ? ({
       title: one.title,
       href: Site.relative(current, current),
-      headings: Outline.page(one, props.outline.files).map(param => ({
+      headings: Outline.page(one, outline.files).map(param => ({
         level: param.level,
         text: param.text,
         slug: param.slug
