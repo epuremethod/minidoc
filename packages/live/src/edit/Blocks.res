@@ -9,7 +9,10 @@ let blockFormat = Editor.Page.format
 /** The format of a plan, which is edited where it stands. */
 let planFormat = "plan"
 
-/** The blocks of a site with `options`: its `:::` blocks by key, and its callouts, a comment removable. */
+/** The marks of minidoc's code spans: `! text` draws its text marked, in `code--mark`. */
+let marks: array<TiliaEditor.Blocks.mark> = [{prefix: "!", name: "mark"}]
+
+/** The blocks of a site with `options`: its `:::` blocks by key, its callouts, a comment removable, and its code marks. */
 let make = (options: MinidocBlocks.Blocks.options): TiliaEditor.Blocks.t => {
   colons: MinidocBlocks.Blocks.keys(options)
   ->Array.map(key => (key, key == "plan" ? planFormat : blockFormat))
@@ -19,4 +22,5 @@ let make = (options: MinidocBlocks.Blocks.options): TiliaEditor.Blocks.t => {
     label,
     removable: MinidocBlocks.Blocks.removable->Array.includes(name),
   }),
+  marks,
 }

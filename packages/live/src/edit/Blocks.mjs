@@ -5,6 +5,11 @@ import * as Blocks$MinidocBlocks from "@minidoc/blocks/src/Blocks.mjs";
 
 let planFormat = "plan";
 
+let marks = [{
+    prefix: "!",
+    name: "mark"
+  }];
+
 function make(options) {
   return {
     colons: Object.fromEntries(Blocks$MinidocBlocks.keys(options).map(key => [
@@ -18,7 +23,8 @@ function make(options) {
         label: param[1],
         removable: Blocks$MinidocBlocks.removable.includes(name)
       };
-    })
+    }),
+    marks: marks
   };
 }
 
@@ -27,6 +33,7 @@ let blockFormat = Page$Editor.format;
 export {
   blockFormat,
   planFormat,
+  marks,
   make,
 }
 /* Page-Editor Not a pure module */

@@ -1971,11 +1971,11 @@ fixed here before any project writes a block of its own.
 | A copy of `flow`, `sequence`, `states`, `ui-dialog` or the callouts | imu, muse, editor, SWISSID, the vs projects, radif | nothing to add: the project uses minidoc's blocks |
 | A contents list from the headings | imu, padanisa, editor, muse | done: the `contents` component |
 | tilia's TypeScript and ReScript pairs | tilia | done: step 8 |
-| A lone image, with its title as a caption | BPE | proposed below |
-| A page of the site in a frame: `phones`, `mockup`, `frame` | ding, proc, lea, lea-radif | proposed below |
-| A marked word, `` `! à préciser` `` | the vs projects | proposed below |
+| A lone image, with its title as a caption | BPE | done: below |
+| A page of the site in a frame: `phones`, `mockup`, `frame` | ding, proc, lea, lea-radif | done: `::: frame`, below |
+| A marked word, `` `! à préciser` `` | the vs projects | done: below |
 | A `<section>` for each `##` | 8 vs projects | nothing to add: a rule of CSS, below |
-| Footnotes, `[^1]` | KIDOS, 26 notes | see the open question below |
+| Footnotes, `[^1]` | KIDOS, 26 notes | done: below |
 
 ::: settled
 **An image with a title shows it as its caption** 2026-11-26
@@ -2018,17 +2018,32 @@ breaks its frames. Chrome draws the scale; Safari's support of a length
 divided by a length is not checked.
 :::
 
-::: proposed
-**`` `! text` `` marks the text**
+::: settled
+**`` `! text` `` marks the text** 2026-11-26
 A code span that starts with `!` shows its text marked, in
 `--tone-mark` and `--mark-ink`, as a highlighter does. The `!` and the
 space after it do not show on the page. While the caret is in the span,
-the editor shows them, so the person sees what is written.
+the editor shows them in a `.veil`, so the person sees what is written.
+A word right after the `!` names the mark: `` `!blue Lou` `` draws
+`<code class="code--mark code--mark-blue">Lou</code>`.
 
-Fixture, in `blocks/test/html.test.yaml`: `` `! à préciser` `` draws
-`<code class="code--mark">à préciser</code>`; `` `!important` ``
-draws `important`. The editor's part is in tilia: the editor session
-does it.
+A mark starts only when the `!` is followed by a space, or by a word
+and a space. `` `!` `` alone, `` `![](name.png)` ``, `` `!=` `` and
+`` `!important` `` stay code. Today tilia still marks the first two:
+this rule waits for tilia (2026-11-27).
+
+tilia draws it, and knows no mark of its own: a host's blocks name a
+prefix and a mark, `marks: [{prefix: "!", name: "mark"}]`.
+`@minidoc/live`'s `Blocks.make` gives this to every host of minidoc's
+blocks, the croquis included. `.code--mark` is styled in `blocks.css`.
+
+Fixture, in `core/test2/folder.test.yaml`: `` `! à préciser` `` draws
+`<code class="code--mark">à préciser</code>`, and another code span
+stays code. tilia's own fixture holds the rest: `Mark.feature`, 10
+scenarios.
+
+Cost: `code--mark-blue` has no colour of its own yet. It is marked as
+`code--mark` is.
 :::
 
 ::: technical
@@ -2044,15 +2059,28 @@ article h2::before { content: counter(need, decimal-leading-zero); }
 ```
 :::
 
-::: open
-**Footnotes: now, or with the other inline syntax?**
-KIDOS has 26 footnotes. `[^1]` is GitHub's markdown, so the editor in
-tilia must read it, keep it and draw it. Math, `$x$`, is inline syntax
-too (radif 30, lea 48, editor 3), and `:::` cannot draw it.
+::: settled
+**Footnotes, now, with the small gaps** 2026-11-26
+"You can build step 12 with footnotes." Math, `$x$`, waits for a later
+step.
 
-1. *Recommended.* Together, in one later step: the inline syntax of
-   the editor, with footnotes and math.
-2. Now, with the small gaps.
+A footnote is written as GitHub writes it. `[^cover]` in a paragraph is
+a reference, and draws its number, a link to its definition:
+`<sup class="footnote-ref">`. The number is the order of the first
+reference to that label. A paragraph that starts with `[^cover]: ` is its
+definition, drawn where it is written: `.footnote`, with its
+`.footnote__number` and a link back, `.footnote__back`. A reference with
+no definition stays text, and a definition that no reference names draws
+no number. While the caret touches a reference, the editor shows
+`[^cover]` in a `.veil`.
+
+tilia reads, keeps and draws them (`Footnote.feature`, 9 scenarios);
+`core/src2/editor.css` styles them with the template's `--muted`, `--ink`
+and `--mono`. Fixture, in `core/test2/folder.test.yaml`: a reference
+shows 1, and its definition the number and a link back.
+
+Cost: a click on a reference's number follows its link; only the caret
+beside it shows the source.
 :::
 
 ::: technical

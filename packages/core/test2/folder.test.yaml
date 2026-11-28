@@ -149,6 +149,37 @@ examples:
           - { src: images/home.png, alt: "Home, on QAS" }
           - { src: images/cat.png, alt: A cat on a mat }
 
+  - scenario: a code span that starts with "!" shows its text marked; another code span stays code
+    source:
+      a.md: |-
+        # First
+
+        Date: `! à préciser`, and `npm` stays code.
+    target:
+      a.html:
+        text:
+          "article code.code--mark": "à préciser"
+        count:
+          "article code.code--mark": 1
+          "article code:not(.code--mark)": 1
+
+  - scenario: a footnote's reference shows its number, and its definition the number and a link back
+    source:
+      a.md: |-
+        # First
+
+        A claim.[^source]
+
+        [^source]: The source of the claim.
+    target:
+      a.html:
+        text:
+          "article .footnote-ref a": "1"
+          "article .footnote .footnote__number": "1"
+        count:
+          "article .footnote-ref": 1
+          "article .footnote__back": 1
+
   - scenario: the folder's images go with the pages in what the page carries
     source:
       a.md: "# First"

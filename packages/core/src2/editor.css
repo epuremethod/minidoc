@@ -128,6 +128,19 @@ article .picture__uploading {
 .editor__menu button:hover { background: var(--blocks-band); }
 @media (max-width: 900px) { .editor__grip { right: auto; left: -1rem; width: 1rem; } }
 
+/* Footnotes, as tilia draws them. A reference is a small raised number, a
+   link to its definition. A definition stays where it is written: smaller
+   and muted, with its number before it and a link back after it. While the
+   caret touches a reference or a marked code span, the editor shows its
+   source, `[^id]` or `!blue `, in a veil. A marked code span takes its
+   look from blocks.css. */
+article .footnote-ref { font-size: .75em; line-height: 0; }
+article .footnote-ref a { padding: 0 .1em; text-decoration: none; }
+article .footnote { color: var(--muted, GrayText); font-size: .85em; line-height: 1.5; }
+article .footnote__number { display: inline-block; min-width: 1.5em; color: var(--ink, CanvasText); font-weight: 600; font-variant-numeric: tabular-nums; }
+article .footnote__back { margin-left: .3em; text-decoration: none; }
+article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospace); font-weight: 400; }
+
 /* The frontmatter of a file, in a panel. The button sits in the right
    margin, at the file's first line, half seen while the pointer is over
    the file, and fully seen on it or while its panel is open. The panel
