@@ -141,14 +141,18 @@ article .footnote__number { display: inline-block; min-width: 1.5em; color: var(
 article .footnote__back { margin-left: .3em; text-decoration: none; }
 article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospace); font-weight: 400; }
 
-/* The toggle between reading and editing: a quiet pill, which the
-   template places. */
+/* The toggle between reading and editing: a round pen, which the
+   template places, filled with the ink while the page is edited. */
 .editing__toggle {
-  padding: .15rem .7rem; border: 1px solid var(--blocks-line); border-radius: 99px;
-  font: 600 .75rem/1.6 system-ui, sans-serif; color: var(--blocks-muted);
-  background: var(--blocks-surface); cursor: pointer;
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 1px solid var(--blocks-line); border-radius: 50%;
+  color: var(--blocks-muted); background: var(--blocks-surface); cursor: pointer;
 }
+.editing__toggle svg { width: 1rem; height: 1rem; }
 .editing__toggle:hover, .editing__toggle:focus-visible { color: var(--blocks-ink); }
+.editing__toggle[aria-pressed="true"] {
+  border-color: var(--blocks-ink); color: var(--blocks-surface); background: var(--blocks-ink);
+}
 
 /* The frontmatter of a file, in a drawer. The button sits in the right
    margin, at the file's first line, half seen while the pointer is over

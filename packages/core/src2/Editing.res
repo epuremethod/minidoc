@@ -30,7 +30,21 @@ let set = (on: bool) => {
 /** The name of the component that toggles editing. */
 let name = "editing"
 
-/** The toggle: "Read" while editing, "Edit" while reading. It shows once it has hydrated, so the server draws nothing. */
+/** The pen, drawn in the button's colour. */
+let pen =
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    ariaHidden=true>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+
+/** The toggle: a pen, pressed while the page is edited. It shows once it has hydrated, so the server draws nothing. */
 let make: Part.component = _ => {
   TiliaReact.useTilia()
   let (mounted, setMounted) = React.useState(() => false)
@@ -42,9 +56,11 @@ let make: Part.component = _ => {
     ? <button
         type_="button"
         className="editing__toggle"
+        title="Edit the page"
+        ariaLabel="Edit the page"
         ariaPressed={state.on ? #"true" : #"false"}
         onClick={_ => set(!state.on)}>
-        {(state.on ? "Read" : "Edit")->React.string}
+        {pen}
       </button>
     : React.null
 }

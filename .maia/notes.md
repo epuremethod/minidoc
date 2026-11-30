@@ -17,10 +17,11 @@
    - [ ] A colour for code--mark-blue and the other named marks
 3. [/] **Commits** minidoc done
    - [x] minidoc: grips, index.md first, step 11, caption, frame (5 commits)
-   - [ ] minidoc: marks and footnotes
-   - [ ] minidoc: the frontmatter panel, at the key press
-   - [ ] minidoc: step 15, the toggle and the drawer
-   - [ ] minidoc: step 14, several folders, live, dev, build -o; remove the four docs links from git
+   - [x] minidoc: marks and footnotes
+   - [x] minidoc: the frontmatter panel, at the key press
+   - [x] minidoc: step 15, the toggle and the drawer
+   - [x] minidoc: step 14, several folders, live, dev, build -o; remove the four docs links from git
+   - [ ] minidoc: the pen toggle
    - [ ] tilia, editor and each consumer: one commit per feature
 4. [ ] **tilia moves**
    - [ ] tilia's chapters start with their title as a heading
@@ -46,6 +47,7 @@
    - [x] The drawer: its place from data-component="frontmatter", the transition, inert, Escape
    - [x] Live page: step 15 settled (4 scenarios, 7 Chrome checks)
    - [x] The drawer's look for lines and lists, after the editor's FrontFields change
+   - [x] The toggle is a pen, pressed while the page is edited
 8. [ ] **radif moves** notes 9 and 10
    - [ ] YAML pipelines: data from a folder
    - [ ] radif moves

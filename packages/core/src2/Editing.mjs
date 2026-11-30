@@ -30,6 +30,24 @@ function set(on) {
   store(key.contents, on ? "on" : "off");
 }
 
+let pen = JsxRuntime.jsxs("svg", {
+  children: [
+    JsxRuntime.jsx("path", {
+      d: "M12 20h9"
+    }),
+    JsxRuntime.jsx("path", {
+      d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
+    })
+  ],
+  "aria-hidden": true,
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  strokeWidth: "2",
+  viewBox: "0 0 24 24"
+});
+
 function make(param) {
   TiliaReact.useTilia();
   let match = React.useState(() => false);
@@ -39,9 +57,11 @@ function make(param) {
   }, []);
   if (match[0]) {
     return JsxRuntime.jsx("button", {
-      children: state.on ? "Read" : "Edit",
+      children: pen,
+      "aria-label": "Edit the page",
       "aria-pressed": state.on ? "true" : "false",
       className: "editing__toggle",
+      title: "Edit the page",
       type: "button",
       onClick: param => set(!state.on)
     });
@@ -61,6 +81,7 @@ export {
   start,
   set,
   name,
+  pen,
   make,
 }
 /* state Not a pure module */

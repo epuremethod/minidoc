@@ -2552,10 +2552,11 @@ step.
 - `data-component="frontmatter"` is a component of minidoc that draws
   nothing. The page does not hydrate it: the file's drawer goes into it
   through a portal.
-- The drawer's place is found as the drawer first draws. A first build
-  found it in an effect, and set a React state. After that state, a
-  field changed no file: the existing check of the frontmatter caught
-  it. The cause, in tilia or in the component, is not known.
+- The drawer finds its place in an effect, once the page has hydrated.
+  With the old fields, an input for each text, a React state set in
+  that effect stopped a field from writing its file. The cause was not
+  found. With the editor's lines, the effect works: the Chrome checks
+  pass with it (2026-11-30).
 - The drawer's look: a field is a line with no box, underlined on hover
   and on focus. Since the editor's `FrontFields` change (2026-11-30), a
   text is a line of markdown, `[data-editor]`, and a list of texts a
@@ -2565,4 +2566,47 @@ step.
 
 Cost: the default template has one more element. A template of a site
 shows no toggle until it places `data-component="editing"`.
+:::
+
+#### The toggle is a pen
+
+The first toggle is a word: "Read" while the page is edited, "Edit"
+while it is read. The word names the next state, not the current one,
+so the button reads as the opposite of what the page does.
+
+::: proposed
+**A pen button, pressed while the page is edited**
+- The toggle is a round button with a pen icon and no word. The icon
+  is an inline SVG drawn in `currentColor`.
+- While the page is edited, the button is pressed: `aria-pressed="true"`,
+  filled with `--blocks-ink`, the pen in `--blocks-surface`. While the
+  page is read, it is not pressed: no fill, the pen in `--blocks-muted`,
+  and `--blocks-ink` on hover.
+- Its name for a screen reader and its tooltip is "Edit the page", in
+  both states. `aria-pressed` gives the state.
+- The same place, the same value, the same storage: only the button
+  changes.
+
+Rejected: two icons, a pen and an eye. Two icons ask which one shows
+the state and which one shows the action.
+:::
+
+The fixtures change in Chrome only:
+
+1. The toggle shows after the hydration, pressed, with no text.
+2. A click on the pen, with the mouse at its centre, turns editing off:
+   no editor, no margin button, and the pen is not pressed.
+3. A second click on the same page turns editing on again: the editor
+   is back, and a word typed is saved.
+
+::: settled
+**The pen is built** 2026-11-30
+"You can build the pen toggle." The toggle is a round pen. It is filled
+with the ink while the page is edited, and has no fill while the page
+is read. `node test2/chrome.mjs` passes the 4 toggle checks with mouse
+clicks at the pen's centre, and 61 of 63 checks in all. The 2 that fail
+are the image rename's, as before.
+
+The report "once clicked, it does not toggle back" did not repeat: on
+the default template, each click turns editing off or on.
 :::

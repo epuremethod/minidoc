@@ -702,52 +702,60 @@ try {
       .filter((m) => m.sessionId === readTab.sessionId)
       .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && m.params.type === "error"))
       .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
-  const toggleText = () => readTab.evaluate(`document.querySelector(".editing__toggle")?.textContent ?? "none"`);
+  const toggleState = () =>
+    readTab.evaluate(`JSON.stringify({
+      pressed: document.querySelector(".editing__toggle")?.getAttribute("aria-pressed") ?? "none",
+      text: document.querySelector(".editing__toggle")?.textContent ?? "",
+      pen: document.querySelector(".editing__toggle svg") !== null,
+      editable: document.querySelector("article .editor")?.getAttribute("contenteditable"),
+      button: document.querySelector("article .front__button") !== null,
+    })`).then(JSON.parse);
+  /** A click with the mouse at the pen's centre, as a person makes it. */
+  const clickPen = async () => {
+    const at = JSON.parse(await readTab.evaluate(`(() => { const r = document.querySelector(".editing__toggle").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+    for (const type of ["mousePressed", "mouseReleased"]) await readTab.on("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+    await pause(300);
+  };
   const servedToggle = await fetch(`${toggle.base}a.html`).then((res) => res.text());
+  const penShown = await toggleState();
   report(
-    "the toggle shows after the hydration, as Read, and the page hydrates with no error",
-    (await toggleText()) === "Read" && !servedToggle.includes("editing__toggle") && toggleErrors().length === 0,
-    `${await toggleText()}, served with a toggle ${servedToggle.includes("editing__toggle")}, ${toggleErrors().join(" | ").slice(0, 300)}`,
+    "the pen shows after the hydration, pressed, with no text, and the page hydrates with no error",
+    penShown.pressed === "true" && penShown.pen && penShown.text === "" && !servedToggle.includes("editing__toggle") && toggleErrors().length === 0,
+    `${JSON.stringify(penShown)}, served with a toggle ${servedToggle.includes("editing__toggle")}, ${toggleErrors().join(" | ").slice(0, 300)}`,
   );
 
-  await readTab.evaluate(`document.querySelector(".editing__toggle").click()`);
-  await pause(200);
-  const reading = await readTab.evaluate(`JSON.stringify({
-    editable: document.querySelector("article .editor")?.getAttribute("contenteditable"),
-    button: document.querySelector("article .front__button") !== null,
-    toggle: document.querySelector(".editing__toggle").textContent,
-  })`);
+  await clickPen();
+  const read = await toggleState();
   await readTab.evaluate(`(() => { const el = ${blockOf("First paragraph")}; el.click(); })()`);
   await readTab.on("Input.insertText", { text: " lost" });
   await pause(600);
   const untouched = !toggledFile().includes("lost");
-  const read = JSON.parse(reading);
   report(
-    "a click on Read removes the editor and the margin button, and a key types nothing",
-    read.editable !== "true" && !read.button && read.toggle === "Edit" && untouched,
-    `${reading}, file untouched ${untouched}`,
+    "a click on the pen turns editing off: no editor, no margin button, the pen not pressed, and a key types nothing",
+    read.editable !== "true" && !read.button && read.pressed === "false" && untouched,
+    `${JSON.stringify(read)}, file untouched ${untouched}`,
   );
 
   writeFileSync(join(toggled, "a.md"), toggledFile().replace("First paragraph.", "First paragraph, from disk."));
   const landedReading = await waitFor(async () => (await readTab.evaluate(`document.querySelector("article")?.textContent.includes("from disk")`)) === true);
   report("a change on disk lands while editing is off", landedReading);
 
-  await readTab.on("Page.navigate", { url: `${toggle.base}b.html` });
-  await pause(1200);
-  const nextPage = await readTab.evaluate(`JSON.stringify({
-    toggle: document.querySelector(".editing__toggle")?.textContent,
-    editable: document.querySelector("article .editor")?.getAttribute("contenteditable"),
-  })`);
-  report("the next page opens as the last one was left", JSON.parse(nextPage).toggle === "Edit" && JSON.parse(nextPage).editable !== "true", nextPage);
-
-  await readTab.on("Page.navigate", { url: `${toggle.base}a.html` });
-  await pause(1200);
-  await readTab.evaluate(`document.querySelector(".editing__toggle").click()`);
-  await pause(200);
+  await clickPen();
+  const again = await toggleState();
   await caret(readTab.evaluate, "First paragraph");
   await readTab.on("Input.insertText", { text: " Kept." });
   const savedAgain = await waitFor(() => toggledFile().includes("from disk. Kept."));
-  report("a click on Edit brings the editor back, and a word typed is saved", (await toggleText()) === "Read" && savedAgain, JSON.stringify(toggledFile()));
+  report(
+    "a second click on the same page turns editing on again: the pen is pressed, and a word typed is saved",
+    again.pressed === "true" && again.editable === "true" && savedAgain,
+    `${JSON.stringify(again)} ${JSON.stringify(toggledFile())}`,
+  );
+
+  await clickPen();
+  await readTab.on("Page.navigate", { url: `${toggle.base}b.html` });
+  await pause(1200);
+  const nextPage = await toggleState();
+  report("the next page opens as the last one was left", nextPage.pressed === "false" && nextPage.editable !== "true", JSON.stringify(nextPage));
 
   // The drawer opens where the template places it, and Escape gives the focus back.
   const drawerTab = await tab();
