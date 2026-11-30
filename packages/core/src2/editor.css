@@ -141,11 +141,22 @@ article .footnote__number { display: inline-block; min-width: 1.5em; color: var(
 article .footnote__back { margin-left: .3em; text-decoration: none; }
 article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospace); font-weight: 400; }
 
-/* The frontmatter of a file, in a panel. The button sits in the right
+/* The toggle between reading and editing: a quiet pill, which the
+   template places. */
+.editing__toggle {
+  padding: .15rem .7rem; border: 1px solid var(--blocks-line); border-radius: 99px;
+  font: 600 .75rem/1.6 system-ui, sans-serif; color: var(--blocks-muted);
+  background: var(--blocks-surface); cursor: pointer;
+}
+.editing__toggle:hover, .editing__toggle:focus-visible { color: var(--blocks-ink); }
+
+/* The frontmatter of a file, in a drawer. The button sits in the right
    margin, at the file's first line, half seen while the pointer is over
-   the file, and fully seen on it or while its panel is open. The panel
-   opens above the text: one line for each key, its name then its field,
-   as the editor's FrontFields draws them (`data-front`, `data-kind`). */
+   the file, and fully seen on it or while its drawer is open. The drawer
+   opens above the text, or where the template's `data-component=
+   "frontmatter"` places it: one line for each key, its name then its
+   value, as the editor's FrontFields draws them (`data-front`,
+   `data-kind`). It stays in the page, and slides open on its rows. */
 .front { position: relative; }
 .front__button {
   position: absolute; left: calc(100% + .75rem); top: .2em; z-index: 2;
@@ -156,18 +167,35 @@ article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospac
 }
 .front:hover .front__button, .front:has(+ .editor__frame:hover) .front__button { opacity: .6; }
 .front__button:hover, .front__button:focus-visible, .front__button[aria-expanded="true"] { opacity: 1; color: var(--blocks-ink); }
+.front__drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.front__drawer[data-open] { grid-template-rows: 1fr; }
+.front__clip { overflow: hidden; min-height: 0; }
 .front__panel {
-  margin: 0 0 1rem; padding: .6rem .8rem;
+  margin: 0 0 1.25rem; padding: .9rem 1.25rem; border-radius: 8px;
   font: .85rem/1.4 system-ui, sans-serif; color: var(--blocks-ink);
-  background: var(--blocks-band); border: 1px solid var(--blocks-line); border-radius: 6px;
+  background: color-mix(in oklab, var(--blocks-band), var(--blocks-ink) 5%);
+  box-shadow: inset 0 1px 4px color-mix(in oklab, var(--blocks-ink) 8%, transparent);
 }
-.front__panel [data-frontmatter] { display: grid; gap: .35rem; }
-.front__panel [data-front] { display: grid; grid-template-columns: minmax(6rem, max-content) 1fr; align-items: center; gap: .75rem; }
-.front__panel [data-front] > span { color: var(--blocks-muted); font-weight: 600; }
+.front__panel [data-frontmatter] { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; align-items: baseline; }
+.front__panel [data-front] { display: contents; }
+.front__panel [data-front] > span { color: var(--blocks-muted); font-size: .75rem; font-weight: 600; }
 .front__panel input:not([type="checkbox"]) {
-  min-width: 0; padding: .25rem .45rem; border: 1px solid var(--blocks-line); border-radius: 4px;
-  font: inherit; color: var(--blocks-ink); background: var(--blocks-surface);
+  min-width: 0; padding: .1rem 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+  font: inherit; color: var(--blocks-ink); background: transparent; outline: none;
 }
+.front__panel input:not([type="checkbox"]):hover { border-bottom-color: var(--blocks-line); }
+.front__panel input:not([type="checkbox"]):focus { border-bottom-color: var(--blocks-muted); }
 .front__panel input[type="checkbox"] { justify-self: start; }
+/* A text is a line of markdown, and a list of texts a list of those lines:
+   no box, a thin underline on hover and on focus, as an input. */
+.front__panel [data-editor] {
+  display: block; min-width: 0; padding: .1rem 0; outline: none;
+  border-bottom: 1px solid transparent; color: var(--blocks-ink);
+}
+.front__panel [data-editor]:hover { border-bottom-color: var(--blocks-line); }
+.front__panel [data-editor]:focus { border-bottom-color: var(--blocks-muted); }
+.front__panel [data-kind="list"] ul { margin: 0; padding: 0 0 0 1rem; list-style: disc; }
+.front__panel [data-kind="list"] li::marker { color: var(--blocks-muted); font-size: .8em; }
 .front__panel [data-kind="source"] pre { margin: 0; font: .8rem/1.4 var(--mono, monospace); white-space: pre-wrap; color: var(--blocks-muted); }
+@media (prefers-reduced-motion: reduce) { .front__drawer { transition: none; } }
 @media (max-width: 900px) { .front__button { left: auto; right: 0; top: -1.6rem; } }

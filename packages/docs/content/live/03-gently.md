@@ -2112,3 +2112,172 @@ minidoc's blocks do: in the page, and in the editor with its source.
   same code.
 - No `config.yaml`, no var, no transform.
 :::
+
+### Step 15: read or edit, and the frontmatter drawer
+
+Today the editor turns on once the page hydrates, and stays on. A person
+who reads a page sees the grips, the margin buttons and the caret. And
+the frontmatter panel opens at one place only, above the file's text,
+in a box that looks like a form.
+
+#### A toggle between reading and editing
+
+```html
+<!-- index.html -->
+<header><div class="mode" data-component="editing"></div></header>
+```
+
+::: proposed
+**One value, `editing`, for the page, and a toggle that writes it**
+- minidoc keeps one tilia value for the page: `editing`. Each file of
+  the page, the head and each section, reads it and gives it as
+  `editable` to its `View` and to its frontmatter drawer. It replaces
+  the React state that each `Article` turns on after the hydration.
+- The server and the hydration draw with `editing` off, as now. So the
+  two give the same HTML.
+- minidoc gives the component `editing`: a button, "Edit" or "Read",
+  that shows only after the hydration. The default template has it at
+  the top right. A site places it in its `index.html`.
+- `editing` starts on, as today. A site whose template has no
+  `editing` element stays on.
+- The page keeps the choice for the site in `localStorage`, so the next
+  page opens as the last one was left. A browser with no storage
+  starts on.
+- With `editing` off, the page is the page that a reader sees: no
+  grip, no margin button, no caret. A change on disk still lands.
+
+Rejected: a key, such as `e`. A reader does not know it, and a key
+types into the page while editing. Rejected: a query, `?edit`. A link
+then carries the state.
+:::
+
+#### The frontmatter drawer
+
+```html
+<!-- index.html: the page's drawer in the header, a section's in its frame -->
+<header><div data-component="frontmatter"></div></header>
+<section>
+  <h2 data-front="title"></h2>
+  <div data-component="frontmatter"></div>
+  <slot></slot>
+</section>
+```
+
+::: proposed
+**The template places the drawer, and the drawer opens below its button**
+- An element with `data-component="frontmatter"` marks its place.
+  Outside the `<article>`, the first one holds the page's drawer. In a
+  section's frame, it holds the section's drawer. With no mark, the
+  drawer goes at the top of the file's text, as now.
+- The margin button, `.front__button`, opens and closes it. Escape
+  closes it and gives the focus back to the button.
+- The drawer stays in the page. It opens in about 220 ms, through
+  `grid-template-rows` from `0fr` to `1fr`. A closed drawer is
+  `inert`. With `prefers-reduced-motion`, it opens at once.
+- Its background is the band, 5% toward the ink, with a soft inset
+  shadow at its top. The keys are small, muted and bold, in a column.
+  A value is a line with no box: a thin underline shows on hover and
+  on focus. A list item has a small bullet. Dark mode follows the
+  variables.
+- With `editing` off, the drawer and its button do not show.
+
+Rejected: the brief's mark, an empty element with `data-frontmatter`.
+The editor's `FrontFields` already draws `data-frontmatter` on its
+fields, so `.front__panel [data-frontmatter]` would match both. A
+component name is the template's way to name a part of minidoc, as
+`contents` and `menu` do.
+:::
+
+```css
+.front__drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.front__drawer[data-open] { grid-template-rows: 1fr; }
+.front__drawer > div { overflow: hidden; }
+.front__panel {
+  margin: 0 0 1.25rem; padding: .9rem 1.25rem; border-radius: 8px;
+  background: color-mix(in oklab, var(--blocks-band), var(--blocks-ink) 5%);
+  box-shadow: inset 0 1px 4px color-mix(in oklab, var(--blocks-ink) 8%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .front__drawer { transition: none; } }
+```
+
+The shadow mixes the ink, with no colour written, so it follows the
+theme and dark mode.
+
+::: note
+**What the editor gives, in the editor session**
+- `editable` is a prop of `View`, `MarkdownField`, `FrontFields`,
+  `SectionEditor` and `Block`, today. The engine holds no `editable`. A new scenario: a
+  view whose `editable` turns false after it mounts shows the page as a
+  reader sees it.
+- Proposed, not yet agreed: in `FrontFields`, a text value becomes a
+  markdown line, so it can hold `$S^1$` or `*open*`. A list of texts
+  becomes a list of lines, `data-kind="list"`: Enter adds an item, and
+  Backspace removes or joins. A number, a date and a yes or no stay
+  inputs. A list of maps and a map stay YAML.
+
+The drawer's look for lines and lists waits for that change. The toggle
+and the drawer's place, open and close do not.
+:::
+
+The fixtures of step 15:
+
+- **`folder.test.yaml`**, 2 new scenarios: the default template has an
+  `editing` element, and a template's `editing` element, both drawn
+  empty by the server.
+- **`frames.test.yaml`**, 2 new scenarios: a `frontmatter` element in a
+  section's frame, and one outside the article, stay empty on the
+  server.
+
+Chrome checks:
+
+1. The toggle shows after the hydration, as "Read", and the page
+   hydrates with no error.
+2. A click on "Read" removes the editor and the margin button. A key
+   types nothing in the page.
+3. A change on disk lands while `editing` is off.
+4. The next page opens in the state of the last one.
+5. A click on "Edit" brings the editor back, and a word typed is saved.
+6. The margin button opens the drawer at the place of its frame.
+   Escape closes it, and the focus is on the button.
+7. A closed drawer is `inert`: Tab does not reach its fields.
+
+::: proposed
+**The steps of step 15**
+1. `editing`: the tilia value, the `editing` component, and each
+   `Article` reads it. The editor's `editable` prop is there already,
+   on `View`, `MarkdownField`, `FrontFields`, `SectionEditor` and
+   `Block`.
+2. The drawer: the place from `data-component="frontmatter"`, the
+   transition, `inert`, Escape.
+3. The drawer's look for lines and lists, once the editor's
+   `FrontFields` change lands.
+:::
+
+::: settled
+**Step 15 is built** 2026-11-30
+"You can build step 15." The 4 new scenarios pass, with the 289 tests
+of core. `node test2/chrome.mjs` passes the 7 checks above and 52 of the
+54 before them. The 2 that fail are the image rename's, as before this
+step.
+
+- `Editing.res` holds `editing` and the toggle. The default template
+  places the toggle at the top right, in `minidoc.css`.
+- Each file's editor reads `editing` once it has hydrated. The server
+  and the hydration draw with editing off, so they give the same HTML.
+- `data-component="frontmatter"` is a component of minidoc that draws
+  nothing. The page does not hydrate it: the file's drawer goes into it
+  through a portal.
+- The drawer's place is found as the drawer first draws. A first build
+  found it in an effect, and set a React state. After that state, a
+  field changed no file: the existing check of the frontmatter caught
+  it. The cause, in tilia or in the component, is not known.
+- The drawer's look: a field is a line with no box, underlined on hover
+  and on focus. Since the editor's `FrontFields` change (2026-11-30), a
+  text is a line of markdown, `[data-editor]`, and a list of texts a
+  list of lines with small muted bullets. The Chrome checks type in
+  these lines. A line's id starts with `block-`, as a block of the text
+  does: a check that finds a block by its text skips the drawer.
+
+Cost: the default template has one more element. A template of a site
+shows no toggle until it places `data-component="editing"`.
+:::

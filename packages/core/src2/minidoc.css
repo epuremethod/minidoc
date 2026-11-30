@@ -103,6 +103,10 @@ nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-left-co
   nav a[aria-current="page"] { border-bottom-color: var(--accent); }
 }
 
+/* ── The toggle between reading and editing, at the top right ─────────── */
+
+body > [data-component="editing"] { position: fixed; top: 1rem; right: 1rem; z-index: 3; }
+
 /* ── The footer: the previous and the next page ────────────────────────── */
 
 body > footer {

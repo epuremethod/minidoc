@@ -8,6 +8,9 @@ let builtin: dict<Part.component> = Dict.fromArray([
   ("contents", Contents.make),
   (Part.menu, Menu.make),
   ("pager", Pager.make),
+  (Editing.name, Editing.make),
+  // The place of a frontmatter drawer: empty, as the file's editor fills it.
+  (Article.drawerPlace, _ => React.null),
 ])
 
 /**

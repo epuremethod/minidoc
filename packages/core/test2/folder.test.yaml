@@ -462,3 +462,20 @@ examples:
       index.html: <html><head></head><body><p data-component="release"></p><article></article></body></html>
       a.md: "# First"
     error: "index.html names the component \"release\" with no data-file"
+
+  - scenario: the default template has the editing toggle's element, which the server draws empty
+    source:
+      a.md: "# First"
+    target:
+      a.html:
+        text:
+          'body > [data-component="editing"]': ""
+
+  - scenario: a template's editing element draws empty on the server, as the toggle shows only after the hydration
+    source:
+      index.html: <html><head></head><body><header><div class="mode" data-component="editing"></div></header><article></article></body></html>
+      a.md: "# First"
+    target:
+      a.html:
+        text:
+          header .mode: ""

@@ -8,9 +8,11 @@ import * as Island from "./Island.mjs";
 import * as Render from "./Render.mjs";
 import * as Article from "./Article.mjs";
 import * as Channel from "./Channel.mjs";
+import * as Editing from "./Editing.mjs";
 import * as Outline from "./Outline.mjs";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
+import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Client from "react-dom/client";
 import * as JsxRuntime from "react/jsx-runtime";
@@ -82,7 +84,8 @@ function start(components) {
   let outline = Tilia.tilia(Outline.make(carried.outline));
   let kit = Article.kitOf(carried.callouts, carried.pairs);
   let page = () => site.pages.find(page => page.href === current);
-  elements(`[` + Part.attribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
+  Editing.start(root);
+  elements(`[` + Part.attribute + `]`).filter(outside).filter(element => Primitive_object.notequal(element.getAttribute(Part.attribute), Article.drawerPlace)).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
     let part = Island.partOf(components, name, Primitive_option.fromNullable(element.getAttribute(Island.fileAttribute)));
     if (part.TAG !== "Ok") {
       return;

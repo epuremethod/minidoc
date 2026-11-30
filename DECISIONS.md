@@ -1655,3 +1655,13 @@ heading is the one its text opens with. A component requires `react` and
 braces with no escape. Refused: a script that draws the plates before
 the build. Cost: no `<meta name="description">`, and an old heading's
 place leads to its section, not to the heading.
+
+## 2026-11-30: Read or edit, one value for the page; the frontmatter drawer has a place
+
+`editing` is a tilia value for the page. Each file's editor reads it once
+it has hydrated, and the component `editing` toggles it. The page keeps
+the choice for the site in `localStorage`. `data-component="frontmatter"`
+places a file's drawer: in a section's frame, or outside the article for
+the page's own file. The drawer stays in the page, closed and `inert`.
+Refused: a key or a query to toggle editing; an empty `data-frontmatter`
+as the mark, as the editor's fields draw that attribute.

@@ -17,9 +17,9 @@ let make = (
   ~components: dict<Part.component>=Dict.make(),
 ) => {
   TiliaReact.useTilia()
-  let file = (path, ~prefix="") =>
+  let file = (path, ~prefix="", ~section=?) =>
     switch site.files->Dict.get(path) {
-    | Some({text, version}) => <Article key=path site kit root path prefix text version ?channel ?outline />
+    | Some({text, version}) => <Article key=path site kit root path prefix ?section text version ?channel ?outline />
     | None => React.null
     }
   let parts = outline->Option.getOr(Outline.make(Dict.make()))
@@ -32,7 +32,7 @@ let make = (
       {file(page.file)}
       {page.sections
       ->Array.map(section => {
-        let text = file(section.file, ~prefix=Outline.prefix(section))
+        let text = file(section.file, ~prefix=Outline.prefix(section), ~section=section.slug)
         switch frame {
         | Some(frame) =>
           <React.Fragment key=section.file>

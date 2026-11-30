@@ -122,6 +122,24 @@ const grid = "---\ntitle: Grid # the page's name\n---\n# Grid\n\nThe page has a 
 writeFileSync(join(tabled, "a.md"), grid);
 const table = { ...(await serve(tabled)), folder: tabled };
 
+// The folder of the toggle's checks: two pages in the default template, the
+// first with a frontmatter. And a folder whose template places each
+// drawer: the page's in its header, a section's in its frame.
+const toggled = mkdtempSync(join(tmpdir(), "minidoc-toggle-"));
+writeFileSync(join(toggled, "a.md"), "---\ntitle: Toggle\n---\n# Toggle\n\nFirst paragraph.\n");
+writeFileSync(join(toggled, "b.md"), "# Other\n");
+const toggle = { ...(await serve(toggled)), folder: toggled };
+const toggledFile = () => readFileSync(join(toggled, "a.md"), "utf8");
+const drawered = mkdtempSync(join(tmpdir(), "minidoc-drawer-"));
+mkdirSync(join(drawered, "api"));
+writeFileSync(
+  join(drawered, "index.html"),
+  '<!doctype html><html><head><title>t</title></head><body><header><div class="head-facts" data-component="frontmatter"></div></header><article><section class="entry"><h2 data-front="label"></h2><div class="facts" data-component="frontmatter"></div><slot></slot></section></article></body></html>',
+);
+writeFileSync(join(drawered, "api.md"), "---\nsections: api/*.md\neyebrow: API\n---\n# API\n");
+writeFileSync(join(drawered, "api/010-make.md"), "---\nlabel: make(gc?)\nsince: '1.0'\n---\nCreates a context.\n");
+const drawer = { ...(await serve(drawered)), folder: drawered };
+
 // The folder of the sections' checks: a copy of tilia's guide, from the
 // sibling repo, as it will be once tilia's website moves. The head names
 // the chapters with a glob, each chapter's title is its first heading, and
@@ -293,7 +311,7 @@ const { on, evaluate } = await tab();
 
 /** The first block whose text starts with `start`. A landed block may take a new id, so a check finds blocks by their text. */
 const blockOf = (start) =>
-  `[...document.querySelectorAll("article [id^='block-']")].find((b) => b.textContent.startsWith(${JSON.stringify(start)}))`;
+  `[...document.querySelectorAll("article [id^='block-']")].find((b) => !b.closest(".front") && b.textContent.startsWith(${JSON.stringify(start)}))`;
 
 /** Put the caret in the block whose text starts with `start`, at an offset of its text or at its end, and focus the editor. */
 const caret = (evaluate, start, offset) =>
@@ -325,6 +343,18 @@ const where = (evaluate) =>
     return block ? block.id + ":" + selection.anchorOffset : "none";
   })()`);
 const fileOf = (name) => readFileSync(join(folder, name), "utf8");
+/** Focus a frontmatter field's line, the first that `selector` finds, with the caret at its end; gives its text, or null. */
+const lineEnd = (selector) => `(() => {
+  const line = document.querySelector(${JSON.stringify(selector)});
+  if (!line) return null;
+  line.focus();
+  const range = document.createRange();
+  range.selectNodeContents(line);
+  range.collapse(false);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+  return line.textContent.replace(/\u200b/g, "");
+})()`;
 const waitFor = async (test, ms = 3000) => {
   for (let i = 0; i < ms / 100; i++) {
     if (await test()) return true;
@@ -639,24 +669,107 @@ try {
     return JSON.stringify({ margin: b.left >= t.right && b.top < t.top + 40 });
   })()`);
   await pause(200);
-  const titleField = await cells.evaluate(`(() => {
-    const input = document.querySelector('.front__panel [data-front="title"] input');
-    if (!input) return null;
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
-    return input.value;
-  })()`);
+  const titleField = await cells.evaluate(lineEnd('.front__panel [data-front="title"] [data-editor]'));
   await cells.on("Input.insertText", { text: " two" });
   const retitled = await waitFor(() => tableFile().startsWith("---\ntitle: Grid two # the page's name\n---\n"));
   await cells.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await cells.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await pause(200);
-  const closedPanel = await cells.evaluate(`document.querySelector(".front__panel") === null`);
+  const closedPanel = await cells.evaluate(`document.querySelector(".front__drawer[data-open]") === null`);
   report(
     "the frontmatter opens in a panel from a button in the margin, a field writes the file and keeps its comment, and Escape closes it",
     fronted !== "none" && JSON.parse(fronted).margin && titleField === "Grid" && retitled && closedPanel,
     `${fronted}, field ${titleField}, closed ${closedPanel}: ${JSON.stringify(tableFile())}`,
   );
+
+  // ── Read or edit ─────────────────────────────────────────────────────
+  const readTab = await tab();
+  await readTab.on("Page.navigate", { url: `${toggle.base}a.html` });
+  await pause(1200);
+  const toggleErrors = () =>
+    messages
+      .filter((m) => m.sessionId === readTab.sessionId)
+      .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && m.params.type === "error"))
+      .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+  const toggleText = () => readTab.evaluate(`document.querySelector(".editing__toggle")?.textContent ?? "none"`);
+  const servedToggle = await fetch(`${toggle.base}a.html`).then((res) => res.text());
+  report(
+    "the toggle shows after the hydration, as Read, and the page hydrates with no error",
+    (await toggleText()) === "Read" && !servedToggle.includes("editing__toggle") && toggleErrors().length === 0,
+    `${await toggleText()}, served with a toggle ${servedToggle.includes("editing__toggle")}, ${toggleErrors().join(" | ").slice(0, 300)}`,
+  );
+
+  await readTab.evaluate(`document.querySelector(".editing__toggle").click()`);
+  await pause(200);
+  const reading = await readTab.evaluate(`JSON.stringify({
+    editable: document.querySelector("article .editor")?.getAttribute("contenteditable"),
+    button: document.querySelector("article .front__button") !== null,
+    toggle: document.querySelector(".editing__toggle").textContent,
+  })`);
+  await readTab.evaluate(`(() => { const el = ${blockOf("First paragraph")}; el.click(); })()`);
+  await readTab.on("Input.insertText", { text: " lost" });
+  await pause(600);
+  const untouched = !toggledFile().includes("lost");
+  const read = JSON.parse(reading);
+  report(
+    "a click on Read removes the editor and the margin button, and a key types nothing",
+    read.editable !== "true" && !read.button && read.toggle === "Edit" && untouched,
+    `${reading}, file untouched ${untouched}`,
+  );
+
+  writeFileSync(join(toggled, "a.md"), toggledFile().replace("First paragraph.", "First paragraph, from disk."));
+  const landedReading = await waitFor(async () => (await readTab.evaluate(`document.querySelector("article")?.textContent.includes("from disk")`)) === true);
+  report("a change on disk lands while editing is off", landedReading);
+
+  await readTab.on("Page.navigate", { url: `${toggle.base}b.html` });
+  await pause(1200);
+  const nextPage = await readTab.evaluate(`JSON.stringify({
+    toggle: document.querySelector(".editing__toggle")?.textContent,
+    editable: document.querySelector("article .editor")?.getAttribute("contenteditable"),
+  })`);
+  report("the next page opens as the last one was left", JSON.parse(nextPage).toggle === "Edit" && JSON.parse(nextPage).editable !== "true", nextPage);
+
+  await readTab.on("Page.navigate", { url: `${toggle.base}a.html` });
+  await pause(1200);
+  await readTab.evaluate(`document.querySelector(".editing__toggle").click()`);
+  await pause(200);
+  await caret(readTab.evaluate, "First paragraph");
+  await readTab.on("Input.insertText", { text: " Kept." });
+  const savedAgain = await waitFor(() => toggledFile().includes("from disk. Kept."));
+  report("a click on Edit brings the editor back, and a word typed is saved", (await toggleText()) === "Read" && savedAgain, JSON.stringify(toggledFile()));
+
+  // The drawer opens where the template places it, and Escape gives the focus back.
+  const drawerTab = await tab();
+  await drawerTab.on("Page.navigate", { url: `${drawer.base}api.html` });
+  await pause(1500);
+  const placedDrawers = await drawerTab.evaluate(`JSON.stringify({
+    head: document.querySelector("header .head-facts > .front__drawer") !== null,
+    section: document.querySelector("section#make .facts > .front__drawer") !== null,
+    closedInert: [...document.querySelectorAll(".front__drawer")].every((d) => d.inert && !d.hasAttribute("data-open")),
+  })`);
+  const sectionButton = `document.querySelector("section#make .front__button")`;
+  await drawerTab.evaluate(`${sectionButton}.click()`);
+  await pause(400);
+  const drawerOpened = await drawerTab.evaluate(`(() => {
+    const drawer = document.querySelector("section#make .facts > .front__drawer");
+    const line = drawer?.querySelector('[data-front="since"] [data-editor]');
+    line?.focus();
+    return JSON.stringify({ open: drawer?.hasAttribute("data-open"), inert: drawer?.inert, since: line?.textContent.replace(/\u200b/g, ""), height: drawer?.getBoundingClientRect().height });
+  })()`);
+  await drawerTab.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await drawerTab.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await pause(400);
+  const drawerClosed = await drawerTab.evaluate(`JSON.stringify({
+    open: document.querySelector("section#make .front__drawer").hasAttribute("data-open"),
+    focus: document.activeElement === ${sectionButton},
+  })`);
+  const places = JSON.parse(placedDrawers), open = JSON.parse(drawerOpened), shut = JSON.parse(drawerClosed);
+  report(
+    "the margin button opens the drawer at the place of its frame, and Escape closes it and gives the focus back",
+    places.head && places.section && open.open && !open.inert && open.since === "1.0" && open.height > 0 && !shut.open && shut.focus,
+    `${placedDrawers} ${drawerOpened} ${drawerClosed}`,
+  );
+  report("a closed drawer is inert: Tab does not reach its fields", places.closedInert, placedDrawers);
 
   // ── A page of several files ──────────────────────────────────────────
   if (chapters.length === 0) {
@@ -699,7 +812,8 @@ try {
     // The caret at the end of the first block of a section that starts with `start`.
     const caretIn = (slug, start) =>
       book.evaluate(`(() => {
-        const el = [...document.querySelectorAll("section#${slug} [id^='block-']")].find((b) => b.textContent.replace(/\u200b/g, "").startsWith(${JSON.stringify(start)}));
+        // A line of a frontmatter drawer has an id that starts with block- too: it is not a block of the text.
+        const el = [...document.querySelectorAll("section#${slug} [id^='block-']")].find((b) => !b.closest(".front") && b.textContent.replace(/\u200b/g, "").startsWith(${JSON.stringify(start)}));
         if (!el) return false;
         el.closest("[contenteditable=true]").focus();
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -783,16 +897,9 @@ try {
 
     // A value typed in the head's frontmatter panel shows in the template's
     // `data-front` element at the key press, before the file is saved.
-    const eyebrowField = await book.evaluate(`(() => {
-      document.querySelector("article .front__button").click();
-      return new Promise((resolve) => setTimeout(() => {
-        const input = document.querySelector('.front__panel [data-front="eyebrow"] input');
-        if (!input) return resolve(null);
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
-        resolve(input.value);
-      }, 100));
-    })()`);
+    await book.evaluate(`document.querySelector("article .front__button").click()`);
+    await pause(300);
+    const eyebrowField = await book.evaluate(lineEnd('.front__panel [data-front="eyebrow"] [data-editor]'));
     await book.on("Input.insertText", { text: " beta" });
     const early = await book.evaluate(`new Promise((resolve) => setTimeout(() => resolve(document.querySelector(".eyebrow").textContent), 60))`);
     const unsaved = !readFileSync(join(guided, "guide.md"), "utf8").includes("v6.x beta");
@@ -1160,6 +1267,8 @@ try {
   changing.child.kill();
   kinds.child.kill();
   code.child.kill();
+  toggle.child.kill();
+  drawer.child.kill();
   statics.close();
 }
 process.exit(results.every(Boolean) ? 0 : 1);

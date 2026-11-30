@@ -96,8 +96,13 @@ let start = (components: dict<Part.component>) =>
     let outline: Outline.t = Tilia.tilia(Outline.make(outline))
     let kit = Article.kitOf(callouts, ~pairs)
     let page = () => site.pages->Array.find(page => page.href == current)
-    // A part in a section's frame hydrates with the article.
-    elements(`[${Part.attribute}]`)->Array.filter(outside)->Array.forEach(element =>
+    Editing.start(~root)
+    // A part in a section's frame hydrates with the article. The place of a
+    // drawer is not a root: the file's editor fills it.
+    elements(`[${Part.attribute}]`)
+    ->Array.filter(outside)
+    ->Array.filter(element => element->attributeOf(Part.attribute) != Nullable.make(Article.drawerPlace))
+    ->Array.forEach(element =>
       element
       ->attributeOf(Part.attribute)
       ->Nullable.toOption

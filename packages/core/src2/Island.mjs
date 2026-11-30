@@ -4,7 +4,9 @@ import * as Menu from "./Menu.mjs";
 import * as Part from "./Part.mjs";
 import * as Site from "./Site.mjs";
 import * as Pager from "./Pager.mjs";
+import * as Article from "./Article.mjs";
 import * as Changes from "./Changes.mjs";
+import * as Editing from "./Editing.mjs";
 import * as Contents from "./Contents.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as JsxRuntime from "react/jsx-runtime";
@@ -21,6 +23,14 @@ let builtin = Object.fromEntries([
   [
     "pager",
     Pager.make
+  ],
+  [
+    Editing.name,
+    Editing.make
+  ],
+  [
+    Article.drawerPlace,
+    param => null
   ]
 ]);
 

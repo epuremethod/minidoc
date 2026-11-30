@@ -5,14 +5,17 @@ import * as Tilia from "tilia/src/Tilia.mjs";
 import * as React from "react";
 import * as Channel from "./Channel.mjs";
 import * as Colours from "./Colours.mjs";
+import * as Editing from "./Editing.mjs";
 import * as Outline from "./Outline.mjs";
 import * as Picture from "./Picture.mjs";
+import * as ReactDom from "react-dom";
 import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
 import * as Page$Editor from "@epure/editor/src/domain/feature/Page.mjs";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Live$MinidocLive from "@minidoc/live/src/Live.mjs";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
+import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Rule$TiliaEditor from "@tilia/editor/src/view/Rule.mjs";
 import * as View$TiliaEditor from "@tilia/editor/src/view/View.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
@@ -126,45 +129,94 @@ function engineOptions(param, drawn) {
   };
 }
 
+let selectPlace = ((section) => {
+  const mark = '[data-component="frontmatter"]'
+  if (section !== undefined) return document.getElementById(section)?.querySelector(mark) ?? null
+  return [...document.querySelectorAll(mark)].find((one) => !one.closest('[data-minidoc="article"]')) ?? null
+});
+
+let drawerProps = ((open) => ({ className: "front__drawer", "data-open": open ? "" : undefined, inert: !open }));
+
 function Article$Front(props) {
+  let section = props.section;
   let notes = props.notes;
   TiliaReact.useTilia();
   let match = React.useState(() => false);
   let setOpened = match[1];
   let opened = match[0];
+  let match$1 = React.useState(() => {});
+  let setPlace = match$1[1];
+  let place = match$1[0];
+  React.useEffect(() => {
+    setPlace(param => Primitive_option.fromNullable(selectPlace(section)));
+  }, []);
+  let button = React.useRef(null);
   let json = notes.json;
-  let match$1 = Object.keys(json);
-  if (match$1.length !== 0) {
-    return JsxRuntime.jsxs("div", {
-      children: [
-        JsxRuntime.jsx("button", {
-          children: "Frontmatter",
-          "aria-expanded": opened,
-          className: "front__button",
-          type: "button",
-          onClick: param => setOpened(opened => !opened)
-        }),
-        opened ? JsxRuntime.jsx("div", {
-            children: JsxRuntime.jsx(FrontFields$TiliaEditor.make, {
-              engine: notes
-            }),
-            className: "front__panel",
-            onKeyDown: event => {
-              if (event.key === "Escape") {
-                return setOpened(param => false);
-              }
-            }
-          }) : null
-      ],
-      className: "front"
-    });
-  } else {
+  let match$2 = Object.keys(json);
+  if (match$2.length === 0) {
     return null;
   }
+  let drawer = React.createElement("div", drawerProps(opened), JsxRuntime.jsx("div", {
+    children: JsxRuntime.jsx("div", {
+      children: JsxRuntime.jsx(FrontFields$TiliaEditor.make, {
+        engine: notes
+      }),
+      className: "front__panel",
+      onKeyDown: event => {
+        if (event.key === "Escape") {
+          setOpened(param => false);
+          return Stdlib_Option.forEach(Primitive_option.fromNullable(button.current), prim => {
+            prim.focus();
+          });
+        }
+      }
+    }),
+    className: "front__clip"
+  }));
+  return JsxRuntime.jsxs("div", {
+    children: [
+      JsxRuntime.jsx("button", {
+        children: "Frontmatter",
+        ref: Primitive_option.some(button),
+        "aria-expanded": opened,
+        className: "front__button",
+        type: "button",
+        onClick: param => setOpened(opened => !opened)
+      }),
+      place !== undefined ? ReactDom.createPortal(drawer, Primitive_option.valFromOption(place)) : drawer
+    ],
+    className: "front"
+  });
 }
 
 let Front = {
   make: Article$Front
+};
+
+function Article$Shown(props) {
+  let notes = props.notes;
+  TiliaReact.useTilia();
+  let editable = props.mounted && Editing.state.on;
+  return JsxRuntime.jsxs(JsxRuntime.Fragment, {
+    children: [
+      editable ? JsxRuntime.jsx(Article$Front, {
+          notes: notes,
+          section: props.section
+        }) : null,
+      JsxRuntime.jsx(View$TiliaEditor.make, {
+        state: notes.state,
+        storage: notes.storage,
+        paste: props.paste,
+        editable: editable,
+        prefix: props.prefix,
+        highlight: props.highlight
+      })
+    ]
+  });
+}
+
+let Shown = {
+  make: Article$Shown
 };
 
 function Article(props) {
@@ -251,10 +303,9 @@ function Article(props) {
     };
   }), []);
   let match = React.useState(() => false);
-  let setEditable = match[1];
-  let editable = match[0];
+  let setMounted = match[1];
   React.useEffect(() => {
-    setEditable(param => true);
+    setMounted(param => true);
   }, []);
   React.useEffect(() => Stdlib_Option.map(channel, channel => {
     let save = () => {
@@ -419,20 +470,13 @@ function Article(props) {
       unasked();
     };
   }), []);
-  return JsxRuntime.jsxs(JsxRuntime.Fragment, {
-    children: [
-      editable ? JsxRuntime.jsx(Article$Front, {
-          notes: notes
-        }) : null,
-      JsxRuntime.jsx(View$TiliaEditor.make, {
-        state: state,
-        storage: storage,
-        paste: paste,
-        editable: editable,
-        prefix: __prefix_value,
-        highlight: kit.highlight
-      })
-    ]
+  return JsxRuntime.jsx(Article$Shown, {
+    notes: notes,
+    mounted: match[0],
+    section: props.section,
+    prefix: __prefix_value,
+    paste: paste,
+    highlight: kit.highlight
   });
 }
 
@@ -443,6 +487,8 @@ let Markdown;
 let Rule;
 
 let Live;
+
+let drawerPlace = "frontmatter";
 
 let make = Article;
 
@@ -461,7 +507,11 @@ export {
   bytesOf,
   nameFor,
   engineOptions,
+  drawerPlace,
+  selectPlace,
+  drawerProps,
   Front,
+  Shown,
   make,
 }
 /* plain Not a pure module */

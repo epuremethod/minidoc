@@ -247,3 +247,40 @@ examples:
       index.html: <html><head></head><body><article><section class="one"></section><section class="two"></section></article></body></html>
       api.md: "# API"
     error: the template "default" of index.html keeps two <section> frames in its <article>
+
+  - scenario: a frontmatter element in a section's frame stays empty in each section, as the place of that section's drawer
+    source:
+      index.html: |-
+        <html><head></head><body><article>
+        <section class="entry"><h2 data-front="label"></h2><div class="facts" data-component="frontmatter"></div><slot></slot></section>
+        </article></body></html>
+      api.md: |-
+        ---
+        sections: api/*.md
+        ---
+        # API
+      api/010-make.md: |-
+        ---
+        label: make(gc?)
+        ---
+        Creates a context.
+    target:
+      api.html:
+        article: [API, Creates a context.]
+        text:
+          section#make .facts: ""
+        count:
+          section#make .facts: 1
+
+  - scenario: a frontmatter element outside the article stays empty, as the place of the page's drawer
+    source:
+      index.html: <html><head></head><body><header><div class="facts" data-component="frontmatter"></div></header><article></article></body></html>
+      a.md: |-
+        ---
+        title: First
+        ---
+        Some text.
+    target:
+      a.html:
+        text:
+          header .facts: ""

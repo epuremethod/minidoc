@@ -113,43 +113,101 @@ external heard: JSON.t => heard = "%identity"
 /** The engine's options: minidoc's blocks, and the rules that draw them. */
 let engineOptions = ({blocks}: kit, drawn): Markdown.options => {blocks: [blocks, {rules: drawn}]}
 
+/** The name of the element that marks the place of a file's frontmatter drawer in the template. */
+let drawerPlace = "frontmatter"
+
+let selectPlace: option<string> => Nullable.t<Dom.element> = %raw(`(section) => {
+  const mark = '[data-component="frontmatter"]'
+  if (section !== undefined) return document.getElementById(section)?.querySelector(mark) ?? null
+  return [...document.querySelectorAll(mark)].find((one) => !one.closest('[data-minidoc="article"]')) ?? null
+}`)
+let drawerProps: bool => {..} = %raw(`(open) => ({ className: "front__drawer", "data-open": open ? "" : undefined, inert: !open })`)
+@send external focus: Dom.element => unit = "focus"
+
 /**
- The frontmatter of a file, in a panel. A file with a frontmatter shows a
+ The frontmatter of a file, in a drawer. A file with a frontmatter shows a
  button in its margin, at its first line; a click opens the editor's
- fields above its text, and a second click or Escape closes them. A field
- changes the engine's value, which writes the frontmatter text and saves
- the file as a word does. Drawn once editing is on: the server and the
- hydration draw nothing here.
+ fields, and a second click or Escape closes them, and Escape gives the
+ focus back to the button. A field changes the engine's value, which
+ writes the frontmatter text and saves the file as a word does.
+
+ The template places the drawer with `data-component="frontmatter"`: in
+ a section's frame for that section, outside the article for the page's
+ own file. With no such element, the drawer opens above the file's text.
+ The drawer stays in the page, closed and `inert`, so it can slide open.
+ Drawn once editing is on: the server and the hydration draw nothing here.
  */
 module Front = {
   @react.component
-  let make = (~notes: Markdown.t<'front>) => {
+  let make = (~notes: Markdown.t<'front>, ~section: option<string>=?) => {
     TiliaReact.useTilia()
     let (opened, setOpened) = React.useState(() => false)
+    // The template's place for the drawer, found once the page has hydrated.
+    let (place, setPlace) = React.useState(() => None)
+    React.useEffect0(() => {
+      setPlace(_ => selectPlace(section)->Nullable.toOption)
+      None
+    })
+    let button = React.useRef(Nullable.null)
     let json: dict<JSON.t> = notes.json
     switch json->Dict.keysToArray {
     | [] => React.null
     | _ =>
-      <div className="front">
-        <button
-          type_="button"
-          className="front__button"
-          ariaExpanded=opened
-          onClick={_ => setOpened(opened => !opened)}>
-          {"Frontmatter"->React.string}
-        </button>
-        {opened
-          ? <div
+      let drawer = ReactDOM.createElement(
+        "div",
+        ~props=Obj.magic(drawerProps(opened)),
+        [
+          <div className="front__clip">
+            <div
               className="front__panel"
               onKeyDown={event =>
                 if ReactEvent.Keyboard.key(event) == "Escape" {
                   setOpened(_ => false)
+                  button.current->Nullable.toOption->Option.forEach(focus)
                 }}>
               <TiliaEditor.FrontFields engine=notes />
             </div>
-          : React.null}
+          </div>,
+        ],
+      )
+      <div className="front">
+        <button
+          type_="button"
+          className="front__button"
+          ref={ReactDOM.Ref.domRef(button)}
+          ariaExpanded=opened
+          onClick={_ => setOpened(opened => !opened)}>
+          {"Frontmatter"->React.string}
+        </button>
+        {switch place {
+        | Some(place) => ReactDOM.createPortal(drawer, place)
+        | None => drawer
+        }}
       </div>
     }
+  }
+}
+
+/**
+ The file's frontmatter drawer and its text, as the page's `editing` asks:
+ editing turns on once the file has hydrated, while the page is edited.
+ */
+module Shown = {
+  @react.component
+  let make = (
+    ~notes: Markdown.t<'front>,
+    ~mounted: bool,
+    ~section: option<string>,
+    ~prefix: string,
+    ~paste: option<View.paste>,
+    ~highlight: View.highlight,
+  ) => {
+    TiliaReact.useTilia()
+    let editable = mounted && Editing.state.on
+    <>
+      {editable ? <Front notes ?section /> : React.null}
+      <View state=notes.state storage=notes.storage editable prefix ?paste highlight />
+    </>
   }
 }
 
@@ -173,6 +231,8 @@ let make = (
   ~path: string,
   // What goes before each block's id: the head has none, a section its own.
   ~prefix: string="",
+  // The slug of the section this file is: its frame holds its drawer's place. None for the page's own file.
+  ~section: option<string>=?,
   ~text: string,
   ~version: int,
   ~channel: option<Channel.t>=?,
@@ -249,9 +309,9 @@ let make = (
       }
     })
   )
-  let (editable, setEditable) = React.useState(() => false)
+  let (mounted, setMounted) = React.useState(() => false)
   React.useEffect0(() => {
-    setEditable(_ => true)
+    setMounted(_ => true)
     None
   })
   React.useEffect0(() =>
@@ -335,8 +395,5 @@ let make = (
       }
     })
   )
-  <>
-    {editable ? <Front notes /> : React.null}
-    <View state storage editable prefix ?paste highlight=kit.highlight />
-  </>
+  <Shown notes mounted section prefix paste highlight=kit.highlight />
 }

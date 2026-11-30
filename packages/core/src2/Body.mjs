@@ -21,7 +21,7 @@ function Body(props) {
   let __root_value = __root !== undefined ? __root : "";
   let __components_value = __components !== undefined ? __components : ({});
   TiliaReact.useTilia();
-  let file = (path, prefixOpt) => {
+  let file = (path, prefixOpt, section) => {
     let prefix = prefixOpt !== undefined ? prefixOpt : "";
     let match = site.files[path];
     if (match !== undefined) {
@@ -31,6 +31,7 @@ function Body(props) {
         root: __root_value,
         path: path,
         prefix: prefix,
+        section: section,
         text: match.text,
         version: match.version,
         channel: channel,
@@ -48,9 +49,9 @@ function Body(props) {
   let page$1 = Outline.fronted(page, parts.fronts);
   return JsxRuntime.jsxs(JsxRuntime.Fragment, {
     children: [
-      file(page$1.file, undefined),
+      file(page$1.file, undefined, undefined),
       page$1.sections.map(section => {
-        let text = file(section.file, Outline.prefix(section));
+        let text = file(section.file, Outline.prefix(section), section.slug);
         if (frame !== undefined) {
           return JsxRuntime.jsx(React.Fragment, {
             children: Frame.draw(frame, section, text, (name, file) => {
