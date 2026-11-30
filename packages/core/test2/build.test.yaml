@@ -1,7 +1,7 @@
 feature: The build
 # For a person who puts a minidoc folder on a static host, as tiliajs.dev:
-# `minidoc build <folder> <out>` writes the site as plain files. A page is
-# what `dev` draws, with no editor, no React and no socket.
+# `minidoc build -o <out> <folder>` writes the site as plain files. A page is
+# what `live` draws, with no editor, no React and no socket.
 #
 # `source` is the folder, as file names and texts. `outside` holds files
 # next to the folder, and `links` makes symbolic links in the folder, each
@@ -187,7 +187,7 @@ examples:
       has: [guide.html]
       lacks: [index.html, guide.md, guide/01-first.md, components/menu.jsx, .env, .maia/notes.md, .maia/notes.html]
 
-  - scenario: a symbolic link is copied as the file it leads to
+  - scenario: a symbolic link is not followed, so the build writes its own llms.txt
     source:
       guide.md: "# The Guide"
     outside:
@@ -196,7 +196,7 @@ examples:
       llms.txt: ../tilia/llms.txt
     target:
       texts:
-        llms.txt: "# tilia, for agents"
+        llms.txt: "# site\n\n- [The Guide](guide.html)"
 
   - scenario: with no llms.txt, the build writes one from the menu and the descriptions
     source:

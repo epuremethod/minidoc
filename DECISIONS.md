@@ -1656,6 +1656,22 @@ braces with no escape. Refused: a script that draws the plates before
 the build. Cost: no `<meta name="description">`, and an old heading's
 place leads to its section, not to the heading.
 
+## 2026-11-30: One site from several fenced folders, and the commands live, dev and build -o
+
+`minidoc live docs ../ops`, `minidoc dev docs ../ops` and `minidoc build
+-o dist docs ../ops`. The first folder is the site; each other folder is
+in the site at its base name. Each read, write and watch of a page goes
+to its folder, `..` does not leave it, and no symbolic link is followed.
+`live` has the editor, and `minidoc <folder>` is `live`. `dev` draws the
+pages as the build does, and reloads them when a file changes. A file
+that a block or a component names outside the site, such as
+`../CHANGELOG.md`, is still read. Refused: the output folder last, as
+`minidoc build docs ../ops` would build over the content; the mounts in
+a frontmatter, as a file of the site would name paths outside it.
+**Breaking**: `minidoc build <folder> <out>` is now `minidoc build -o
+<out> <folder>`, and a symbolic link is no longer followed. minidoc's
+docs copy their four linked files before `dev` and `build`.
+
 ## 2026-11-30: Read or edit, one value for the page; the frontmatter drawer has a place
 
 `editing` is a tilia value for the page. Each file's editor reads it once

@@ -1,0 +1,68 @@
+feature: One site from several folders
+# For a person whose pages live in more than one folder, as control's
+# operations live beside its agent: `minidoc build -o <out> site extra`
+# builds one site. The first folder is the site; each other folder is in
+# the site at its base name. Each folder is fenced: the build follows no
+# symbolic link, and a write stays in its folder.
+#
+# A scenario is as in build.test.yaml. `outside` writes the other
+# folders, and `mounts` names them, by their path from the parent folder.
+background:
+  given: a build
+examples:
+  - scenario: a section of the site comes from a mounted folder, and its other files are copied under its name
+    source:
+      index.md: |-
+        ---
+        sections: extra/*.md
+        ---
+        # Usage
+    outside:
+      extra/a.md: |-
+        # Scan
+
+        The scanner reads the page.
+      extra/scan.png: png
+    mounts: [extra]
+    target:
+      has: [index.html, extra/scan.png]
+      lacks: [extra/a.md, extra/a.html]
+      pages:
+        index.html:
+          article: [Usage, Scan, The scanner reads the page.]
+
+  - scenario: a symbolic link in a mounted folder is not read
+    source:
+      index.md: |-
+        ---
+        sections: extra/*.md
+        ---
+        # Usage
+    outside:
+      extra/a.md: "# Scan"
+      secret/b.md: "# Secret"
+    links:
+      ../extra/b.md: ../secret/b.md
+    mounts: [extra]
+    target:
+      pages:
+        index.html:
+          article: [Usage, Scan]
+
+  - scenario: a folder whose name the site holds already is refused
+    source:
+      index.md: "# Usage"
+      extra/old.md: "# Old"
+    outside:
+      other/extra/a.md: "# Scan"
+    mounts: [other/extra]
+    error: the folder other/extra takes the name extra/, which site holds already
+
+  - scenario: two folders with the same base name are refused
+    source:
+      index.md: "# Usage"
+    outside:
+      one/extra/a.md: "# One"
+      two/extra/b.md: "# Two"
+    mounts: [one/extra, two/extra]
+    error: two folders take the name extra/ in the site

@@ -19,6 +19,7 @@ gives them more control. They learn a level only when they need it.
 | `styles.css` | the sober style, with your changes: other colours, a wider page, a table of your own |
 | `index.html` with `<article>` and `<nav>` | your page and your styles: the markdown in `<article>`, the links in `<nav>`, the rest as you wrote it |
 | `data-component` in `index.html`, and a `components/` folder | a part of your own in any element: the contents, a count of the pages, a diagram |
+| `components/<name>.block.js` | a block of your own, `::: <name>`: a drawing, a mockup, a card from a data file |
 | a React layout | everything |
 
 ### Level 0: a folder
@@ -2111,6 +2112,290 @@ minidoc's blocks do: in the page, and in the editor with its source.
   level 1 with minidoc's own `index.html`, so level 0 and level 1 are the
   same code.
 - No `config.yaml`, no var, no transform.
+:::
+
+### Step 13: blocks of the site's own
+
+17 of the 36 projects draw blocks of their own: radif's places and
+rules, muse's scores, maia's mockups, ding's phones, KaTeX. 13 of them
+wait for this step alone. radif's website waits for it too, after
+tilia's.
+
+A block of the site is a file in `components/`, named after the block.
+Its default export reads the rest of the opening line and the body, and
+gives HTML:
+
+```text
+site/
+  index.md
+  components/
+    phones.block.js   ← ::: phones
+    place.block.js    ← ::: place
+```
+
+```js
+// components/phones.block.js
+export default (info, body) => {
+  const paths = info.trim().split(/\s+/)
+  const frames = paths.map(path => `<iframe src="${path}" width="390" height="844"></iframe>`)
+  return `<figure class="phones">${frames.join("")}<figcaption>${body.trim()}</figcaption></figure>`
+}
+```
+
+```text
+::: phones screens/home.html screens/review.html
+Home, and the review of a list, on the same morning.
+:::
+```
+
+The page draws the HTML in place of the block. In the editor, the block
+is drawn as minidoc's blocks are: a click opens its source, and a change
+of the source draws it again.
+
+::: proposed
+**A file `components/<name>.block.js` adds the block `::: <name>`**
+- The default export is `(info, body, {read}) => html`. `info` is the
+  rest of the opening line, `body` the text up to `:::`. It is the
+  `render` of today's `extra`, so ding's `phones` and radif's fences
+  move with no change.
+- `read(path)` gives the text of a file, by its path from the page, as
+  the changelog block reads `CHANGELOG.md`. A path outside the folder
+  works. A file that is not there gives `undefined`.
+- The file imports what it needs: `@radif/drawings` and `katex` resolve
+  from the site's `node_modules`. `react` and `@minidoc/*` resolve from
+  minidoc, as for a component.
+- The site styles its blocks in `styles.css` or in its template, with
+  the theme's variables: `--blocks-ink`, `--blocks-line`, `--tone`. So a
+  block of the site looks like minidoc's blocks.
+- A name that is already a block or a callout of minidoc, such as
+  `states`, is refused with its name.
+- A block that throws shows its error in its place. The other blocks
+  and the editor keep working.
+- Every block starts with `:::`. A fence such as muse's
+  ```` ```score ```` becomes `::: score`.
+
+Rejected: a folder `blocks/`. minidoc's own site has `content/blocks/`,
+a folder of sections, and any site can name a folder of pages so.
+`components/` already holds the site's code, and `.block.js` tells a
+block from a component. Rejected: a block written in JSX. Each project
+has its block as a function that gives HTML today, and the editor
+draws the HTML as it is. Rejected: a `<meta>` for each block, as for
+callouts. A block is code, so it is a file.
+
+Cost: a block runs in Node and in the browser, as a component does. A
+block that reads the disk itself, with `fs`, does not build: it reads
+through `read`.
+:::
+
+::: technical
+**How the croquis builds them**
+- `Parts` finds `components/*.block.js` beside the `.jsx` files. esbuild
+  builds them in the same two bundles: for Node, to draw the pages, and
+  for the page. A change of a block file builds them again and reloads
+  the open pages, as for a component.
+- The kit of the site passes them to the blocks as `extra`, with the
+  callouts. `Blocks.res` gives `render` a third argument, the context
+  with `read`. This is not breaking: a `render` of two arguments
+  ignores it.
+- minidoc cannot read in the text which files a block of the site
+  reads. So the server records each path that `read` asks while it
+  draws a page. The page carries those files for its hydration, and
+  `dev` watches them. A change of one draws the page again.
+- The editor needs nothing new: `Live.read` already knows the names of
+  `extra`.
+:::
+
+What step 13 does not do:
+
+- **Data from a folder.** unicum's scenarios, ishq's media and radif's
+  YAML pipelines read many files. `read` takes one path.
+- **Inline syntax.** Math in a sentence, `$x$`, needs the editor's
+  inline syntax.
+
+The fixtures of step 13, in a new `core/test2/blocks.test.yaml`:
+
+1. `components/badge.block.js` draws `::: badge beta`: the page shows
+   its HTML in the article.
+2. The block gets the text of its body.
+3. A block reads `data/list.yaml` through `read` and draws a count. The
+   page carries the file.
+4. `components/states.block.js` is refused, with the name `states`.
+5. A block that throws shows its error in its place, and the text after
+   it draws.
+6. `minidoc build` gives the block's HTML in the built page.
+
+In `sync.test.yaml`, 2 new scenarios: a change of a block file reloads
+every page, and a change of a file that a block read sends the page
+again.
+
+Chrome checks, on a folder with ding's `phones` and a block that reads
+a file:
+
+1. The page hydrates with no error.
+2. A click on the block opens its source. A path typed in the source
+   adds a phone.
+3. A change of the file that the block reads shows in the page.
+4. A change of `components/phones.block.js` reloads the page with the
+   new block.
+
+::: proposed
+**The steps of step 13**
+1. `Blocks.res`: the third argument of `render`, with `read`.
+2. `Parts` builds `components/*.block.js`, and the kit passes them as
+   `extra`. The refusals.
+3. The server records the files that a block reads, the page carries
+   them, and `dev` watches them.
+4. ding's `phones` moves to `components/phones.block.js`, as the first
+   real block.
+:::
+
+### Step 14: one site from several folders
+
+Control keeps its operations as markdown files in
+`extension/plugin/skills/control/operations/`. Its agent reads them
+there. Its docs site must show them as sections of `01-usage.md`. Today
+a symbolic link puts the folder in the site: `build` follows it, and
+`dev` does not. A `sections` glob cannot leave the folder either. The
+content must stay in known folders, for safety: no symbolic link, and
+no `..` in a glob.
+
+```sh
+minidoc live docs ../extension/plugin/skills/control/operations
+minidoc build -o dist docs ../extension/plugin/skills/control/operations
+```
+
+```yaml
+# docs/01-usage.md
+sections: [usage/*.md, operations/*.md]
+```
+
+The page shows each operation as a section. An edit of a section in
+the page writes the file in `extension/`, and a change of that file
+lands in the page.
+
+::: proposed
+**The first folder is the site, and each other folder is mounted at its name**
+- The first folder is the main one: `index.md`, the template,
+  `styles.css`, `components/`.
+- Each other folder is in the site at its base name:
+  `../extension/plugin/skills/control/operations` is `operations/`.
+- `operations/01-scanner.md` is `01-scanner.md` in the second folder.
+  Each read, each write of the editor and the watcher go to the right
+  folder.
+- Each folder is fenced. A page's read or write stays in its folder,
+  `..` does not leave it, and minidoc follows no symbolic link, in
+  `live`, in `dev` and in `build`. A file that a block or a component
+  names outside the site, as `::: changelog ../CHANGELOG.md` or a
+  `data-file`, is still read, as steps 6 and 11 settled.
+- minidoc refuses, with the reason, a mount name that is also a folder
+  of the main folder, and two folders with the same base name.
+
+Rejected: the other folders in the frontmatter of `index.md`. Then a
+file of the site names paths outside it, and the site is not fenced.
+The command is the person's choice, the files are not. Rejected: a
+symbolic link. `dev` does not follow it, and a link in a folder can
+lead anywhere.
+
+Cost: `build` stops following symbolic links. A site that uses one
+today mounts the folder. minidoc's own site has four links:
+`llms.txt` and `llms-full.txt` to `core/dist`, `viewer.js` and
+`themes/graphic.css` to `blocks`. A mount does not fit them: it puts a
+file under its folder's name, and `llms.txt` must stay at the root. So
+`pnpm dev` and `pnpm build` copy the four files first.
+**Breaking**
+:::
+
+::: proposed
+**Three commands: `live`, `dev` and `build -o`**
+
+| Command | What it does |
+| --- | --- |
+| `minidoc live docs ../ops` | serves the site with the editor: a change in the page writes the file |
+| `minidoc dev docs ../ops` | serves the site with no editor, as `build` draws it: a change on disk reloads the page |
+| `minidoc build -o dist docs ../ops` | writes the site as plain files into `dist`; `--output dist` is the same |
+
+`minidoc docs`, with no command, is `minidoc live docs`. A folder named
+`live`, `dev` or `build` is written `./live`.
+
+Rejected: the output folder last, `minidoc build docs ../ops dist`.
+`minidoc build docs ../ops` then builds into `../ops`, on top of the
+content. Rejected: the output folder second. `-o` says what it is, so
+each other argument is a folder of the site.
+
+Cost: `minidoc build <folder> <out>` becomes `minidoc build -o <out>
+<folder>`. The scripts of minidoc's docs and `chrome.mjs` change.
+**Breaking**
+:::
+
+::: technical
+**How the croquis maps a path to its folder**
+- One function, `Roots.locate`, maps a path of the site to its folder
+  and its file, or refuses it. `cli.mjs` builds the roots from the
+  arguments, and `build.mjs` and `serve.mjs` read and write through
+  them.
+- The walk of each folder keeps the files and the folders, and skips
+  each symbolic link, in `build` and in `serve`.
+- `dev` draws each page as `build` does, and sends a reload when a file
+  changes.
+:::
+
+The fixtures of step 14:
+
+- **`roots.test.yaml`**, 4 new scenarios: a section from a mounted
+  folder, its other files copied under its name; a symbolic link in a
+  mounted folder not read; a folder whose name the site holds already,
+  refused; two folders with the same base name, refused.
+- **`served.test.yaml`**, 1 new scenario: a mounted folder gives its
+  sections and its files under its name, and neither a symbolic link in
+  it nor a path with `..` is served.
+- **`build.test.yaml`**: the symbolic link's scenario changes. The link
+  is not followed, so the build writes its own `llms.txt`.
+
+Chrome checks, on a site whose page takes its sections from a second
+folder:
+
+1. `minidoc live`: a word typed in the section is saved to the file in
+   the second folder.
+2. `minidoc dev`: the page has no editor and no client, and a change of
+   the mounted file reloads it.
+
+::: proposed
+**The steps of step 14**
+1. The commands in `cli.mjs`: `live`, `dev`, `build -o`.
+2. `Roots`: the mounts, their refusals, and the walk with no symbolic
+   link.
+3. `build.mjs` and `serve.mjs` read and write through `Roots`.
+4. `dev`: the pages with no editor, and the reload.
+5. minidoc's docs scripts and `chrome.mjs` take the new commands. Then
+   control changes its two scripts and removes its link.
+:::
+
+::: settled
+**Step 14 is built** 2026-11-30
+"You can build step 14." The 5 new scenarios and the changed one pass,
+with the 160 fixtures of core. The 2 Chrome checks above pass: 61 of
+the 63 Chrome checks pass, and the 2 that fail are the image rename's.
+
+- `core/src2/roots.mjs` holds the folders: `make` refuses a mount,
+  `locate` maps a path of the site to its file, `reach` refuses a way
+  through a symbolic link, and `walk` reads every folder with no link.
+- `cli.mjs` reads `live`, `dev` and `build -o` (or `--output`).
+- `serve.mjs` watches each folder. `dev` draws each page as the build
+  does, with a small script that reloads it on a change, and when the
+  server answers again after a restart.
+- A write of the editor, a stored image and a renamed image go to the
+  folder of their path, and are refused when the way holds a link.
+- minidoc's docs copy their four linked files with `bin/copies.mjs`
+  before `dev` and `build`. The copies are not tracked.
+
+Changed from the proposal: the fence covers a page's files, not the
+files that a block or a component names. minidoc's own site reads the
+blocks' fixtures in `../../blocks/test`, and a changelog block reads
+`../CHANGELOG.md`.
+
+Cost: the four links of the docs are still in git, as links. The commit
+of this step removes them. A change of `blocks/viewer.js` reaches the
+docs at the next `dev`.
 :::
 
 ### Step 15: read or edit, and the frontmatter drawer

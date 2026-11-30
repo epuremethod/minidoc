@@ -1,15 +1,16 @@
-// `minidoc build <folder> <out>`: the site as plain files, for any static
-// host. Each page is what `dev` draws, with no editor, no React and no
-// socket; each other file of the folder is copied at its place, a symbolic
-// link as the file it leads to. The build writes a new folder next to
-// `<out>`, then puts it in place of `<out>`: a refused folder leaves `<out>`
-// as it was.
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+// `minidoc build -o <out> <folder> [folders...]`: the site as plain files,
+// for any static host. Each page is what `live` draws, with no editor, no
+// React and no socket; each other file of the folders is copied at its
+// place. A symbolic link is not followed. The build writes a new folder
+// next to `<out>`, then puts it in place of `<out>`: a refused folder
+// leaves `<out>` as it was.
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Render from "./Render.mjs";
 import * as Site from "./Site.mjs";
 import * as Parts from "./parts.mjs";
+import * as Roots from "./roots.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const blocks = fileURLToPath(new URL("../../blocks/", import.meta.url));
@@ -28,25 +29,6 @@ const llmsFile = "llms.txt";
 /** A file the build does not copy: a page, the template, a component, or a file `dev` alone needs. */
 const kept = (name) =>
   !name.endsWith(".md") && name !== Render.templateFile && !name.startsWith(Site.componentsFolder);
-
-/**
- The files of a folder at any depth, by their path from it, a symbolic link
- as the file or the folder it leads to. A name that starts with a dot,
- `node_modules`, and the folder `skip` are not read.
- */
-async function walk(folder, skip, under = "") {
-  const entries = await readdir(join(folder, under), { withFileTypes: true }).catch(() => []);
-  const found = [];
-  for (const entry of entries) {
-    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-    const path = join(folder, under, entry.name);
-    if (path === skip) continue;
-    const kind = entry.isSymbolicLink() ? await stat(path).catch(() => null) : entry;
-    if (kind?.isDirectory()) found.push(...(await walk(folder, skip, `${under}${entry.name}/`)));
-    else if (kind?.isFile()) found.push(under + entry.name);
-  }
-  return found.sort();
-}
 
 /** The text a frontmatter value shows, or none. */
 const scalar = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : undefined);
@@ -68,28 +50,33 @@ function llms(site, template, folder) {
 }
 
 /**
- Build the folder `folder` into `out`, both relative to `from`. Throws the
- reason when the build is refused: then nothing is written.
+ Build the folders into `out`, all relative to `from`: the main folder,
+ then the others, each mounted at its base name. Throws the reason when the
+ build is refused: then nothing is written.
  */
-export async function build(folder, out, { from = process.cwd() } = {}) {
-  const root = resolve(from, folder);
+export async function build(folders, out, { from = process.cwd() } = {}) {
+  const roots = Roots.make([folders].flat(), { from });
+  const root = roots.main;
   const target = resolve(from, out);
+  const all = [folders].flat();
   if (target === root) throw new Error(`the output folder ${out} is the folder itself`);
-  if (root.startsWith(target + sep)) throw new Error(`the output folder ${out} holds the folder ${folder}`);
+  if (Roots.around(roots, target)) throw new Error(`the output folder ${out} holds the folder ${all.join(", ")}`);
+  if (roots.mounts.some((one) => one.dir === target)) throw new Error(`the output folder ${out} is a folder of the site`);
 
-  const names = await walk(root, target);
+  const names = await Roots.walk(roots, { skip: target });
   const synced = (name) =>
     Site.isMarkdown(name) || name === Render.templateFile || name === Site.stylesFile || Site.isComponent(name);
   const texts = Object.fromEntries(
     await Promise.all(
-      names.map(async (name) => [name, synced(name) ? await readFile(join(root, name), "utf8") : ""]),
+      names.map(async (name) => [name, synced(name) ? await readFile(Roots.locate(roots, name), "utf8") : ""]),
     ),
   );
   for (const name of Object.keys(texts)) if (!synced(name) && !Site.isImage(name)) delete texts[name];
-  // The files a block or a component reads, in the folder or outside it.
+  // The files a block or a component reads: a path of the site in its
+  // folder, any other path from the main folder.
   for (const path of Render.needs(texts, texts[Render.templateFile])) {
     if (Site.isMarkdown(path) && texts[path] !== undefined) continue;
-    const text = await readFile(resolve(root, path), "utf8").catch(() => undefined);
+    const text = await readFile(Roots.locate(roots, path) ?? resolve(root, path), "utf8").catch(() => undefined);
     if (text !== undefined) texts[path] = text;
   }
 
@@ -110,7 +97,7 @@ export async function build(folder, out, { from = process.cwd() } = {}) {
     for (const [name, html] of Object.entries(pages._0)) await write(name, html);
     for (const name of names.filter(kept)) {
       await mkdir(dirname(join(stage, name)), { recursive: true });
-      await copyFile(join(root, name), join(stage, name));
+      await copyFile(Roots.locate(roots, name), join(stage, name));
     }
     for (const [name, source] of Object.entries(sheets)) await write(name, await readFile(source));
     if (!names.includes(llmsFile)) await write(llmsFile, llms(site._0, texts[Render.templateFile], root));

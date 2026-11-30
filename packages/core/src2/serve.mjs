@@ -1,19 +1,22 @@
 // The croquis's server: each page drawn from the sync's files on each
-// request, with its sections, the client bundled once at the start, the folder's other files
-// served as they are, and the sync: a WebSocket to each open page, and a
-// watcher on the folder. `pnpm dev` runs it under `node --watch-path=src2`,
+// request, with its sections, the client bundled once at the start, the
+// other files of the folders served as they are, and the sync: a WebSocket
+// to each open page, and a watcher on each folder. `live` serves the pages
+// with the editor; `dev` serves them as the build draws them, with no
+// editor, and reloads them when a file changes. `pnpm dev` runs it under `node --watch-path=src2`,
 // so a change to the croquis restarts it, and each page reloads.
 import { createHash } from "node:crypto";
 import { watch } from "node:fs";
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { extname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import * as Render from "./Render.mjs";
 import * as Site from "./Site.mjs";
 import * as Sync from "./Sync.mjs";
 import * as Parts from "./parts.mjs";
+import * as Roots from "./roots.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const core = fileURLToPath(new URL("..", import.meta.url));
@@ -35,30 +38,28 @@ const one = {
 const synced = (name) =>
   Site.isMarkdown(name) || name === Render.templateFile || name === Site.stylesFile || Site.isComponent(name);
 
-/** The files of a folder at any depth, by their path from it. A folder that holds no page is not read: `node_modules`, or a name that starts with a dot. */
-async function walk(folder, under = "") {
-  const entries = await readdir(join(folder, under), { withFileTypes: true }).catch(() => []);
-  const found = [];
-  for (const entry of entries) {
-    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-    if (entry.isDirectory()) found.push(...(await walk(folder, `${under}${entry.name}/`)));
-    else if (entry.isFile()) found.push(under + entry.name);
-  }
-  return found;
-}
-
-/** The folder's files, by name: the markdown files at any depth, the template and the components, with their text, and the images, with none. */
-async function read(folder) {
-  const names = await walk(folder);
-  const images = (await readdir(join(folder, Site.imagesFolder), { withFileTypes: true }).catch(() => []))
+/** The site's files, by name: the markdown files at any depth, the template and the components, with their text, and the images, with none. */
+async function read(roots) {
+  const names = await Roots.walk(roots);
+  const images = (await readdir(join(roots.main, Site.imagesFolder), { withFileTypes: true }).catch(() => []))
     .filter((entry) => entry.isFile())
     .map((entry) => Site.imagesFolder + entry.name)
     .filter(Site.isImage);
   return Object.fromEntries([
-    ...(await Promise.all(names.filter(synced).map(async (name) => [name, await readFile(join(folder, name), "utf8")]))),
+    ...(await Promise.all(names.filter(synced).map(async (name) => [name, await readFile(Roots.locate(roots, name), "utf8")]))),
     ...images.map((path) => [path, ""]),
   ]);
 }
+
+/** The script of a page that `dev` serves: it reloads the page when a file changes, and when the server answers again after a restart. */
+const reloader = (root) => `<script>(() => {
+  const url = new URL(${JSON.stringify(root + "__minidoc/reload")}, location.href);
+  url.protocol = url.protocol.replace("http", "ws");
+  const back = () => fetch(location.href, { cache: "no-store" }).then(() => location.reload(), () => setTimeout(back, 500));
+  const socket = new WebSocket(url);
+  socket.onmessage = () => location.reload();
+  socket.onclose = () => setTimeout(back, 500);
+})()</script>`;
 
 /** A port drawn from the folder's path: the same folder keeps its address across restarts. */
 const portOf = (folder) => 11000 + (createHash("sha1").update(folder).digest().readUInt32BE(0) % 21768);
@@ -73,6 +74,7 @@ const types = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
 };
 
 // The base the pages are served under: behind maia, `/serve/<project>/`,
@@ -81,10 +83,23 @@ const types = {
 // under the address it was opened at.
 const base = (process.env.MAIA_BASE ?? "/").replace(/\/?$/, "/");
 
-export async function serve(folder) {
-  const root = resolve(folder);
+/**
+ Serve the folders as one site: the main folder, then the others, each
+ mounted at its base name. `mode` is `live`, with the editor, or `dev`,
+ the pages as the build draws them.
+ */
+export async function serve(folders, { mode = "live", from = process.cwd() } = {}) {
+  const roots = Roots.make([folders].flat(), { from });
+  const root = roots.main;
+  const folder = [folders].flat().join(" ");
+  const live = mode !== "dev";
   const builtin = await readFile(join(here, "template.html"), "utf8");
-  const sync = Sync.make(await read(root));
+  const sync = Sync.make(await read(roots));
+  // The pages that `dev` serves, which reload when a file changes.
+  const reloads = new Set();
+  const reload = () => {
+    for (const socket of reloads) socket.send("reload");
+  };
 
   // The folder's components, for Node and for the page, built again on a
   // change of `components/`. A component that does not build keeps the
@@ -95,7 +110,7 @@ export async function serve(folder) {
   const build = async () => {
     const paths = await Parts.pathsOf(root);
     try {
-      [components, script] = await Promise.all([Parts.forNode(root, paths), Parts.forPage(root, paths, [one])]);
+      [components, script] = await Promise.all([Parts.forNode(root, paths), live ? Parts.forPage(root, paths, [one]) : ""]);
       broken = null;
     } catch (error) {
       broken = String(error?.message ?? error);
@@ -108,15 +123,18 @@ export async function serve(folder) {
   // before a page needs them, and watched, in the folder or outside it. A
   // markdown file of the folder is a page, which the sync holds already.
   const watched = new Map();
+  // A path of the site is in its folder; any other path is read from the main folder.
+  const fileOf = (path) => Roots.locate(roots, path) ?? resolve(root, path);
   const follow = (path) => {
-    const file = resolve(root, path);
-    if (watched.has(path) || file.startsWith(root + "/")) return;
+    const file = fileOf(path);
+    if (watched.has(path) || Roots.pathOf(roots, file) !== undefined) return;
     try {
       watched.set(path, watch(file, () => {
         clearTimeout(settling.get(path));
         settling.set(path, setTimeout(async () => {
           settling.delete(path);
           dispatch(Sync.changed(sync, path, await readFile(file, "utf8").catch(() => undefined)));
+          reload();
         }, 40));
       }));
     } catch {
@@ -127,7 +145,7 @@ export async function serve(folder) {
     for (const path of Sync.needs(sync)) {
       follow(path);
       if (Site.isMarkdown(path) || sync.reads[path] !== undefined) continue;
-      const text = await readFile(resolve(root, path), "utf8").catch(() => undefined);
+      const text = await readFile(fileOf(path), "utf8").catch(() => undefined);
       if (text !== undefined) Sync.learns(sync, path, text);
     }
   };
@@ -144,11 +162,18 @@ export async function serve(folder) {
         const where = Sync.where(to);
         const json = Sync.wire(message);
         if (where === "disk") {
-          if (json.writes !== undefined) await writeFile(join(root, json.writes), json.text);
+          // Each write goes to the folder of its path, and never leaves it.
+          const located = async (path) => {
+            const file = await Roots.reach(roots, path);
+            if (file === undefined) throw new Error(`${path} leaves the folders of the site`);
+            return file;
+          };
+          if (json.writes !== undefined) await writeFile(await located(json.writes), json.text);
           else if (json.stores !== undefined) {
-            await mkdir(join(root, Site.imagesFolder), { recursive: true });
-            await writeFile(join(root, json.stores), Buffer.from(json.bytes, "base64"));
-          } else if (json.moves !== undefined) await rename(join(root, json.moves), join(root, json.as));
+            const file = await located(json.stores);
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, Buffer.from(json.bytes, "base64"));
+          } else if (json.moves !== undefined) await rename(await located(json.moves), await located(json.as));
         } else {
           const text = JSON.stringify(json);
           for (const [page, socket] of sockets) if (where === "all" || where === page) socket.send(text);
@@ -161,20 +186,27 @@ export async function serve(folder) {
   // there or not; its bytes stay on disk.
   const settling = new Map();
   await load();
-  watch(root, { recursive: true }, (_event, name) => {
-    if (!name) return;
-    name = name.split("\\").join("/");
+  const changed = (name) => {
     if (!synced(name) && !Site.isImage(name) && !Sync.isRead(sync, name)) return;
     clearTimeout(settling.get(name));
     settling.set(name, setTimeout(async () => {
       settling.delete(name);
       if (Site.isComponent(name)) await build();
-      const there = Site.isImage(name)
-        ? await stat(join(root, name)).then((found) => (found.isFile() ? "" : undefined), () => undefined)
-        : await readFile(join(root, name), "utf8").catch(() => undefined);
+      const file = Roots.locate(roots, name);
+      const there = file === undefined
+        ? undefined
+        : Site.isImage(name)
+          ? await stat(file).then((found) => (found.isFile() ? "" : undefined), () => undefined)
+          : await readFile(file, "utf8").catch(() => undefined);
       dispatch(Sync.changed(sync, name, there));
+      reload();
     }, 40));
-  });
+  };
+  // A watcher on each folder: a name in a mounted folder takes its name in the site.
+  for (const [dir, before] of [[root, ""], ...roots.mounts.map(({ name, dir }) => [dir, `${name}/`])])
+    watch(dir, { recursive: true }, (_event, name) => {
+      if (name) changed(before + name.split("\\").join("/"));
+    });
   const server = createServer(async (req, res) => {
     const send = (status, type, body) => {
       res.writeHead(status, { "content-type": `${type}; charset=utf-8`, "cache-control": "no-store" });
@@ -207,8 +239,9 @@ export async function serve(folder) {
       if (page) {
         if (broken) return send(500, "text/plain", `components/ does not build:\n${broken}`);
         const template = sync.template ?? Render.builtin(builtin, sync.styles !== undefined);
-        const html = Render.page(site, page, template, true, components);
-        return html.TAG === "Ok" ? send(200, "text/html", html._0) : send(500, "text/plain", html._0);
+        const html = Render.page(site, page, template, live, components, !live);
+        if (html.TAG !== "Ok") return send(500, "text/plain", html._0);
+        return send(200, "text/html", live ? html._0 : html._0.replace(/<\/body>/i, `${reloader(Site.rootOf(page.href))}</body>`));
       }
       // An old file that `moved` names leads to its new place, as in the build.
       const moved = Render.redirect(site, href);
@@ -218,9 +251,10 @@ export async function serve(folder) {
         res.writeHead(302, { location: site.pages[0].href });
         return res.end();
       }
-      const file = resolve(root, path);
-      if (!file.startsWith(root + "/")) return send(403, "text/plain", "outside the folder");
-      const body = await readFile(file).catch(() => null);
+      if (Roots.locate(roots, path) === undefined) return send(403, "text/plain", "outside the folders of the site");
+      // A symbolic link is not followed: it is as if it were not there.
+      const file = await Roots.reach(roots, path);
+      const body = file === undefined ? null : await readFile(file).catch(() => null);
       if (body === null) return send(404, "text/plain", `${path} is not in ${folder}`);
       res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
       res.end(body);
@@ -232,7 +266,12 @@ export async function serve(folder) {
   server.on("upgrade", (req, socket, head) => {
     const pathname = new URL(req.url, "http://x").pathname;
     const path = (pathname.startsWith(base) ? pathname.slice(base.length) : pathname).replace(/^\/+/, "");
-    if (path !== "__minidoc/sync") return socket.destroy();
+    if (path === "__minidoc/reload" && !live)
+      return sockets_.handleUpgrade(req, socket, head, (ws) => {
+        reloads.add(ws);
+        ws.on("close", () => reloads.delete(ws));
+      });
+    if (path !== "__minidoc/sync" || !live) return socket.destroy();
     sockets_.handleUpgrade(req, socket, head, (ws) => {
       const page = String(++opened);
       sockets.set(page, ws);

@@ -1,1 +1,0 @@
-../../blocks/viewer.js

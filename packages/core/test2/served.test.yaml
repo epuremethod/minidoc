@@ -46,3 +46,24 @@ examples:
       docs.html:
         status: 200
         refresh: "0; url=guide.html"
+
+  - scenario: a mounted folder gives its sections and its files under its name, and a symbolic link in it is not served
+    source:
+      index.md: |-
+        ---
+        sections: extra/*.md
+        ---
+        # Usage
+    outside:
+      extra/a.md: "# Scan\n\nThe scanner reads the page."
+      extra/notes.txt: plain notes
+      secret.txt: a secret
+    links:
+      ../extra/link.txt: ../secret.txt
+    mounts: [extra]
+    home: { status: 200, title: Usage }
+    asks:
+      index.html: { status: 200, has: The scanner reads the page. }
+      extra/notes.txt: { status: 200, has: plain notes }
+      extra/link.txt: { status: 404 }
+      extra/../../secret.txt: { status: 404 }

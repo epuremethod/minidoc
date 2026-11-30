@@ -111,6 +111,8 @@ type Built = {
   links?: Record<string, string>;
   before?: Record<string, string>;
   out?: string;
+  /** The other folders of the site, by their path from the parent: written from `outside`, mounted at their base names. */
+  mounts?: string[];
   target?: {
     has?: string[];
     lacks?: string[];
@@ -172,7 +174,7 @@ function lands(dist: string, link: string): string {
  * `error` that refuses the build.
  */
 Given("a build", async (_steps, data) => {
-  const { source, outside, links = {}, before, out = "dist", target = {}, error, after } = data as Built;
+  const { source, outside, links = {}, before, out = "dist", mounts = [], target = {}, error, after } = data as Built;
   const parent = await mkdtemp(join(tmpdir(), "minidoc-build-"));
   try {
     await writeAll(join(parent, "site"), source);
@@ -185,7 +187,7 @@ Given("a build", async (_steps, data) => {
     await writeAll(dist, before);
     const { build } = await import("../src2/build.mjs");
     if (error !== undefined) {
-      const refused = await build("site", out, { from: parent }).then(
+      const refused = await build(["site", ...mounts], out, { from: parent }).then(
         () => "no error",
         (reason: Error) => reason.message,
       );
@@ -193,7 +195,7 @@ Given("a build", async (_steps, data) => {
       if (after !== undefined) expect(await filesOf(dist), "the output folder after").toEqual(after);
       return;
     }
-    await build("site", out, { from: parent });
+    await build(["site", ...mounts], out, { from: parent });
     for (const name of target.has ?? []) expect(existsSync(join(dist, name)), `${name} should be written`).toBe(true);
     for (const name of target.lacks ?? []) expect(existsSync(join(dist, name)), `${name} should not be written`).toBe(false);
     for (const [name, text] of Object.entries(target.texts ?? {}))
@@ -293,18 +295,24 @@ type Home = { status: number; location?: string; title?: string };
  * serves it. `home` is the answer to `/`, with no redirect followed.
  */
 Given("a served folder", async (_steps, data) => {
-  const { source, home, asks = {} } = data as {
+  const { source, home, asks = {}, outside = {}, links = {}, mounts = [] } = data as {
     source: Record<string, string>;
     home: Home;
-    asks?: Record<string, { status: number; refresh?: string }>;
+    asks?: Record<string, { status: number; refresh?: string; has?: string }>;
+    outside?: Record<string, string>;
+    links?: Record<string, string>;
+    mounts?: string[];
   };
-  const root = await mkdtemp(join(tmpdir(), "minidoc-served-"));
-  for (const [name, text] of Object.entries(source)) {
+  const parent = await mkdtemp(join(tmpdir(), "minidoc-served-"));
+  const root = join(parent, "site");
+  await writeAll(root, source);
+  await writeAll(parent, outside);
+  for (const [name, to] of Object.entries(links)) {
     await mkdir(dirname(join(root, name)), { recursive: true });
-    await writeFile(join(root, name), text);
+    await symlink(to, join(root, name));
   }
   const { serve } = await import("../src2/serve.mjs");
-  const server = await serve(root);
+  const server = await serve([root, ...mounts.map((mount) => join(parent, mount))]);
   try {
     const { port } = server.address() as AddressInfo;
     const answer = await fetch(`http://127.0.0.1:${port}/`, { redirect: "manual" });
@@ -314,12 +322,14 @@ Given("a served folder", async (_steps, data) => {
     for (const [path, asked] of Object.entries(asks)) {
       const answer = await fetch(`http://127.0.0.1:${port}/${path}`, { redirect: "manual" });
       expect(answer.status, `${path}: status`).toBe(asked.status);
-      const { document } = parseHTML(await answer.text());
+      const text = await answer.text();
+      const { document } = parseHTML(text);
       if (asked.refresh !== undefined)
         expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content"), `${path}: refresh`).toBe(asked.refresh);
+      if (asked.has !== undefined) expect(text, `${path}: text`).toContain(asked.has);
     }
   } finally {
     server.close();
-    await rm(root, { recursive: true, force: true });
+    await rm(parent, { recursive: true, force: true });
   }
 });

@@ -44,9 +44,9 @@ function chrome() {
 // A croquis server on `folder`, on a port of its own, under a base as maia
 // serves an app: `/serve/<project>/`, the prefix left on each request.
 let ports = 19000 + Math.floor(Math.random() * 1000);
-async function serve(folder) {
+async function serve(folder, ...more) {
   const port = ports++;
-  const child = spawn(process.execPath, ["src2/cli.mjs", folder], {
+  const child = spawn(process.execPath, ["src2/cli.mjs", ...[folder].flat(), ...more], {
     cwd: core,
     env: { ...process.env, PORT: String(port), MAIA_BASE: "/serve/croquis/" },
     stdio: ["ignore", "ignore", "inherit"],
@@ -139,6 +139,17 @@ writeFileSync(
 writeFileSync(join(drawered, "api.md"), "---\nsections: api/*.md\neyebrow: API\n---\n# API\n");
 writeFileSync(join(drawered, "api/010-make.md"), "---\nlabel: make(gc?)\nsince: '1.0'\n---\nCreates a context.\n");
 const drawer = { ...(await serve(drawered)), folder: drawered };
+
+// The folders of the mounts' checks: a site whose page takes its sections
+// from a second folder, served with the editor and with no editor.
+const mounted = mkdtempSync(join(tmpdir(), "minidoc-mounts-"));
+mkdirSync(join(mounted, "site"));
+mkdirSync(join(mounted, "extra"));
+writeFileSync(join(mounted, "site/index.md"), "---\nsections: extra/*.md\n---\n# Usage\n");
+writeFileSync(join(mounted, "extra/a.md"), "# Scan\n\nThe scanner reads the page.\n");
+const mountedFile = () => readFileSync(join(mounted, "extra/a.md"), "utf8");
+const mounts = { ...(await serve([join(mounted, "site"), join(mounted, "extra")])), folder: mounted };
+const devMounts = await serve(["dev", join(mounted, "site"), join(mounted, "extra")]);
 
 // The folder of the sections' checks: a copy of tilia's guide, from the
 // sibling repo, as it will be once tilia's website moves. The head names
@@ -246,11 +257,11 @@ for (const name of existsSync(tiliaReact) ? readdirSync(tiliaReact).filter((name
   const text = readFileSync(join(tiliaReact, name), "utf8");
   writeFileSync(join(builtSite, "react/api", name), name.endsWith("-leaf.md") ? movedTo(text, "guide.html#leaf") : text);
 }
-const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", builtSite, builtDist], { cwd: core, encoding: "utf8" });
+const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", "-o", builtDist, builtSite], { cwd: core, encoding: "utf8" });
 if (building.status !== 0) console.error(building.stderr);
 // bpeui's CI scan report, in plain markdown, served under `report/`.
 const reportDist = join(builtParent, "report");
-const reporting = spawnSync(process.execPath, ["src2/cli.mjs", "build", "test2/report", reportDist], { cwd: core, encoding: "utf8" });
+const reporting = spawnSync(process.execPath, ["src2/cli.mjs", "build", "-o", reportDist, "test2/report"], { cwd: core, encoding: "utf8" });
 if (reporting.status !== 0) console.error(reporting.stderr);
 // A static host: each file of the output folder as it is.
 const staticPort = ports++;
@@ -771,6 +782,29 @@ try {
   );
   report("a closed drawer is inert: Tab does not reach its fields", places.closedInert, placedDrawers);
 
+  // ── One site from several folders ────────────────────────────────────
+  const mountTab = await tab();
+  await mountTab.on("Page.navigate", { url: mounts.base });
+  await pause(1500);
+  await caret(mountTab.evaluate, "The scanner reads the page");
+  await mountTab.on("Input.insertText", { text: " Mounted." });
+  const mountSaved = await waitFor(() => mountedFile().includes("reads the page. Mounted."));
+  report("minidoc live: a word typed in a section of a mounted folder is saved to its file there", mountSaved, JSON.stringify(mountedFile()));
+
+  const devTab = await tab();
+  await devTab.on("Page.navigate", { url: devMounts.base });
+  await pause(1200);
+  await devTab.evaluate("window.__kept = 1");
+  const plain = await devTab.evaluate(`JSON.stringify({ editable: document.querySelectorAll("[contenteditable=true]").length, client: [...document.scripts].some((s) => (s.src || "").includes("client.js")), text: document.querySelector("article")?.textContent.includes("Mounted.") })`);
+  writeFileSync(join(mounted, "extra/a.md"), mountedFile().replace("Mounted.", "Mounted, then changed on disk."));
+  const reloadedDev = await waitFor(async () => (await devTab.evaluate(`window.__kept === undefined && document.querySelector("article")?.textContent.includes("changed on disk")`).catch(() => false)) === true, 5000);
+  const devShown = JSON.parse(plain);
+  report(
+    "minidoc dev: the page has no editor, and a change of a mounted file reloads it",
+    devShown.editable === 0 && !devShown.client && devShown.text && reloadedDev,
+    `${plain}, reloaded ${reloadedDev}`,
+  );
+
   // ── A page of several files ──────────────────────────────────────────
   if (chapters.length === 0) {
     report("a page of several files, on a copy of tilia's guide", false, `${tilia} is not there`);
@@ -1268,6 +1302,8 @@ try {
   kinds.child.kill();
   code.child.kill();
   toggle.child.kill();
+  mounts.child.kill();
+  devMounts.child.kill();
   drawer.child.kill();
   statics.close();
 }

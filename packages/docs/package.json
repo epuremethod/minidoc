@@ -6,9 +6,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node ../core/bin/llms.mjs && node ../core/src2/cli.mjs build content dist",
+    "build": "node ../core/bin/llms.mjs && node bin/copies.mjs && node ../core/src2/cli.mjs build -o dist content",
     "check": "pnpm build && node --test test/site.test.mjs",
-    "dev": "PORT=54714 node ../core/src2/cli.mjs content",
+    "dev": "node bin/copies.mjs && PORT=54714 node ../core/src2/cli.mjs content",
     "test": "exit 0",
     "edit-check": "node test/edit-chrome.mjs"
   },
