@@ -260,3 +260,23 @@ examples:
       old.html: "<p>Old</p>"
     error: "index.html has no <article>: the page has no place in it"
     after: [old.html]
+
+  - scenario: a block of the site draws its HTML in the built page, and the build copies no file of components/
+    source:
+      a.md: |-
+        # A
+
+        ::: count data/list.yaml
+        :::
+      data/list.yaml: |-
+        - one
+        - two
+      components/count.block.js: |-
+        export default (info, body, { read }) => `<p class="count">${read(info.trim()).split("\n").length} items</p>`;
+    target:
+      has: [a.html, data/list.yaml]
+      lacks: [components/count.block.js]
+      pages:
+        a.html:
+          text:
+            article .count: 2 items

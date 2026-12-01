@@ -39,11 +39,35 @@ function isImage(path) {
 
 let componentsFolder = "components/";
 
-function isComponent(path) {
-  if (path.startsWith(componentsFolder) && !path.slice(componentsFolder.length).includes("/")) {
-    return /\.(jsx|js)$/.test(path);
+function inComponents(path) {
+  if (path.startsWith(componentsFolder)) {
+    return !path.slice(componentsFolder.length).includes("/");
   } else {
     return false;
+  }
+}
+
+function isBlock(path) {
+  if (inComponents(path)) {
+    return /\.block\.js$/.test(path);
+  } else {
+    return false;
+  }
+}
+
+function isComponent(path) {
+  if (inComponents(path) && /\.(jsx|js)$/.test(path)) {
+    return !isBlock(path);
+  } else {
+    return false;
+  }
+}
+
+function isCode(path) {
+  if (isComponent(path)) {
+    return true;
+  } else {
+    return isBlock(path);
   }
 }
 
@@ -326,7 +350,7 @@ function readsIn(file, text) {
 }
 
 function isRead(name) {
-  if (!isMarkdown(name) && !isImage(name) && !isComponent(name) && name !== templateFile) {
+  if (!isMarkdown(name) && !isImage(name) && !isCode(name) && name !== templateFile) {
     return name !== stylesFile;
   } else {
     return false;
@@ -346,8 +370,16 @@ function lookup(site, path) {
   }
 }
 
+let asking = {
+  contents: undefined
+};
+
 function reader(site, from) {
-  return (path, param) => lookup(site, resolve(from, path));
+  return (path, param) => {
+    let resolved = resolve(from, path);
+    Stdlib_Option.forEach(asking.contents, hear => hear(resolved));
+    return lookup(site, resolved);
+  };
 }
 
 function imagesOf(folder) {
@@ -389,7 +421,10 @@ export {
   imagesFolder,
   isImage,
   componentsFolder,
+  inComponents,
+  isBlock,
   isComponent,
+  isCode,
   stem,
   heading,
   headingOf,
@@ -414,6 +449,7 @@ export {
   isRead,
   readsOf,
   lookup,
+  asking,
   reader,
   imagesOf,
   read,

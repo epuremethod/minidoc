@@ -8,7 +8,7 @@ type t = {
   opens: (string, int) => unit,
   /** Who hears each message: the article, the site. */
   listeners: array<JSON.t => unit>,
-  /** What must be done before the page reloads: the article saves its edits. */
+  /** What must be done before the page reloads or leaves: the article saves its edits. */
   flushers: array<unit => promise<unit>>,
 }
 
@@ -28,6 +28,9 @@ let beforeReload = (channel: t, flusher) => {
   channel.flushers->Array.push(flusher)
   () => channel.flushers->without(flusher)
 }
+
+/** Once every edit of the page is saved. */
+let flush: t => promise<unit> = %raw(`(channel) => Promise.all(channel.flushers.map((flush) => flush())).then(() => undefined)`)
 
 /** Reload the page once every edit is saved. */
 let reload: t => unit = %raw(`(channel) => {

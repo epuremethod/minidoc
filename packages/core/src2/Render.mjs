@@ -293,9 +293,17 @@ function idsOf(document, headings, page) {
   return Stdlib_Array.filterMap(document.querySelectorAll("[id]"), element => Primitive_option.fromNullable(element.getAttribute("id"))).concat(headings.map(heading => heading.slug)).concat(page.sections.map(section => section.slug));
 }
 
-function page(site, page$1, template, live, componentsOpt, builtOpt) {
+function blockRefusal(callouts, blocks) {
+  let taken = Blocks$MinidocBlocks.names({
+    callouts: callouts
+  });
+  return Stdlib_Option.map(Object.keys(blocks).toSorted(Primitive_string.compare).find(name => taken.includes(name)), name => Site.componentsFolder + name + `.block.js takes the name ` + name + `, which a block or a callout of minidoc takes already`);
+}
+
+function page(site, page$1, template, live, componentsOpt, builtOpt, blocksOpt) {
   let components = componentsOpt !== undefined ? componentsOpt : ({});
   let built = builtOpt !== undefined ? builtOpt : false;
+  let blocks = blocksOpt !== undefined ? blocksOpt : ({});
   let match = Linkedom.parseHTML(template);
   let document = match.document;
   let kind = kindOf(page$1);
@@ -336,16 +344,23 @@ function page(site, page$1, template, live, componentsOpt, builtOpt) {
       _0: match$4._0
     };
   }
-  let message = keep(document, page$1, kind);
-  if (message.TAG !== "Ok") {
+  let match$5 = keep(document, page$1, kind);
+  let match$6 = blockRefusal(callouts, blocks);
+  if (match$5.TAG !== "Ok") {
     return {
       TAG: "Error",
-      _0: message._0
+      _0: match$5._0
     };
   }
-  let match$5 = message._0;
-  let article = match$5[0];
-  let kit = Article.kitOf(callouts, pairs);
+  if (match$6 !== undefined) {
+    return {
+      TAG: "Error",
+      _0: match$6
+    };
+  }
+  let match$7 = match$5._0;
+  let article = match$7[0];
+  let kit = Article.kitOf(callouts, pairs, blocks);
   let root = Site.rootOf(page$1.href);
   let files = Object.fromEntries([page$1.file].concat(page$1.sections.map(section => section.file)).map(name => [
     name,
@@ -365,7 +380,7 @@ function page(site, page$1, template, live, componentsOpt, builtOpt) {
       }));
     });
   }
-  let frame = Stdlib_Option.map(match$5[1], nodeOf);
+  let frame = Stdlib_Option.map(match$7[1], nodeOf);
   Stdlib_Option.forEach(document.querySelectorAll("nav").find(outside), nav => {
     if (nav.getAttribute(Part.attribute) == null) {
       nav.setAttribute(Part.attribute, Part.menu);
@@ -498,10 +513,11 @@ function redirect(site, path) {
   }));
 }
 
-function folder(folder$1, template, liveOpt, componentsOpt, builtOpt) {
+function folder(folder$1, template, liveOpt, componentsOpt, builtOpt, blocksOpt) {
   let live = liveOpt !== undefined ? liveOpt : false;
   let components = componentsOpt !== undefined ? componentsOpt : ({});
   let built = builtOpt !== undefined ? builtOpt : false;
+  let blocks = blocksOpt !== undefined ? blocksOpt : ({});
   let own = folder$1[Site.templateFile];
   let template$1 = own !== undefined ? own : builtin(template, Stdlib_Option.isSome(folder$1[Site.stylesFile]));
   let message = Site.read(folder$1);
@@ -516,7 +532,7 @@ function folder(folder$1, template, liveOpt, componentsOpt, builtOpt) {
     TAG: "Ok",
     _0: {}
   }, (done, one) => {
-    let match = page(site, one, template$1, live, components, built);
+    let match = page(site, one, template$1, live, components, built, blocks);
     if (done.TAG !== "Ok") {
       return {
         TAG: "Error",
@@ -597,6 +613,7 @@ export {
   codeScript,
   codeStyle,
   idsOf,
+  blockRefusal,
   page,
   redirect,
   folder,

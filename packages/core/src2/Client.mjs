@@ -4,6 +4,7 @@ import * as Body from "./Body.mjs";
 import * as Part from "./Part.mjs";
 import * as Site from "./Site.mjs";
 import * as Tilia from "tilia/src/Tilia.mjs";
+import * as Follow from "./Follow.mjs";
 import * as Island from "./Island.mjs";
 import * as Render from "./Render.mjs";
 import * as Article from "./Article.mjs";
@@ -27,27 +28,20 @@ function outside(element) {
   return element.closest(`[data-minidoc="article"]`) == null;
 }
 
-let follow = ((headings) => {
-  const go = (slug, smooth) => {
-    const heading = headings().find((one) => one.slug === slug)
-    const element = heading && document.getElementById("block-" + heading.block)
-    if (!element) return false
-    element.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" })
-    return true
-  }
+let follow = ((headings, go) => {
   const slugOf = (hash) => decodeURIComponent(hash.replace(/^#/, ""))
   document.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
     if (link.closest("[contenteditable=true]")) return
     const slug = slugOf(link.getAttribute("href"))
-    if (go(slug, true)) {
+    if (go(headings, slug, true)) {
       event.preventDefault()
       history.pushState(null, "", "#" + slug)
     }
   })
-  window.addEventListener("hashchange", () => go(slugOf(location.hash), false))
-  if (location.hash) requestAnimationFrame(() => go(slugOf(location.hash), false))
+  window.addEventListener("hashchange", () => go(headings, slugOf(location.hash), false))
+  if (location.hash) requestAnimationFrame(() => go(headings, slugOf(location.hash), false))
 });
 
 let markCaret = (() => {
@@ -65,7 +59,7 @@ let markCaret = (() => {
 
 let carried = Stdlib_Option.map(Primitive_option.fromNullable(document.getElementById(Render.dataId)), script => JSON.parse(script.textContent));
 
-function start(components) {
+function start(components, blocks) {
   if (carried === undefined) {
     return;
   }
@@ -82,7 +76,7 @@ function start(components) {
     reads: carried.reads
   });
   let outline = Tilia.tilia(Outline.make(carried.outline));
-  let kit = Article.kitOf(carried.callouts, carried.pairs);
+  let kit = Article.kitOf(carried.callouts, carried.pairs, blocks);
   let page = () => site.pages.find(page => page.href === current);
   Editing.start(root);
   elements(`[` + Part.attribute + `]`).filter(outside).filter(element => Primitive_object.notequal(element.getAttribute(Part.attribute), Article.drawerPlace)).forEach(element => Stdlib_Option.forEach(Primitive_option.fromNullable(element.getAttribute(Part.attribute)), name => {
@@ -92,7 +86,9 @@ function start(components) {
     }
     Client.hydrateRoot(element, Island.draw(part._0, site, current, outline, undefined));
   }));
-  follow(() => Stdlib_Option.mapOr(page(), [], page => Outline.page(page, outline.files)));
+  let headings = () => Stdlib_Option.mapOr(page(), [], page => Outline.page(page, outline.files));
+  Follow.headings.contents = headings;
+  follow(headings, Follow.go);
   markCaret();
   if (!Stdlib_Option.isSome(page())) {
     return;

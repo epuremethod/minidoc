@@ -12,8 +12,11 @@ type kinds = {kinds?: dict<string>}
 type dialog = {owners?: dict<string>}
 type api = {labels?: dict<string>}
 
-/** A project's own block: its HTML from the rest of its opening line and its body. */
-type extra = {name: string, render: (string, string) => string}
+/** What a block of the site may use as it draws: `read` gives the text of a file by its path from the page, none when there is no such file. */
+type tools = {read: string => option<string>}
+
+/** A project's own block: its HTML from the rest of its opening line, its body, and the tools: `read`. A `render` of two arguments ignores them. */
+type extra = {name: string, render: (string, string, tools) => string}
 
 /** What a transform knows of the page it renders: its lang, and its file, as the site names it. */
 type rendered = {lang?: string, file?: string}
@@ -315,7 +318,7 @@ let rec readIn = (ctx, page, source, offset) =>
         | Some(label) =>
           let (author, date, url, anchor, annexe) = named(page, name, info, line)
           Callout({name, label, author, date, url, anchor, annexe, children: inner()})
-        | None => Extra({name, info, body})
+        | None => Extra({name, info, body, file: page.rendered.file})
         }
       }
     }
@@ -328,6 +331,10 @@ let filedLink = (anchor, author) => <>
   </p>
   nl
 </>
+
+// A block of the site that throws: why, in its place, as a refused source shows.
+let refused = (name, reason) =>
+  Draw.raw(`<div class="refused"><p class="refused__reason">${Html.escape(`::: ${name}: ${reason}`)}</p></div>`)
 
 // `filed` is the page's blocks filed in the annexe, in order. A filed block
 // is drawn whole only in the annexe, where `whole` is set. The fields of
@@ -435,9 +442,20 @@ let rec drawIn = (ctx, nodes, env, filed, ~whole=false) =>
         {Changelog.draw(ctx.md, ctx.lang, ~last, entries)}
         nl
       </>
-    | Extra({name, info, body}) =>
+    | Extra({name, info, body, file}) =>
       switch ctx.extras->Array.find(e => e.name == name) {
-      | Some(e) => Draw.raw(e.render(info, body))
+      | Some(e) =>
+        let read = path =>
+          switch ctx.read {
+          | Some(read) => read(path, {?file, lang: ctx.lang})
+          | None => None
+          }
+        // A block that throws shows why in its place: the other blocks draw.
+        switch e.render(info, body, {read: read}) {
+        | html => Draw.raw(html)
+        | exception JsExn(error) => refused(name, error->JsExn.message->Option.getOr("it failed"))
+        | exception _ => refused(name, "it failed")
+        }
       | None => Draw.null
       }
     }
@@ -497,6 +515,12 @@ let drawPage = (ctx, nodes, env) => {
 }
 
 let read = (source, options) => readPage(context(options), source)
+
+/** The names that minidoc's blocks and the callouts take: a block of the site cannot take one. */
+let names = (options: options) => [
+  ...callouts(options)->Array.map(((kind, _)) => kind),
+  ...keys({...options, extra: []}),
+]
 
 let write = Write.write
 

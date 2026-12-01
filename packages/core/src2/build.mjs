@@ -65,7 +65,7 @@ export async function build(folders, out, { from = process.cwd() } = {}) {
 
   const names = await Roots.walk(roots, { skip: target });
   const synced = (name) =>
-    Site.isMarkdown(name) || name === Render.templateFile || name === Site.stylesFile || Site.isComponent(name);
+    Site.isMarkdown(name) || name === Render.templateFile || name === Site.stylesFile || Site.isCode(name);
   const texts = Object.fromEntries(
     await Promise.all(
       names.map(async (name) => [name, synced(name) ? await readFile(Roots.locate(roots, name), "utf8") : ""]),
@@ -74,15 +74,39 @@ export async function build(folders, out, { from = process.cwd() } = {}) {
   for (const name of Object.keys(texts)) if (!synced(name) && !Site.isImage(name)) delete texts[name];
   // The files a block or a component reads: a path of the site in its
   // folder, any other path from the main folder.
-  for (const path of Render.needs(texts, texts[Render.templateFile])) {
-    if (Site.isMarkdown(path) && texts[path] !== undefined) continue;
-    const text = await readFile(Roots.locate(roots, path) ?? resolve(root, path), "utf8").catch(() => undefined);
-    if (text !== undefined) texts[path] = text;
-  }
+  const learn = async (paths) => {
+    for (const path of paths) {
+      if (Site.isMarkdown(path) && texts[path] !== undefined) continue;
+      const text = await readFile(Roots.locate(roots, path) ?? resolve(root, path), "utf8").catch(() => undefined);
+      if (text !== undefined) texts[path] = text;
+    }
+  };
+  await learn(Render.needs(texts, texts[Render.templateFile]));
 
-  const components = await Parts.forNode(root, await Parts.pathsOf(root));
+  const [components, ownBlocks] = await Promise.all([
+    Parts.forNode(root, await Parts.pathsOf(root)),
+    Parts.forNode(root, await Parts.blockPathsOf(root)),
+  ]);
   const builtin = await readFile(join(here, "template.html"), "utf8");
-  const pages = Render.folder(texts, builtin, false, components, true);
+  // A block of the site names the files it reads only as it draws: the
+  // build learns them, reads them, and draws again with them.
+  const learned = new Set();
+  const draw = () => {
+    const asked = new Set();
+    Site.asking.contents = (path) => asked.add(path);
+    try {
+      return { pages: Render.folder(texts, builtin, false, components, true, ownBlocks), asked };
+    } finally {
+      Site.asking.contents = undefined;
+    }
+  };
+  let { pages, asked } = draw();
+  const fresh = [...asked].filter((path) => !learned.has(path) && texts[path] === undefined);
+  if (fresh.length > 0) {
+    fresh.forEach((path) => learned.add(path));
+    await learn(fresh);
+    pages = draw().pages;
+  }
   if (pages.TAG === "Error") throw new Error(pages._0);
   const site = Site.read(texts);
   if (site.TAG === "Error") throw new Error(site._0);

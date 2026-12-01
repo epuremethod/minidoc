@@ -19,10 +19,13 @@ type dialog = {
   owners?: dict<string>,
 }
 
-/** A project's own block: its HTML from the rest of its opening line and its body. */
+/** What a block of the site may use as it draws: `read` gives the text of a file by its path from the page, none when there is no such file. */
+type tools = {read: string => option<string>}
+
+/** A project's own block: its HTML from the rest of its opening line, its body, and the tools: `read`. A `render` of two arguments ignores them. */
 type extra = {
   name: string,
-  render: (string, string) => string,
+  render: (string, string, tools) => string,
 }
 
 /** What a transform knows of the page it renders: its lang, and its file, as the site names it. */
@@ -43,6 +46,9 @@ type options = {
   /** The text of a file a block names, such as a changelog's, by its path from the page; none when there is no such file. */
   read?: (string, rendered) => option<string>,
 }
+
+/** The names that minidoc's blocks and the callouts take: a block of the site cannot take one. */
+let names: options => array<string>
 
 /** Read a document into nodes. Fails on an unknown, unclosed or mismatched block, and on a name or a reference the page cannot resolve. */
 let read: (string, options) => array<node>

@@ -30,31 +30,24 @@ let outside = (element: Dom.element) => element->closest(`[data-minidoc="article
 
 /**
  A link to a slug leads to its heading: a click on it, a page opened with
- it, or a change of the address's hash. The editor draws a heading with
- its block's id, so the page finds the heading by its slug in the headings.
- A section with no heading is the element of that id: the browser leads there.
+ it, or a change of the address's hash. A section with no heading is the
+ element of that id: the browser leads there. A link in an editable text
+ opens from the editor's card, through `Follow.link`.
 */
-let follow: (unit => array<Outline.heading>) => unit = %raw(`(headings) => {
-  const go = (slug, smooth) => {
-    const heading = headings().find((one) => one.slug === slug)
-    const element = heading && document.getElementById("block-" + heading.block)
-    if (!element) return false
-    element.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" })
-    return true
-  }
+let follow: (unit => array<Outline.heading>, (unit => array<Outline.heading>, string, bool) => bool) => unit = %raw(`(headings, go) => {
   const slugOf = (hash) => decodeURIComponent(hash.replace(/^#/, ""))
   document.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
     if (link.closest("[contenteditable=true]")) return
     const slug = slugOf(link.getAttribute("href"))
-    if (go(slug, true)) {
+    if (go(headings, slug, true)) {
       event.preventDefault()
       history.pushState(null, "", "#" + slug)
     }
   })
-  window.addEventListener("hashchange", () => go(slugOf(location.hash), false))
-  if (location.hash) requestAnimationFrame(() => go(slugOf(location.hash), false))
+  window.addEventListener("hashchange", () => go(headings, slugOf(location.hash), false))
+  if (location.hash) requestAnimationFrame(() => go(headings, slugOf(location.hash), false))
 }`)
 
 /** The callout that holds the caret has `data-caret`: its empty byline shows, so the person can write an author and a date. */
@@ -88,13 +81,13 @@ let carried =
   ->Nullable.toOption
   ->Option.map(script => script->textContent->JSON.parseOrThrow->asCarried)
 
-let start = (components: dict<Part.component>) =>
+let start = (components: dict<Part.component>, blocks: dict<Article.block>) =>
   switch carried {
   | None => ()
   | Some({current, root, files, pages, images, versions, outline, callouts, pairs, reads, kind, ?frame, ?name}) =>
     let site = Tilia.tilia(({files, pages, images, versions, reads}: Site.t))
     let outline: Outline.t = Tilia.tilia(Outline.make(outline))
-    let kit = Article.kitOf(callouts, ~pairs)
+    let kit = Article.kitOf(callouts, ~pairs, ~blocks)
     let page = () => site.pages->Array.find(page => page.href == current)
     Editing.start(~root)
     // A part in a section's frame hydrates with the article. The place of a
@@ -113,7 +106,9 @@ let start = (components: dict<Part.component>) =>
         }
       )
     )
-    follow(() => page()->Option.mapOr([], page => Outline.page(page, outline.files)))
+    let headings = () => page()->Option.mapOr([], page => Outline.page(page, outline.files))
+    Follow.headings := headings
+    follow(headings, Follow.go)
     markCaret()
     if page()->Option.isSome {
       let channel = Channel.open_(~root)

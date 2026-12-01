@@ -2249,6 +2249,43 @@ a file:
    real block.
 :::
 
+::: settled
+**Step 13 is built** 2026-11-30
+"You can build step 13." The 305 tests of core pass, with 11 new
+scenarios: 8 in `blocks.test.yaml`, 2 in `sync.test.yaml` and 1 in
+`build.test.yaml`. The 248 tests of the blocks pass. `node
+test2/chrome.mjs` passes 3 new checks, and 69 of 71 checks in all. The 2
+that fail are the image rename's, as before.
+
+- `@minidoc/blocks`: `render` takes a third argument, `{ read }`. A
+  block that throws shows `::: <name>: <why>` in its place, in the
+  `refused` look. `names(options)` gives the names that minidoc's blocks
+  and the callouts take.
+- `components/<name>.block.js` is a block, and not a component. `Parts`
+  builds the blocks for Node and for the page, beside the components. A
+  change of one builds them again, and reloads the open pages.
+- A name that a block or a callout of minidoc takes is refused:
+  "components/states.block.js takes the name states, which a block or a
+  callout of minidoc takes already". A callout's name, such as `note`, is
+  refused too.
+- The server learns the files that a block reads as it draws: a page
+  whose block asks for a new file reads it, and draws again. The page
+  carries the file, and `dev` watches it. The build does the same.
+
+Not built, against the lesson:
+
+- **A click on a block opens its source.** The croquis has no source
+  pane for any block yet, minidoc's own included. It is a gap of the
+  croquis' editor, not of the blocks of the site.
+- **ding's phones in ding.** The Chrome checks use a copy of ding's
+  `phones` in `components/phones.block.js`, and it draws as is. ding's
+  docs do not run on the croquis yet, so ding keeps its `extra` until
+  they move.
+
+Cost: a page whose block asks for a file the server has not read yet is
+drawn twice, once.
+:::
+
 ### Step 14: one site from several folders
 
 Control keeps its operations as markdown files in
@@ -2609,4 +2646,114 @@ are the image rename's, as before.
 
 The report "once clicked, it does not toggle back" did not repeat: on
 the default template, each click turns editing off or on.
+:::
+
+### Step 16: a link opens from its card
+
+The editor drops ⌘-click (editor-83, 2026-11-30). In an editable view,
+a caret in a link shows a card under the link: its address, and the
+buttons Open, Edit and Remove. Open calls the host's `onFollow` with the
+address. With no `onFollow`, an address on the same origin opens in the
+same tab, and any other in a new tab. A read-only view shows no card: a
+click follows the link, as on any page.
+
+minidoc gives `onFollow`, so that Open does what a click does on the
+built site, and keeps the edits that are not saved yet.
+
+```md
+<!-- a.md -->
+# Shapes
+
+See [compactness](#compactness), [the next page](b.html) and
+[the spec](https://example.org/spec).
+
+## Compactness
+```
+
+::: proposed
+**`onFollow`: the same page scrolls, another page waits for the save, another site opens in a new tab**
+- Each `Article` gives `onFollow` to its `View`. minidoc draws no
+  `SectionEditor` and no `MarkdownField`. A frontmatter line takes the
+  editor's default.
+- `#slug` scrolls to its heading, as a click on a contents link does,
+  and the address takes the hash. The same function as `Client.follow`
+  finds the heading. With no heading of that slug, the browser leads to
+  the element of that id.
+- The address is read from the page's address. An address of this page
+  with a hash, such as `a.html#compactness`, is the same as
+  `#compactness`.
+- An address on the same origin is a page of the site. minidoc waits
+  until each file of the page has saved its edits, as it does before a
+  reload, then opens the page in the same tab.
+- An address on another origin opens in a new tab, with `noopener`.
+
+Rejected: a router that draws the next page with no load. The server
+draws each page, and the next page needs its own files and its own
+sync.
+:::
+
+```css
+/* editor.css: the card, in the variables of the blocks' theme */
+.link-card {
+  z-index: 10; display: flex; align-items: center; gap: .75rem;
+  padding: .3rem .7rem; border: 1px solid var(--blocks-line); border-radius: 8px;
+  font: .8rem/1.5 system-ui, sans-serif; color: var(--blocks-ink);
+  background: var(--blocks-surface);
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--blocks-ink) 14%, transparent);
+}
+.link-card__address { font-family: var(--mono, ui-monospace, monospace); color: var(--blocks-muted); white-space: nowrap; }
+.link-card__button {
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 600;
+  color: var(--blocks-ink); cursor: pointer;
+}
+.link-card__button:hover, .link-card__button:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.link-card__field {
+  width: 20rem; max-width: 60vw; padding: .1rem 0; border: 0;
+  border-bottom: 1px solid var(--blocks-line); outline: none;
+  font: inherit; font-family: var(--mono, ui-monospace, monospace);
+  color: var(--blocks-ink); background: transparent;
+}
+.link-card__field:focus { border-bottom-color: var(--blocks-ink); }
+```
+
+The card takes the look of the frontmatter drawer: the surface, a thin
+line, and a shadow mixed from the ink. No colour is written, so the card
+follows the theme and dark mode.
+
+The fixtures of step 16 are in Chrome only. The server draws no card.
+
+1. A caret in a link shows the card, with the address and the buttons
+   Open, Edit and Remove, on the theme's surface.
+2. Open on `#compactness` scrolls the heading to the top of the page.
+   The address ends with `#compactness`, and no new tab opens.
+3. A word typed, then Open on `b.html`: the file holds the word, and
+   the tab shows `b.html`.
+4. Open on `https://example.org/spec` opens a new tab, and the page
+   stays.
+5. With the pen off, no card shows, and a click on `#compactness`
+   scrolls to the heading.
+
+::: proposed
+**The steps of step 16**
+1. `onFollow` in `Article`, with the heading search shared with
+   `Client.follow`, and the wait for the saves shared with the reload.
+2. The card's look in `editor.css`.
+3. The 5 Chrome checks.
+:::
+
+::: settled
+**Step 16 is built** 2026-11-30
+"You can build step 16." `node test2/chrome.mjs` passes the 5 checks
+above, and 66 of 68 checks in all. The 2 that fail are the image
+rename's, as before. The 294 tests of core pass.
+
+- `Follow.res` holds where a link leads. `Client.follow`, for a click
+  on a contents link, and `Follow.link`, for Open on a card, find the
+  heading with the same function.
+- `Channel.flush` waits until each file of the page has saved its
+  edits. The reload and Open on a page of the site both wait for it.
+- The card's look is in `editor.css`, with the blocks' variables. Dark
+  mode follows them.
+- A Chrome check of a new tab must bring the page back to the front: a
+  page behind another tab does not run its smooth scroll.
 :::

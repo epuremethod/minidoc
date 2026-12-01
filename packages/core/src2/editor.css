@@ -154,6 +154,30 @@ article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospac
   border-color: var(--blocks-ink); color: var(--blocks-surface); background: var(--blocks-ink);
 }
 
+/* The card of the link that holds the caret, under the link: its address,
+   then Open, Edit and Remove. It takes the drawer's look: the surface, a
+   thin line, and a shadow mixed from the ink. */
+.link-card {
+  z-index: 10; display: flex; align-items: center; gap: .75rem;
+  padding: .3rem .7rem; border: 1px solid var(--blocks-line); border-radius: 8px;
+  font: .8rem/1.5 system-ui, sans-serif; color: var(--blocks-ink);
+  background: var(--blocks-surface);
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--blocks-ink) 14%, transparent);
+}
+.link-card__address { font-family: var(--mono, ui-monospace, monospace); color: var(--blocks-muted); white-space: nowrap; }
+.link-card__button {
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 600;
+  color: var(--blocks-ink); cursor: pointer;
+}
+.link-card__button:hover, .link-card__button:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.link-card__field {
+  width: 20rem; max-width: 60vw; padding: .1rem 0; border: 0;
+  border-bottom: 1px solid var(--blocks-line); outline: none;
+  font: inherit; font-family: var(--mono, ui-monospace, monospace);
+  color: var(--blocks-ink); background: transparent;
+}
+.link-card__field:focus { border-bottom-color: var(--blocks-ink); }
+
 /* The frontmatter of a file, in a drawer. The button sits in the right
    margin, at the file's first line, half seen while the pointer is over
    the file, and fully seen on it or while its drawer is open. The drawer
@@ -177,7 +201,7 @@ article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospac
 .front__panel {
   margin: 0 0 1.25rem; padding: .9rem 1.25rem; border-radius: 8px;
   font: .85rem/1.4 system-ui, sans-serif; color: var(--blocks-ink);
-  background: color-mix(in oklab, var(--blocks-band), var(--blocks-ink) 5%);
+  background: color-mix(in oklab, var(--blocks-canvas), var(--blocks-ink) 5%);
   box-shadow: inset 0 1px 4px color-mix(in oklab, var(--blocks-ink) 8%, transparent);
 }
 .front__panel [data-frontmatter] { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; align-items: baseline; }
@@ -199,6 +223,7 @@ article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospac
 .front__panel [data-editor]:hover { border-bottom-color: var(--blocks-line); }
 .front__panel [data-editor]:focus { border-bottom-color: var(--blocks-muted); }
 .front__panel [data-kind="list"] ul { margin: 0; padding: 0 0 0 1rem; list-style: disc; }
+.front__panel [data-kind="list"] li[data-editor] { display: list-item; }
 .front__panel [data-kind="list"] li::marker { color: var(--blocks-muted); font-size: .8em; }
 .front__panel [data-kind="source"] pre { margin: 0; font: .8rem/1.4 var(--mono, monospace); white-space: pre-wrap; color: var(--blocks-muted); }
 @media (prefers-reduced-motion: reduce) { .front__drawer { transition: none; } }

@@ -44,7 +44,7 @@ type t = {
   mutable template: option<string>,
   /** The folder's `styles.css`, when it has one. */
   mutable styles: option<string>,
-  /** The text of each component of `components/`. */
+  /** The text of each component and each block of `components/`. */
   components: dict<string>,
   /** The images of `images/`, each at its version. */
   images: dict<int>,
@@ -52,6 +52,8 @@ type t = {
   own: Set.t<string>,
   /** The texts of the files a block or a component reads that are no markdown file of the folder, by their path from it. */
   reads: dict<string>,
+  /** The files that a block of the site asked to read as the server drew a page, by their path from the folder. */
+  asked: Set.t<string>,
 }
 
 /** The folder at the start: each markdown file at version 1. */
@@ -66,10 +68,11 @@ let make = (folder: dict<string>): t => {
   refusal: None,
   template: folder->Dict.get(Render.templateFile),
   styles: folder->Dict.get(Site.stylesFile),
-  components: folder->Dict.toArray->Array.filter(((name, _)) => Site.isComponent(name))->Dict.fromArray,
+  components: folder->Dict.toArray->Array.filter(((name, _)) => Site.isCode(name))->Dict.fromArray,
   images: Site.imagesOf(folder)->Array.map(path => (path, 1))->Dict.fromArray,
   own: Set.make(),
   reads: Site.readsOf(folder),
+  asked: Set.make(),
 }
 
 /** The images of the folder, in order. */
@@ -101,6 +104,20 @@ let site = (sync: t): Site.t => {
 /** The files that a block of a page, or a component of the template, reads now, by their path from the folder. */
 let needs = (sync: t): array<string> =>
   Render.needs(sync.files->Dict.mapValues(file => file.text), sync.template)
+  ->Array.concat(sync.asked->Set.values->Array.fromIterator)
+  ->Set.fromArray
+  ->Set.values
+  ->Array.fromIterator
+  ->Array.toSorted(String.compare)
+
+/** A block of the site asked to read `path` as the server drew a page. True when the path is new. */
+let asks = (sync: t, path: string) =>
+  if sync.asked->Set.has(path) {
+    false
+  } else {
+    sync.asked->Set.add(path)
+    true
+  }
 
 /** Whether a block or a component reads `path`. */
 let isRead = (sync: t, path: string) => needs(sync)->Array.includes(path)
@@ -287,7 +304,7 @@ let rec changed = (sync: t, ~path: string, ~text: option<string>): array<sent> =
 and changedIn = (sync: t, ~path: string, ~text: option<string>): array<sent> =>
   if Site.isImage(path) {
     imageChanged(sync, ~path, ~there=text != None)
-  } else if Site.isComponent(path) {
+  } else if Site.isCode(path) {
     if sync.components->Dict.get(path) == text {
       []
     } else {

@@ -3,6 +3,7 @@
 import * as Site from "./Site.mjs";
 import * as Tilia from "tilia/src/Tilia.mjs";
 import * as React from "react";
+import * as Follow from "./Follow.mjs";
 import * as Channel from "./Channel.mjs";
 import * as Colours from "./Colours.mjs";
 import * as Editing from "./Editing.mjs";
@@ -24,11 +25,18 @@ import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
 import * as FrontFields$TiliaEditor from "@tilia/editor/src/view/FrontFields.mjs";
 
-function kitOf(callouts, pairsOpt) {
+function kitOf(callouts, pairsOpt, blocksOpt) {
   let pairs = pairsOpt !== undefined ? pairsOpt : [];
+  let blocks = blocksOpt !== undefined ? blocksOpt : ({});
+  let extra = Object.entries(blocks).map(param => ({
+    name: param[0],
+    render: param[1]
+  }));
   let options_callouts = callouts;
+  let options_extra = extra;
   let options = {
-    callouts: options_callouts
+    callouts: options_callouts,
+    extra: options_extra
   };
   return {
     options: options,
@@ -37,7 +45,7 @@ function kitOf(callouts, pairsOpt) {
   };
 }
 
-let plain = kitOf({}, undefined);
+let plain = kitOf({}, undefined, undefined);
 
 function read(kit, text) {
   return Page$Editor.read(text, [Blocks$TiliaEditor.core(kit.blocks)], undefined, undefined, undefined);
@@ -208,6 +216,7 @@ function Article$Shown(props) {
         storage: notes.storage,
         paste: props.paste,
         editable: editable,
+        onFollow: props.onFollow,
         prefix: props.prefix,
         highlight: props.highlight
       })
@@ -470,13 +479,15 @@ function Article(props) {
       unasked();
     };
   }), []);
+  let onFollow = React.useMemo(() => (href => Follow.link(channel, href)), []);
   return JsxRuntime.jsx(Article$Shown, {
     notes: notes,
     mounted: match[0],
     section: props.section,
     prefix: __prefix_value,
     paste: paste,
-    highlight: kit.highlight
+    highlight: kit.highlight,
+    onFollow: onFollow
   });
 }
 

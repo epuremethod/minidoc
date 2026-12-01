@@ -118,7 +118,7 @@ const parts = { ...(await serve(parted)), folder: parted };
 
 // The folder of the table's check: a frontmatter with a comment, and a table.
 const tabled = mkdtempSync(join(tmpdir(), "minidoc-table-"));
-const grid = "---\ntitle: Grid # the page's name\n---\n# Grid\n\nThe page has a table.\n\n| Name | Count |\n| --- | ---: |\n| one | 1 |\n| two | 2 |\n";
+const grid = "---\ntitle: Grid # the page's name\ntags:\n  - one\n  - two\n---\n# Grid\n\nThe page has a table.\n\n| Name | Count |\n| --- | ---: |\n| one | 1 |\n| two | 2 |\n";
 writeFileSync(join(tabled, "a.md"), grid);
 const table = { ...(await serve(tabled)), folder: tabled };
 
@@ -139,6 +139,41 @@ writeFileSync(
 writeFileSync(join(drawered, "api.md"), "---\nsections: api/*.md\neyebrow: API\n---\n# API\n");
 writeFileSync(join(drawered, "api/010-make.md"), "---\nlabel: make(gc?)\nsince: '1.0'\n---\nCreates a context.\n");
 const drawer = { ...(await serve(drawered)), folder: drawered };
+
+// The folder of the link card's checks: a page with a link to a heading
+// far below, a link to another page and a link to another site.
+const linked = mkdtempSync(join(tmpdir(), "minidoc-links-"));
+const fillers = Array.from({ length: 30 }, (_, i) => `Filler ${i + 1}, a paragraph that pushes the heading below the screen.`).join("\n\n");
+writeFileSync(
+  join(linked, "a.md"),
+  `# Shapes\n\nSee [compactness](#compactness), [the next page](b.html) and [the spec](http://127.0.0.1:9/spec).\n\n${fillers}\n\n## Compactness\n\nDense.\n\n${fillers}\n`,
+);
+writeFileSync(join(linked, "b.md"), "# Next\n");
+const links = { ...(await serve(linked)), folder: linked };
+const linkedFile = () => readFileSync(join(linked, "a.md"), "utf8");
+
+// The folder of the site blocks' checks: ding's phones, and a block that
+// reads a file of the folder.
+const blocked = mkdtempSync(join(tmpdir(), "minidoc-blocks-"));
+for (const dir of ["components", "screens", "data"]) mkdirSync(join(blocked, dir));
+writeFileSync(join(blocked, "a.md"), "# Screens\n\n::: phones screens/home.html\nHome.\n:::\n\n::: count data/list.yaml\n:::\n\nAfter.\n");
+writeFileSync(join(blocked, "data/list.yaml"), "- one\n- two\n");
+writeFileSync(join(blocked, "screens/home.html"), "<!doctype html><title>home</title><p>Home screen</p>\n");
+const phonesBlock = (tag) => `// ding's phones: each page in a phone frame, side by side, then the caption.
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export default (info, body) => {
+  const paths = info.trim().split(/\\s+/).filter(Boolean);
+  const caption = body.trim();
+  const frames = paths.map((path) => \`<div class="phone"><iframe src="\${escape(path)}" width="390" height="844" title="\${escape(path)}"></iframe></div>\`);
+  return \`<figure class="phones ${tag}"><div class="phones-row">\${frames.join("")}</div>\${caption ? \`<figcaption>\${escape(caption)}</figcaption>\` : ""}</figure>\`;
+};
+`;
+writeFileSync(join(blocked, "components/phones.block.js"), phonesBlock("first"));
+writeFileSync(
+  join(blocked, "components/count.block.js"),
+  'export default (info, body, { read }) => `<p class="count">${(read(info.trim()) ?? "").split("\\n").filter((line) => line.startsWith("- ")).length} items</p>`;\n',
+);
+const siteBlocks = { ...(await serve(blocked)), folder: blocked };
 
 // The folders of the mounts' checks: a site whose page takes its sections
 // from a second folder, served with the editor and with no editor.
@@ -680,13 +715,15 @@ try {
     return JSON.stringify({ margin: b.left >= t.right && b.top < t.top + 40 });
   })()`);
   await pause(200);
+  const bullets = await cells.evaluate(`[...document.querySelectorAll('.front__panel [data-front="tags"] li')].map((li) => getComputedStyle(li).display).join(",")`);
   const titleField = await cells.evaluate(lineEnd('.front__panel [data-front="title"] [data-editor]'));
   await cells.on("Input.insertText", { text: " two" });
-  const retitled = await waitFor(() => tableFile().startsWith("---\ntitle: Grid two # the page's name\n---\n"));
+  const retitled = await waitFor(() => tableFile().startsWith("---\ntitle: Grid two # the page's name\ntags:\n  - one\n  - two\n---\n"));
   await cells.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await cells.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await pause(200);
   const closedPanel = await cells.evaluate(`document.querySelector(".front__drawer[data-open]") === null`);
+  report("a list in the frontmatter panel shows a bullet before each item", bullets === "list-item,list-item", bullets);
   report(
     "the frontmatter opens in a panel from a button in the margin, a field writes the file and keeps its comment, and Escape closes it",
     fronted !== "none" && JSON.parse(fronted).margin && titleField === "Grid" && retitled && closedPanel,
@@ -756,6 +793,121 @@ try {
   await pause(1200);
   const nextPage = await toggleState();
   report("the next page opens as the last one was left", nextPage.pressed === "false" && nextPage.editable !== "true", JSON.stringify(nextPage));
+
+  // ── Blocks of the site's own ─────────────────────────────────────────
+  {
+    const blockTab = await tab();
+    await blockTab.on("Page.navigate", { url: `${siteBlocks.base}a.html` });
+    await pause(1500);
+    const blockErrors = () =>
+      messages
+        .filter((m) => m.sessionId === blockTab.sessionId)
+        .filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)))
+        .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
+    const blockState = () =>
+      blockTab.evaluate(`JSON.stringify({
+        phones: document.querySelectorAll("article .phones iframe").length,
+        tag: document.querySelector("article .phones")?.className,
+        caption: document.querySelector("article .phones figcaption")?.textContent,
+        count: document.querySelector("article .count")?.textContent,
+        editable: document.querySelector("article [contenteditable]")?.getAttribute("contenteditable"),
+      })`).then(JSON.parse);
+    const first = await blockState();
+    report(
+      "ding's phones and a block that reads a file draw in the page, which hydrates with no error",
+      first.phones === 1 && first.caption === "Home." && first.count === "2 items" && first.editable === "true" && blockErrors().length === 0,
+      `${JSON.stringify(first)} ${blockErrors().join(" | ").slice(0, 300)}`,
+    );
+
+    writeFileSync(join(blocked, "data/list.yaml"), "- one\n- two\n- three\n");
+    const counted = await waitFor(async () => (await blockState().catch(() => ({}))).count === "3 items", 5000);
+    report("a change of the file that a block reads shows in the page", counted, JSON.stringify(await blockState().catch(() => null)));
+
+    writeFileSync(join(blocked, "components/phones.block.js"), phonesBlock("second"));
+    const rebuilt = await waitFor(async () => (await blockState().catch(() => ({}))).tag === "phones second", 8000);
+    report("a change of components/phones.block.js reloads the page with the new block", rebuilt, JSON.stringify(await blockState().catch(() => null)));
+  }
+
+  // ── A link opens from its card ───────────────────────────────────────
+  {
+  await send("Target.setDiscoverTargets", { discover: true });
+  const linkTab = await tab();
+  await linkTab.on("Page.navigate", { url: `${links.base}a.html` });
+  await pause(1500);
+  /** A click with the mouse at the centre of the element that `expression` finds, scrolled into view. */
+  const clickOn = async (expression) => {
+    const at = JSON.parse(await linkTab.evaluate(`(() => { const el = ${expression}; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+    for (const type of ["mousePressed", "mouseReleased"]) await linkTab.on("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+    await pause(400);
+  };
+  const linkNamed = (text) => `[...document.querySelectorAll("article a")].find((a) => a.textContent === ${JSON.stringify(text)})`;
+  const cardButton = (label) => `[...document.querySelectorAll(".link-card__button")].find((b) => b.textContent === ${JSON.stringify(label)})`;
+  const tabsOpened = () => messages.filter((m) => m.method === "Target.targetCreated" && m.params.targetInfo.type === "page").map((m) => m.params.targetInfo.url);
+  const headingTop = `Math.round([...document.querySelectorAll("article h2")].find((h) => h.textContent.includes("Compactness")).getBoundingClientRect().top)`;
+
+  await clickOn(linkNamed("compactness"));
+  const card = await linkTab.evaluate(`(() => {
+    const card = document.querySelector(".link-card");
+    if (!card) return JSON.stringify(null);
+    const style = getComputedStyle(card);
+    return JSON.stringify({
+      address: card.querySelector(".link-card__address")?.textContent.trim(),
+      buttons: [...card.querySelectorAll(".link-card__button")].map((b) => b.textContent),
+      background: style.backgroundColor,
+      border: style.borderTopStyle,
+    });
+  })()`);
+  const shownCard = JSON.parse(card);
+  report(
+    "a caret in a link shows its card, with the address and Open, Edit and Remove, on the theme's surface",
+    shownCard?.address === "#compactness" && shownCard.buttons.join() === "Open,Edit,Remove" && shownCard.background !== "rgba(0, 0, 0, 0)" && shownCard.border === "solid",
+    card,
+  );
+
+  const tabsBefore = tabsOpened().length;
+  await clickOn(cardButton("Open"));
+  await pause(800);
+  const scrolled = JSON.parse(await linkTab.evaluate(`JSON.stringify({ top: ${headingTop}, hash: location.hash, path: location.pathname })`));
+  report(
+    "Open on #compactness scrolls the heading to the top, the address takes the hash, and no tab opens",
+    Math.abs(scrolled.top) < 60 && scrolled.hash === "#compactness" && scrolled.path.endsWith("a.html") && tabsOpened().length === tabsBefore,
+    `${JSON.stringify(scrolled)}, new tabs ${tabsOpened().length - tabsBefore}`,
+  );
+
+  await caret(linkTab.evaluate, "Filler 1,");
+  await linkTab.on("Input.insertText", { text: " Kept." });
+  await clickOn(linkNamed("the next page"));
+  await clickOn(cardButton("Open"));
+  const left = await waitFor(async () => (await linkTab.evaluate("location.pathname").catch(() => "")).endsWith("b.html"), 5000);
+  report(
+    "a word typed, then Open on b.html: the file holds the word, and the tab shows b.html",
+    left && linkedFile().includes("Filler 1, a paragraph that pushes the heading below the screen. Kept."),
+    `at b.html ${left}, saved ${linkedFile().includes("Kept.")}`,
+  );
+
+  await linkTab.on("Page.navigate", { url: `${links.base}a.html` });
+  await pause(1500);
+  const before = tabsOpened().length;
+  await clickOn(linkNamed("the spec"));
+  await clickOn(cardButton("Open"));
+  await pause(800);
+  const newTabs = tabsOpened().slice(before);
+  const stayed = await linkTab.evaluate("location.pathname");
+  report("Open on another site opens a new tab, and the page stays", newTabs.length === 1 && stayed.endsWith("a.html"), `new tabs ${newTabs.length}, page ${stayed}`);
+  // The new tab is in front: a page behind it does not run its smooth scroll.
+  await linkTab.on("Page.bringToFront");
+
+  await linkTab.evaluate(`document.querySelector(".editing__toggle").click(); scrollTo(0, 0)`);
+  await pause(300);
+  await clickOn(linkNamed("compactness"));
+  await pause(800);
+  const reader = JSON.parse(await linkTab.evaluate(`JSON.stringify({ card: document.querySelector(".link-card") !== null, top: ${headingTop}, hash: location.hash })`));
+  report(
+    "with the pen off, a link shows no card, and a click on #compactness scrolls to the heading",
+    !reader.card && Math.abs(reader.top) < 60 && reader.hash === "#compactness",
+    JSON.stringify(reader),
+  );
+  }
 
   // The drawer opens where the template places it, and Escape gives the focus back.
   const drawerTab = await tab();
@@ -1310,6 +1462,8 @@ try {
   kinds.child.kill();
   code.child.kill();
   toggle.child.kill();
+  siteBlocks.child.kill();
+  links.child.kill();
   mounts.child.kill();
   devMounts.child.kill();
   drawer.child.kill();

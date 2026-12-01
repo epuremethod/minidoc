@@ -1,0 +1,128 @@
+feature: Blocks of the site's own
+# For a person whose site draws blocks of its own: phones side by side, a
+# place, a score, a formula. A file `components/<name>.block.js` adds the
+# block `::: <name>`. Its default export takes the rest of the opening
+# line, the body, and `{ read }`, and gives HTML. `read(path)` gives the
+# text of a file by its path from the page, or undefined.
+#
+# Each scenario is a folder, as folder.test.yaml reads it: its `target`
+# names what each page shows, or `error` the reason that refuses it.
+background:
+  given: a folder
+examples:
+  - scenario: a block of components/ draws its HTML in the article
+    source:
+      a.md: |-
+        # A
+
+        ::: badge beta
+        :::
+      components/badge.block.js: |-
+        export default (info) => `<span class="badge">${info.trim()}</span>`;
+    target:
+      a.html:
+        text:
+          article .badge: beta
+
+  - scenario: a block gets the text of its body
+    source:
+      a.md: |-
+        # A
+
+        ::: said
+        Home, and the review of a list.
+        :::
+      components/said.block.js: |-
+        export default (info, body) => `<p class="said">${body.trim()}</p>`;
+    target:
+      a.html:
+        text:
+          article .said: Home, and the review of a list.
+
+  - scenario: a block reads a file of the folder through read, and the page carries the file
+    source:
+      a.md: |-
+        # A
+
+        ::: count data/list.yaml
+        :::
+      data/list.yaml: |-
+        - one
+        - two
+        - three
+      components/count.block.js: |-
+        export default (info, body, { read }) => {
+          const text = read(info.trim());
+          return `<p class="count">${text.split("\n").filter((line) => line.startsWith("- ")).length} items</p>`;
+        };
+    target:
+      a.html:
+        text:
+          article .count: 3 items
+        carries:
+          reads:
+            data/list.yaml: "- one\n- two\n- three"
+
+  - scenario: a file that is not there reads as undefined
+    source:
+      a.md: |-
+        # A
+
+        ::: count data/none.yaml
+        :::
+      components/count.block.js: |-
+        export default (info, body, { read }) => `<p class="count">${read(info.trim()) === undefined ? "no file" : "a file"}</p>`;
+    target:
+      a.html:
+        text:
+          article .count: no file
+
+  - scenario: a block that takes the name of a block of minidoc is refused, with its name
+    source:
+      a.md: "# A"
+      components/states.block.js: |-
+        export default () => "<p>mine</p>";
+    error: "components/states.block.js takes the name states, which a block or a callout of minidoc takes already"
+
+  - scenario: a block that takes the name of a callout of minidoc is refused too
+    source:
+      a.md: "# A"
+      components/note.block.js: |-
+        export default () => "<p>mine</p>";
+    error: "components/note.block.js takes the name note, which a block or a callout of minidoc takes already"
+
+  - scenario: a block that throws shows its error in its place, and the text after it draws
+    source:
+      a.md: |-
+        # A
+
+        ::: broken
+        :::
+
+        After.
+      components/broken.block.js: |-
+        export default () => { throw new Error("the data is missing"); };
+    target:
+      a.html:
+        text:
+          article .refused__reason: "::: broken: the data is missing"
+        article: ["A", "::: broken: the data is missing", "After."]
+
+  - scenario: a block of the site is no component, and a component is no block
+    source:
+      index.html: |-
+        <html><head></head><body><header data-component="count"></header><article></article></body></html>
+      a.md: |-
+        # A
+
+        ::: badge new
+        :::
+      components/count.jsx: |-
+        export default function Count({ pages }) { return <p>{pages.length} page</p>; }
+      components/badge.block.js: |-
+        export default (info) => `<span class="badge">${info.trim()}</span>`;
+    target:
+      a.html:
+        text:
+          header: 1 page
+          article .badge: new

@@ -28,6 +28,7 @@
     "dist",
     "rescript.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {

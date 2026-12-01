@@ -71,11 +71,19 @@ let isImage = (path: string) =>
 /** The folder of the site's own components. */
 let componentsFolder = "components/"
 
-/** A component of the site: a `.jsx` or `.js` file of `components/`, one level down. */
-let isComponent = (path: string) =>
+/** Whether `path` is a file of `components/`, one level down. */
+let inComponents = (path: string) =>
   path->String.startsWith(componentsFolder) &&
-  !(path->String.slice(~start=String.length(componentsFolder))->String.includes("/")) &&
-  RegExp.test(/\.(jsx|js)$/, path)
+  !(path->String.slice(~start=String.length(componentsFolder))->String.includes("/"))
+
+/** A block of the site: a `.block.js` file of `components/`, one level down. `phones.block.js` draws `::: phones`. */
+let isBlock = (path: string) => inComponents(path) && RegExp.test(/\.block\.js$/, path)
+
+/** A component of the site: a `.jsx` or `.js` file of `components/`, one level down, that is not a block. */
+let isComponent = (path: string) => inComponents(path) && RegExp.test(/\.(jsx|js)$/, path) && !isBlock(path)
+
+/** The code of the site: a component or a block. A change of one builds them again. */
+let isCode = (path: string) => isComponent(path) || isBlock(path)
 
 let stem = (name: string) => name->String.slice(~start=0, ~end=-3)
 
@@ -347,7 +355,7 @@ let readsIn = (~file: string, text: string): array<string> => {
 
 /** A file that the folder holds for a block to read: neither a page, nor an image, nor a component, nor the template, nor its styles. */
 let isRead = (name: string) =>
-  !isMarkdown(name) && !isImage(name) && !isComponent(name) && name != templateFile && name != stylesFile
+  !isMarkdown(name) && !isImage(name) && !isCode(name) && name != templateFile && name != stylesFile
 
 /** The texts of the files a block reads, of a folder. */
 let readsOf = (folder: dict<string>) => folder->Dict.toArray->Array.filter(((name, _)) => isRead(name))->Dict.fromArray
@@ -359,9 +367,19 @@ let lookup = (site: t, path: string) =>
   | None => site.reads->Dict.get(path)
   }
 
+/**
+ Who hears each path that a block asks to read, while the server draws a
+ page: minidoc cannot read in the text which files a block of the site
+ reads, so the server learns them as it draws.
+*/
+let asking: ref<option<string => unit>> = ref(None)
+
 /** The blocks' `read` for the file `from`: a path relative to it. */
-let reader = (site: t, ~from: string) => (path: string, _: MinidocBlocks.Blocks.rendered) =>
-  lookup(site, resolve(~from, path))
+let reader = (site: t, ~from: string) => (path: string, _: MinidocBlocks.Blocks.rendered) => {
+  let resolved = resolve(~from, path)
+  asking.contents->Option.forEach(hear => hear(resolved))
+  lookup(site, resolved)
+}
 
 /** The images of a folder, in order. */
 let imagesOf = (folder: dict<string>) => folder->Dict.keysToArray->Array.filter(isImage)->Array.toSorted(String.compare)

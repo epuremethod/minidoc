@@ -343,6 +343,18 @@ let idsOf = (document: document, headings: array<Outline.heading>, page: Site.pa
   ->Array.concat(headings->Array.map(heading => heading.slug))
   ->Array.concat(page.sections->Array.map(section => section.slug))
 
+/** Why a block of the site is refused: a name that a block or a callout of minidoc takes already. */
+let blockRefusal = (callouts: dict<string>, blocks: dict<Article.block>) => {
+  let taken = MinidocBlocks.Blocks.names({callouts: callouts})
+  blocks
+  ->Dict.keysToArray
+  ->Array.toSorted(String.compare)
+  ->Array.find(name => taken->Array.includes(name))
+  ->Option.map(name =>
+    `${Site.componentsFolder}${name}.block.js takes the name ${name}, which a block or a callout of minidoc takes already`
+  )
+}
+
 /**
  The HTML of `page`, in `template`. With `live`, the page loads the
  client that hydrates its islands. `built`, the page is plain HTML for a
@@ -356,6 +368,7 @@ let page = (
   ~live: bool,
   ~components: dict<Part.component>=Dict.make(),
   ~built: bool=false,
+  ~blocks: dict<Article.block>=Dict.make(),
 ): result<string, string> => {
   let {document} = parseHTML(template)
   let kind = kindOf(page)
@@ -366,10 +379,10 @@ let page = (
   | (_, Error(message), _, _, _) | (_, _, Some(message), _, _) | (_, _, _, Error(message), _) | (_, _, _, _, Error(message)) =>
     Error(message)
   | (Some(_), Ok(callouts), None, Ok(pairs), Ok(moved)) =>
-    switch keep(document, ~page, ~kind) {
-    | Error(message) => Error(message)
-    | Ok((article, frame)) =>
-    let kit = Article.kitOf(callouts, ~pairs)
+    switch (keep(document, ~page, ~kind), blockRefusal(callouts, blocks)) {
+    | (Error(message), _) | (_, Some(message)) => Error(message)
+    | (Ok((article, frame)), None) =>
+    let kit = Article.kitOf(callouts, ~pairs, ~blocks)
     let root = Site.rootOf(page.href)
     let files =
       [page.file]
@@ -550,6 +563,7 @@ let folder = (
   ~live=false,
   ~components: dict<Part.component>=Dict.make(),
   ~built=false,
+  ~blocks: dict<Article.block>=Dict.make(),
 ): result<dict<string>, string> => {
   let template = switch folder->Dict.get(templateFile) {
   | Some(own) => own
@@ -560,7 +574,7 @@ let folder = (
   | Ok(site) =>
     site.pages
     ->Array.reduce(Ok(Dict.make()), (done, one) =>
-      switch (done, page(site, one, ~template, ~live, ~components, ~built)) {
+      switch (done, page(site, one, ~template, ~live, ~components, ~built, ~blocks)) {
       | (Ok(pages), Ok(html)) =>
         pages->Dict.set(one.href, html)
         Ok(pages)

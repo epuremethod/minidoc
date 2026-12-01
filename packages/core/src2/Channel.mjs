@@ -16,6 +16,8 @@ function beforeReload(channel, flusher) {
   return () => without(channel.flushers, flusher);
 }
 
+let flush = ((channel) => Promise.all(channel.flushers.map((flush) => flush())).then(() => undefined));
+
 let reload = ((channel) => {
   Promise.all(channel.flushers.map((flush) => flush())).finally(() => location.reload())
 });
@@ -103,6 +105,7 @@ export {
   without,
   listen,
   beforeReload,
+  flush,
   reload,
   open_,
 }

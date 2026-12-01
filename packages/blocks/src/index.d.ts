@@ -7,10 +7,16 @@ export type Node = { readonly TAG: string } | { readonly TAG: "Markdown"; readon
 /** A markdown-it instance, as `markdown` receives it. */
 export type MarkdownIt = { use(plugin: unknown, ...options: unknown[]): MarkdownIt };
 
-/** A project's own block: its HTML from the rest of its opening line and its body. */
+/** What a block of the site may use as it draws. */
+export type Context = {
+  /** The text of a file by its path from the page; undefined when there is no such file. */
+  read: (path: string) => string | undefined;
+};
+
+/** A project's own block: its HTML from the rest of its opening line, its body, and the context. A block that throws shows why in its place. */
 export type Extra = {
   name: string;
-  render: (info: string, body: string) => string;
+  render: (info: string, body: string, context: Context) => string;
 };
 
 /** What a transform knows of the page it renders: its lang, and its file, as the site names it. */
@@ -35,6 +41,9 @@ export type Options = {
   /** The text of a file a block names, such as a changelog's, by its path from the page; undefined when there is no such file. */
   read?: (path: string, page: Page) => string | undefined;
 };
+
+/** The names that minidoc's blocks and the callouts take: a block of the site cannot take one. */
+export function names(options: Options): string[];
 
 /** Read a document into nodes. Fails on an unknown, unclosed or mismatched block, and on a name or a reference the page cannot resolve. */
 export function read(source: string, options: Options): Node[];

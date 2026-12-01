@@ -65,7 +65,7 @@ const carries = (document: Document) => JSON.parse(document.getElementById("mini
  */
 Given("a folder", (_steps, data) => {
   const { source, target = {}, error } = data as Scenario;
-  const result = Render.folder(source, template, false, Parts.fromTexts(source)) as Result<Record<string, string>>;
+  const result = Render.folder(source, template, false, Parts.fromTexts(source), undefined, Parts.blocksFromTexts(source)) as Result<Record<string, string>>;
   if (error !== undefined) {
     expect(result.TAG === "Error" ? result._0 : "no error", "the folder should be refused").toBe(error);
     return;
@@ -217,7 +217,9 @@ type Step =
   | { page: number; saves: string; on: number; text: string }
   | { page: number; stores: string; bytes: string }
   | { page: number; renames: string; as: string }
-  | { disk: string; text?: string; bytes?: string; removed?: boolean };
+  | { disk: string; text?: string; bytes?: string; removed?: boolean }
+  /** The server drew a page whose block of the site asked to read `asks`. */
+  | { asks: string };
 type Exchange = { files: Record<string, string>; steps: Step[]; sent: Record<string, unknown>[] };
 type Sent = { to: unknown; message: unknown };
 
@@ -247,6 +249,7 @@ Given("a sync", (_steps, data) => {
     else if ("saves" in step) out.push(...Sync.saves(sync, String(step.page), step.saves, step.on, step.text));
     else if ("stores" in step) out.push(...Sync.stores(sync, String(step.page), step.stores, step.bytes));
     else if ("renames" in step) out.push(...Sync.renames(sync, String(step.page), step.renames, step.as));
+    else if ("asks" in step) Sync.asks(sync, step.asks);
     else out.push(...Sync.changed(sync, step.disk, step.removed ? undefined : (step.text ?? step.bytes)));
   }
   expect(out.map(written)).toEqual(sent.map((message) => ({ ...message, to: String(message.to) })));

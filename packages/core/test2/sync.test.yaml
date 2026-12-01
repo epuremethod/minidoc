@@ -281,3 +281,27 @@ examples:
       - { disk: CHANGELOG.md, text: "- 2026-11-18 **0.2.1**\n- 2026-11-14 **0.2.0**" }
     sent:
       - { to: all, reloads: CHANGELOG.md }
+
+  - scenario: a change of a block of components/ reloads every open page
+    files:
+      a.md: "# A"
+      components/badge.block.js: "export default (info) => `<span>${info}</span>`"
+    steps:
+      - { page: 1, opens: a.md }
+      - { disk: components/badge.block.js, text: "export default (info) => `<b>${info}</b>`" }
+    sent:
+      - { to: all, reloads: components/badge.block.js }
+
+  - scenario: a file that a block of the site asked to read reloads every page when it changes; before it is asked, its change sends nothing
+    files:
+      a.md: |-
+        ::: count data/list.yaml
+        :::
+      data/list.yaml: "- one"
+    steps:
+      - { page: 1, opens: a.md }
+      - { disk: data/list.yaml, text: "- one\n- two" }
+      - { asks: data/list.yaml }
+      - { disk: data/list.yaml, text: "- one\n- two\n- three" }
+    sent:
+      - { to: all, reloads: data/list.yaml }

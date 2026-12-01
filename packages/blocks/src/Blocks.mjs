@@ -2,6 +2,7 @@
 
 import * as Belt_Array from "@rescript/runtime/lib/es6/Belt_Array.js";
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
+import * as Stdlib_JsExn from "@rescript/runtime/lib/es6/Stdlib_JsExn.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Api$MinidocBlocks from "./Api.mjs";
@@ -15,6 +16,7 @@ import * as Cards$MinidocBlocks from "./Cards.mjs";
 import * as Model$MinidocBlocks from "./Model.mjs";
 import * as Write$MinidocBlocks from "./Write.mjs";
 import * as Frames$MinidocBlocks from "./Frames.mjs";
+import * as Primitive_exceptions from "@rescript/runtime/lib/es6/Primitive_exceptions.js";
 import * as Screen$MinidocBlocks from "./Screen.mjs";
 import * as States$MinidocBlocks from "./States.mjs";
 import * as Markdown$MinidocBlocks from "./Markdown.mjs";
@@ -431,7 +433,8 @@ function readIn(ctx, page, source, offset) {
             TAG: "Extra",
             name: name,
             info: info,
-            body: body
+            body: body,
+            file: page.rendered.file
           };
         }
         let match$3 = named(page, name, info, line);
@@ -456,6 +459,10 @@ function readIn(ctx, page, source, offset) {
       }
     });
   });
+}
+
+function refused(name, reason) {
+  return Draw$MinidocBlocks.raw(`<div class="refused"><p class="refused__reason">` + Html$MinidocBlocks.escape(`::: ` + name + `: ` + reason) + `</p></div>`);
 }
 
 function drawIn(ctx, nodes, env, filed, wholeOpt) {
@@ -580,13 +587,40 @@ function drawIn(ctx, nodes, env, filed, wholeOpt) {
           ])
         });
       case "Extra" :
+        let file = node.file;
         let name = node.name;
         let e = ctx.extras.find(e => e.name === name);
-        if (e !== undefined) {
-          return Draw$MinidocBlocks.raw(e.render(node.info, node.body));
-        } else {
+        if (e === undefined) {
           return Draw$MinidocBlocks.$$null;
         }
+        let read = path => {
+          let read$1 = ctx.read;
+          if (read$1 !== undefined) {
+            return read$1(path, {
+              lang: ctx.lang,
+              file: file
+            });
+          }
+        };
+        let exit$1 = 0;
+        let html;
+        try {
+          html = e.render(node.info, node.body, {
+            read: read
+          });
+          exit$1 = 3;
+        } catch (raw_error) {
+          let error = Primitive_exceptions.internalToException(raw_error);
+          if (error.RE_EXN_ID === "JsExn") {
+            return refused(name, Stdlib_Option.getOr(Stdlib_JsExn.message(error._1), "it failed"));
+          } else {
+            return refused(name, "it failed");
+          }
+        }
+        if (exit$1 === 3) {
+          return Draw$MinidocBlocks.raw(html);
+        }
+        break;
     }
     if (exit === 2 && !whole) {
       return Draw$MinidocBlocks.jsxs(Draw$MinidocBlocks.jsxFragment, {
@@ -772,6 +806,14 @@ function read(source, options) {
   return readPage(context(options), source, undefined);
 }
 
+function names(options) {
+  let newrecord = {...options};
+  return Belt_Array.concatMany([
+    callouts(options).map(param => param[0]),
+    keys((newrecord.extra = [], newrecord))
+  ]);
+}
+
 function draw(nodes, options) {
   return drawPage(context(options), nodes, Markdown$MinidocBlocks.env());
 }
@@ -842,6 +884,7 @@ function blocks(options) {
 let write = Write$MinidocBlocks.write;
 
 export {
+  names,
   read,
   write,
   draw,

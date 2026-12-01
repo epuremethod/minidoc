@@ -1681,3 +1681,65 @@ places a file's drawer: in a section's frame, or outside the article for
 the page's own file. The drawer stays in the page, closed and `inert`.
 Refused: a key or a query to toggle editing; an empty `data-frontmatter`
 as the mark, as the editor's fields draw that attribute.
+
+## 2026-11-30: A link opens from its card, as a click does on the built page
+
+The editor shows a card for the link that holds the caret, and calls the
+host's `onFollow` on Open. minidoc gives it to each `View`: `#slug`, or
+an address of this page with a hash, scrolls to its heading; a page of
+the site opens in the same tab once every file of the page has saved its
+edits; another site opens in a new tab with `noopener`. Refused: a
+router that draws the next page with no load, as each page needs its own
+files and its own sync.
+
+## 2026-11-30: A block of the site is a file components/<name>.block.js
+
+Its default export is `(info, body, { read }) => html`: `extra`'s
+`render`, with a third argument. `read` gives the text of a file by its
+path from the page, or undefined. A name that a block or a callout of
+minidoc takes is refused. A block that throws shows why in its place.
+The server learns the files a block reads as it draws the page, then
+reads, carries and watches them. Refused: a folder `blocks/`, which a
+site may use for pages; a block in JSX; a `<meta>` for each block.
+
+## 2026-12-01: The old engine ships as 0.2.0, and the croquis replaces it as 0.3.0
+
+`@minidoc/core`, `@minidoc/blocks` and `@minidoc/live` 0.2.0 publish the
+old engine as it is: `run`, `dev`, `config.yaml`. The 22 projects that
+link `packages/core` or `packages/blocks` by a path pin 0.2.0 from npm.
+The tag `v0.2.0` keeps the old engine. Then `src2` becomes `src`, and
+0.3.0 publishes the croquis. 1.0.0 waits until the 36 projects run on
+the croquis. Refused: the croquis as 0.2.0, which leaves the linked
+projects with no published old engine to pin; 1.0.0 now, as the moves
+of tilia and radif will change the API.
+
+Costs: two releases instead of one, and a pin commit in each linked
+project.
+
+## 2026-12-01: 0.2.0 stays under @epure, and 0.3.0 brings the @minidoc scope with the croquis
+
+Supersedes "The old engine ships as 0.2.0, and the croquis replaces it as
+0.3.0" of the same day. The old engine publishes as `@epure/minidoc`,
+`@epure/blocks` and `@epure/live` 0.2.0. The linked projects keep their
+imports and alias the names: `"@minidoc/core": "npm:@epure/minidoc@0.2.0"`.
+The first `@minidoc` release is 0.3.0, the croquis: the new name and the
+new engine break once, together. Refused: the old engine as `@minidoc`
+0.2.0, which gives the new name to an engine that 0.3.0 removes.
+
+Costs: two new names on npm, `@epure/blocks` and `@epure/live`, that the
+next release deprecates. The publish rewrites each name, and each
+dependency on `@minidoc/blocks` to its alias.
+
+## 2026-12-01: 0.2.0 is the croquis, the first @minidoc release
+
+Supersedes the two entries of the same day on 0.2.0 and 0.3.0. The old
+engine is not published again: `@epure/minidoc` 0.1.1 is its last
+release. The projects that link `packages/core` or `packages/blocks` by
+a path link the worktree `../old-minidoc`, on the branch `old-minidoc`,
+until each one moves to the croquis. Then `src2` becomes `src`, and
+0.2.0 publishes `@minidoc/core`, `@minidoc/blocks` and `@minidoc/live`
+with the croquis. Refused: the old engine as `@epure` 0.2.0 under three
+names, two of them new, which the next release would deprecate.
+
+Costs: a project on the worktree gets no fix unless the branch
+`old-minidoc` takes it.

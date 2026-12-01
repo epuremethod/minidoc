@@ -22,13 +22,14 @@ function make(folder) {
     refusal: undefined,
     template: folder[Render.templateFile],
     styles: folder[Site.stylesFile],
-    components: Object.fromEntries(Object.entries(folder).filter(param => Site.isComponent(param[0]))),
+    components: Object.fromEntries(Object.entries(folder).filter(param => Site.isCode(param[0]))),
     images: Object.fromEntries(Site.imagesOf(folder).map(path => [
       path,
       1
     ])),
     own: new Set(),
-    reads: Site.readsOf(folder)
+    reads: Site.readsOf(folder),
+    asked: new Set()
   };
 }
 
@@ -68,7 +69,16 @@ function site(sync) {
 }
 
 function needs(sync) {
-  return Render.needs(Stdlib_Dict.mapValues(sync.files, file => file.text), sync.template);
+  return Array.from(new Set(Render.needs(Stdlib_Dict.mapValues(sync.files, file => file.text), sync.template).concat(Array.from(sync.asked.values()))).values()).toSorted(Primitive_string.compare);
+}
+
+function asks(sync, path) {
+  if (sync.asked.has(path)) {
+    return false;
+  } else {
+    sync.asked.add(path);
+    return true;
+  }
 }
 
 function isRead(sync, path) {
@@ -411,7 +421,7 @@ function changedIn(sync, path, text) {
   if (Site.isImage(path)) {
     return imageChanged(sync, path, text !== undefined);
   }
-  if (Site.isComponent(path)) {
+  if (Site.isCode(path)) {
     if (Primitive_object.equal(sync.components[path], text)) {
       return [];
     } else {
@@ -632,6 +642,7 @@ export {
   pages,
   site,
   needs,
+  asks,
   isRead,
   learns,
   writable,

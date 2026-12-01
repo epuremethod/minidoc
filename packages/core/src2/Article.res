@@ -25,9 +25,14 @@ type kit = {
   highlight: View.highlight,
 }
 
-/** The kit of a site whose template names `callouts`, by name with their label, and the code `pairs`. */
-let kitOf = (callouts: dict<string>, ~pairs: array<Colours.pair>=[]): kit => {
-  let options: MinidocBlocks.Blocks.options = {callouts: callouts}
+/** A block of the site, `components/<name>.block.js`: its HTML from the rest of its opening line, its body, and `read`. */
+type block = (string, string, MinidocBlocks.Blocks.tools) => string
+
+/** The kit of a site whose template names `callouts`, by name with their label, the code `pairs`, and the site's own `blocks`, by name. */
+let kitOf = (callouts: dict<string>, ~pairs: array<Colours.pair>=[], ~blocks: dict<block>=Dict.make()): kit => {
+  let extra: array<MinidocBlocks.Blocks.extra> =
+    blocks->Dict.toArray->Array.map(((name, render)) => ({name, render}: MinidocBlocks.Blocks.extra))
+  let options: MinidocBlocks.Blocks.options = {callouts, extra}
   {
     options,
     blocks: MinidocLive.Blocks.make(options),
@@ -201,12 +206,13 @@ module Shown = {
     ~prefix: string,
     ~paste: option<View.paste>,
     ~highlight: View.highlight,
+    ~onFollow: string => unit,
   ) => {
     TiliaReact.useTilia()
     let editable = mounted && Editing.state.on
     <>
       {editable ? <Front notes ?section /> : React.null}
-      <View state=notes.state storage=notes.storage editable prefix ?paste highlight />
+      <View state=notes.state storage=notes.storage editable prefix ?paste highlight onFollow />
     </>
   }
 }
@@ -395,5 +401,7 @@ let make = (
       }
     })
   )
-  <Shown notes mounted section prefix paste highlight=kit.highlight />
+  // Open on a link's card leads as a click on the built page does.
+  let onFollow = React.useMemo0(() => href => Follow.link(channel, href))
+  <Shown notes mounted section prefix paste highlight=kit.highlight onFollow />
 }
