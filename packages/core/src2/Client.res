@@ -81,6 +81,15 @@ let carried =
   ->Nullable.toOption
   ->Option.map(script => script->textContent->JSON.parseOrThrow->asCarried)
 
+/** Show a value of the frontmatter in `element`: its text, or the `content` of a `<meta>`. */
+let fill: (Dom.element, string) => unit = %raw(`(element, value) => {
+  if (element.localName === "meta") {
+    if (element.getAttribute("content") !== value) element.setAttribute("content", value)
+  } else if (element.textContent !== value) element.textContent = value
+}`)
+
+let setHeadings: (unit => array<Outline.heading>) => unit = %raw(`(headings) => { window.__minidocHeadings = headings }`)
+
 let start = (components: dict<Part.component>, blocks: dict<Article.block>) =>
   switch carried {
   | None => ()
@@ -108,6 +117,8 @@ let start = (components: dict<Part.component>, blocks: dict<Article.block>) =>
     )
     let headings = () => page()->Option.mapOr([], page => Outline.page(page, outline.files))
     Follow.headings := headings
+    // The script of a `contents` finds the headings the page holds now.
+    setHeadings(headings)
     follow(headings, Follow.go)
     markCaret()
     if page()->Option.isSome {
@@ -175,11 +186,7 @@ let start = (components: dict<Part.component>, blocks: dict<Article.block>) =>
             ->Nullable.toOption
             ->Option.flatMap(key => one.front->Dict.get(key))
             ->Option.flatMap(Site.scalar)
-            ->Option.forEach(value =>
-              if element->text != value {
-                element->setText(value)
-              }
-            )
+            ->Option.forEach(value => element->fill(value))
           )
         )
       )->ignore

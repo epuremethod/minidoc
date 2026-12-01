@@ -110,10 +110,10 @@ examples:
           count:
             "script[src='spy.js']": 1
             "head script#minidoc-code": 1
-            "script": 2
+            "script:not([src$='viewer.js'])": 2
             "pre.code[data-pair='TS RES']": 2
 
-  - scenario: a page with no code pair has no script of minidoc
+  - scenario: a page with no code pair has no script of minidoc but the viewer
     source:
       index.html: <html><head></head><body><article></article></body></html>
       guide.md: |-
@@ -126,7 +126,7 @@ examples:
       pages:
         guide.html:
           count:
-            "script": 0
+            "script:not([src$='viewer.js'])": 0
             "pre.code .token.keyword": 1
 
   - scenario: components are drawn once, as plain HTML
@@ -144,7 +144,7 @@ examples:
           text:
             "aside p": 1 pages
           count:
-            "script": 0
+            "script:not([src$='viewer.js'])": 0
 
   - scenario: a component uses minidoc's own packages, as it uses minidoc's React
     source:
@@ -280,3 +280,46 @@ examples:
         a.html:
           text:
             article .count: 2 items
+
+  - scenario: a built page loads the blocks' viewer, and the build writes it beside the stylesheets
+    source:
+      guide.md: "# The Guide"
+      react/api.md: "# React API"
+    target:
+      has: [__minidoc/viewer.js]
+      pages:
+        guide.html:
+          count:
+            "script[src='./__minidoc/viewer.js'][defer]": 1
+        react/api.html:
+          count:
+            "script[src='../__minidoc/viewer.js'][defer]": 1
+
+  - scenario: a template that names the viewer keeps its own tag, and gets no other
+    source:
+      index.html: |-
+        <!doctype html><html><head><title>Site</title><script src="./__minidoc/viewer.js" data-select=".states, .prose img" defer></script></head><body><article></article></body></html>
+      guide.md: "# The Guide"
+    target:
+      pages:
+        guide.html:
+          count:
+            "script[src$='viewer.js']": 1
+            "script[data-select='.states, .prose img']": 1
+
+  - scenario: data-front on a meta fills its content, and a page with no value loses the tag
+    source:
+      need.md: |-
+        ---
+        description: Statement of need
+        ---
+        # Need
+      plain.md: "# Plain"
+    target:
+      pages:
+        need.html:
+          count:
+            "meta[name='description'][content='Statement of need']": 1
+        plain.html:
+          count:
+            "meta[name='description']": 0

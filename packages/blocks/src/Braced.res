@@ -114,8 +114,9 @@ let tenantWord = RegExp.fromString("^#([\\p{L}\\p{N}_.\\-]+)$", ~flags="u")
 
 /**
  * The marks of a name's attributes. `takes` names what this block reads:
- * `active`, `color`, `tenant`, and the kinds it declares. A word that looks
- * like a kind but is not declared is refused as a kind.
+ * `active`, `color`, `tenant`, and kinds. A block that reads kinds takes any
+ * word as a kind, declared or not: the site gives its colour in CSS, and a
+ * declaration gives only its label in the legend.
  */
 let marks = (
   name,
@@ -134,11 +135,7 @@ let marks = (
         ...m,
         tenant: t->RegExp.Result.matches->Array.get(0)->Option.flatMap(x => x),
       }
-    | (word, _, _) if RegExp.test(kindWord, word) && kinds->Option.isSome =>
-      if kinds->Option.flatMap(k => k->Dict.get(word))->Option.isNone {
-        fail(`${block}: no kind called ${word}, ${at}`)
-      }
-      {...m, kind: Some(word)}
+    | (word, _, _) if RegExp.test(kindWord, word) && kinds->Option.isSome => {...m, kind: Some(word)}
     | (word, _, _) => fail(`${block}: ${name} cannot take ${word}, ${at}`)
     }
   )
@@ -147,11 +144,12 @@ let placeAttribute = RegExp.fromString("^([01](?:\\.\\d+)?)(?:\\s+(left|right))?
 
 /**
  * A label as written after a line. In braces, its attributes say where it
- * sits, `0.2`, on which side, `0.2 right` or `right`, its kind, a word the
- * block declares, and its colour: `{refuse, 0.4, fail, color red}`. A label
- * sits in the middle of its line by default.
+ * sits, `0.2`, on which side, `0.2 right` or `right`, its kind, any word
+ * when the block reads kinds, and its colour: `{refuse, 0.4, fail, color
+ * red}`. A block with no kinds, `None`, refuses such a word. A label sits in
+ * the middle of its line by default.
  */
-let label = (said, ~block, ~at, ~kinds: dict<string>) => {
+let label = (said, ~block, ~at, ~kinds: option<dict<string>>) => {
   let said = String.trim(said)
   let {text, attributes} = read(said, ~block, ~at)
   attributes->Array.reduce((text, 0.5, false, None, None), ((text, where, right, kind, hue), attribute) =>
@@ -168,7 +166,7 @@ let label = (said, ~block, ~at, ~kinds: dict<string>) => {
         hue,
       )
     | (None, None) if RegExp.test(kindWord, attribute) =>
-      if kinds->Dict.get(attribute)->Option.isNone {
+      if kinds->Option.isNone {
         fail(`${block}: no kind called ${attribute}, ${at}`)
       }
       (text, where, right, Some(attribute), hue)

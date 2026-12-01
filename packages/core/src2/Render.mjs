@@ -8,6 +8,7 @@ import * as Moved from "./Moved.mjs";
 import * as Island from "./Island.mjs";
 import * as Article from "./Article.mjs";
 import * as Outline from "./Outline.mjs";
+import * as Contents from "./Contents.mjs";
 import * as Linkedom from "linkedom";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
@@ -47,6 +48,8 @@ let sheets = [
   "__minidoc/soft.css",
   "__minidoc/editor.css"
 ];
+
+let viewer = "__minidoc/viewer.js";
 
 function fromFolder(link) {
   if (link !== "") {
@@ -387,9 +390,23 @@ function page(site, page$1, template, live, componentsOpt, builtOpt, blocksOpt) 
       return;
     }
   });
-  document.querySelectorAll(`[` + Frame.frontAttribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Frame.frontAttribute)), key => page$1.front[key]), Site.scalar), text => {
-    element.textContent = text;
-  }));
+  document.querySelectorAll(`[` + Frame.frontAttribute + `]`).filter(outside).forEach(element => {
+    let value = Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Frame.frontAttribute)), key => page$1.front[key]), Site.scalar);
+    let match = element.localName;
+    if (match === "meta") {
+      if (value !== undefined) {
+        element.setAttribute("content", value);
+      } else {
+        element.remove();
+      }
+      return;
+    } else if (value !== undefined) {
+      element.textContent = value;
+      return;
+    } else {
+      return;
+    }
+  });
   partsOf(document, components).filter(param => param[0].closest("article") == null).forEach(param => {
     let element = param[0];
     Stdlib_Result.forEach(param[1], part => {
@@ -486,11 +503,23 @@ function page(site, page$1, template, live, componentsOpt, builtOpt, blocksOpt) 
     });
     document.body.append(data);
   }
+  if ((!live || built) && (document.querySelector(`script[src$="viewer.js"]`) == null)) {
+    let script$2 = document.createElement("script");
+    script$2.setAttribute("src", lead + viewer);
+    script$2.setAttribute("defer", "");
+    document.head.append(script$2);
+  }
   if (live && !built) {
     let client = document.createElement("script");
     client.setAttribute("type", "module");
     client.setAttribute("src", lead + "__minidoc/client.js");
     document.body.append(client);
+  }
+  if ((document.querySelector(`[data-component="contents"]`) == null) === false) {
+    let script$3 = document.createElement("script");
+    script$3.setAttribute("id", Contents.scriptId);
+    script$3.textContent = Contents.script;
+    document.body.append(script$3);
   }
   return {
     TAG: "Ok",
@@ -589,6 +618,7 @@ export {
   templateFile,
   builtin,
   sheets,
+  viewer,
   fromFolder,
   frontAttribute,
   kindAttribute,

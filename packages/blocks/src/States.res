@@ -84,11 +84,7 @@ let readText = (text, keys: dict<string>) => {
               Some({name, kind: found.kind->Option.getOr(defaultKind)})
             } else if RegExp.test(cellLine, c) {
               switch String.split(c, ":") {
-              | [name, kind] =>
-                if keys->Dict.get(kind)->Option.isNone {
-                  fail(`states: no kind called ${kind}, ${at}`)
-                }
-                Some({name, kind})
+              | [name, kind] => Some({name, kind})
               | _ => Some({name: c, kind: defaultKind})
               }
             } else if String.startsWith(c, "\"") {
@@ -109,7 +105,7 @@ let readText = (text, keys: dict<string>) => {
             capture(m, 3)->Option.getOr(""),
             ~block="states",
             ~at,
-            ~kinds=keys,
+            ~kinds=Some(keys),
           )
           moves->Array.push({
             from,

@@ -97,6 +97,9 @@ let builtin = (template: string, ~styles: bool) =>
 /** minidoc's stylesheets, first in every page: the blocks', their theme, and the editor's. */
 let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/editor.css"]
 
+/** The blocks' viewer: a click on a drawing opens it full screen, on a page with no editor. */
+let viewer = "__minidoc/viewer.js"
+
 /** A link of the template that is relative to the folder: no scheme, no `/` first, not a place in the page. */
 let fromFolder = (link: string) => link != "" && !RegExp.test(/^([a-z][a-z0-9+.-]*:|\/|#|\?)/i, link)
 
@@ -418,17 +421,24 @@ let page = (
       }
     )
     // A text, a number or a yes or no of the frontmatter shows; else the element keeps what the template wrote.
+    // A `<meta>` has no text: the value is its `content`, and with no value the tag goes, so no empty content is written.
     document
     ->querySelectorAll(`[${frontAttribute}]`)
     ->Array.filter(outside)
-    ->Array.forEach(element =>
-      element
-      ->getAttribute(frontAttribute)
-      ->Nullable.toOption
-      ->Option.flatMap(key => page.front->Dict.get(key))
-      ->Option.flatMap(Site.scalar)
-      ->Option.forEach(text => element->setTextContent(text))
-    )
+    ->Array.forEach(element => {
+      let value =
+        element
+        ->getAttribute(frontAttribute)
+        ->Nullable.toOption
+        ->Option.flatMap(key => page.front->Dict.get(key))
+        ->Option.flatMap(Site.scalar)
+      switch (element->localName, value) {
+      | ("meta", Some(text)) => element->setAttribute("content", text)
+      | ("meta", None) => element->remove
+      | (_, Some(text)) => element->setTextContent(text)
+      | (_, None) => ()
+      }
+    })
     partsOf(document, components)
     ->Array.filter(((element, _)) => outside(element))
     ->Array.forEach(((element, part)) =>
@@ -531,11 +541,28 @@ let page = (
       )
       document->body->append(data)
     }
+    // A page with no editor opens a drawing full screen; the editor opens its
+    // source. A template that names the viewer keeps its own tag, with the
+    // blocks it opens in `data-select`.
+    if (!live || built) && document->querySelector(`script[src$="viewer.js"]`)->Nullable.isNullable {
+      let script = document->createElement("script")
+      script->setAttribute("src", lead ++ viewer)
+      script->setAttribute("defer", "")
+      document->head->append(script)
+    }
     if live && !built {
       let client = document->createElement("script")
       client->setAttribute("type", "module")
       client->setAttribute("src", lead ++ "__minidoc/client.js")
       document->body->append(client)
+    }
+    // A page with a `contents` marks the heading on the screen in it,
+    // after the client's tag, so it knows whether the editor hydrates the page.
+    if document->querySelector(`[data-component="contents"]`)->Nullable.isNullable == false {
+      let script = document->createElement("script")
+      script->setAttribute("id", Contents.scriptId)
+      script->setTextContent(Contents.script)
+      document->body->append(script)
     }
     Ok(document->toString)
     }

@@ -37,6 +37,15 @@ or purple. Any other word, such as `color important`, is hashed into the
 palette, so it gives the same hue on every page. One mention of a name
 is enough; two that give it two colours are refused.
 
+A kind says what sort of step or move it is: `closed:result` in the
+grid, `{closed, result}`, or `{refuse, fail}` after a move. A kind needs
+no declaration. Its element carries `--tone: var(--tone-result,
+var(--blocks-ink))`, so the site gives each kind its colour in CSS, and a
+kind with no colour draws in the ink. `{legend}` names each kind by its
+word, or by its label when the project declares one in `blocks({ states:
+{ kinds: { result: "Result" } } })`. The words a step reads keep their
+meaning, so `activ`, a typo, is a kind and shows in the ink.
+
 A label in braces takes a colour too: `{rework, 0.4, color red}` draws
 the move, its tip and its label in that hue. A colour comes before a
 kind's tone, as on a box. A colour has no legend: when the hue means

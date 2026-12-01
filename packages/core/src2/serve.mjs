@@ -229,6 +229,7 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
       if (path === "__minidoc/editor.css") return send(200, "text/css", await readFile(join(here, "editor.css")));
       if (path === "__minidoc/blocks.css") return send(200, "text/css", await readFile(join(blocks, "blocks.css")));
       if (path === "__minidoc/soft.css") return send(200, "text/css", await readFile(join(blocks, "themes/soft.css")));
+      if (path === "__minidoc/viewer.js") return send(200, "text/javascript", await readFile(join(blocks, "viewer.js")));
       await load();
       const site = Sync.site(sync);
       if (sync.refusal !== undefined) return send(500, "text/plain", `${folder}: ${sync.refusal}`);

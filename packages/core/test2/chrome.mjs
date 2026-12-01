@@ -111,7 +111,7 @@ writeFileSync(join(parted, "components/count.jsx"), "export default function Cou
 const filler = Array.from({ length: 30 }, (_, i) => `Paragraph ${i + 1} of the filler.`).join("\n\n");
 writeFileSync(
   join(parted, "a.md"),
-  `# Parts\n\n::: note\n**A note**\nIts text.\n:::\n\n## A part\n\n${filler}\n\n## Far below\n\nThe end.\n`,
+  `# Parts\n\n::: note\n**A note**\nIts text.\n:::\n\n## A part\n\n${filler}\n\n## Middle\n\n${filler}\n\n## Far below\n\nThe end.\n\n${filler}\n`,
 );
 writeFileSync(join(parted, "b.md"), "# Other\n");
 const parts = { ...(await serve(parted)), folder: parted };
@@ -146,7 +146,7 @@ const linked = mkdtempSync(join(tmpdir(), "minidoc-links-"));
 const fillers = Array.from({ length: 30 }, (_, i) => `Filler ${i + 1}, a paragraph that pushes the heading below the screen.`).join("\n\n");
 writeFileSync(
   join(linked, "a.md"),
-  `# Shapes\n\nSee [compactness](#compactness), [the next page](b.html) and [the spec](http://127.0.0.1:9/spec).\n\n${fillers}\n\n## Compactness\n\nDense.\n\n${fillers}\n`,
+  `# Shapes\n\nSee [compactness](#compactness), [the next page](b.html) and [the spec](http://127.0.0.1:9/spec).\n\n${fillers}\n\n## Compactness\n\nDense.\n\n${fillers}\n\n::: states\ndraft review\n\ndraft -> review  submit\n:::\n`,
 );
 writeFileSync(join(linked, "b.md"), "# Next\n");
 const links = { ...(await serve(linked)), folder: linked };
@@ -292,6 +292,7 @@ for (const name of existsSync(tiliaReact) ? readdirSync(tiliaReact).filter((name
   const text = readFileSync(join(tiliaReact, name), "utf8");
   writeFileSync(join(builtSite, "react/api", name), name.endsWith("-leaf.md") ? movedTo(text, "guide.html#leaf") : text);
 }
+writeFileSync(join(builtSite, "drawn.md"), "# Drawn\n\n::: states\ndraft review\n\ndraft -> review  submit\n:::\n");
 const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", "-o", builtDist, builtSite], { cwd: core, encoding: "utf8" });
 if (building.status !== 0) console.error(building.stderr);
 // bpeui's CI scan report, in plain markdown, served under `report/`.
@@ -589,9 +590,18 @@ try {
   const firstCount = await countText();
   report(
     "the contents and a component of the folder show, hydrated with no error",
-    partErrors.length === 0 && firstContents === "#a-part A part | #far-below Far below" && firstCount === "2 pages",
+    partErrors.length === 0 && firstContents === "#a-part A part | #middle Middle | #far-below Far below" && firstCount === "2 pages",
     `${firstContents}; ${firstCount}; ${partErrors.join(" | ").slice(0, 400)}`,
   );
+
+  // The contents marks the heading on the screen: the first at the top, then the last one scrolled past.
+  const currentLinks = () => comp.evaluate(`[...document.querySelectorAll('aside a[aria-current="location"]')].map((a) => a.getAttribute("href")).join(" ")`);
+  const atTop = await currentLinks();
+  await comp.evaluate(`(() => { const h = [...document.querySelectorAll("article h2")].find((h) => h.textContent === "Middle"); scrollTo(0, scrollY + h.getBoundingClientRect().top - 40); })()`);
+  await pause(300);
+  const pastMiddle = await currentLinks();
+  report("in live, the contents marks the heading on the screen, and only it", atTop === "#a-part" && pastMiddle === "#middle", `top: ${atTop}; past the middle: ${pastMiddle}`);
+  await comp.evaluate(`scrollTo(0, 0)`);
 
   await caret(comp.evaluate, "Far below");
   await comp.on("Input.insertText", { text: " and beyond" });
@@ -907,6 +917,12 @@ try {
     !reader.card && Math.abs(reader.top) < 60 && reader.hash === "#compactness",
     JSON.stringify(reader),
   );
+
+  // In live, the editor has the drawings: the page loads no viewer, and a click opens none.
+  await linkTab.evaluate(`document.querySelector("figure.states").click()`);
+  await pause(300);
+  const unviewed = JSON.parse(await linkTab.evaluate(`JSON.stringify({ script: !!document.querySelector('script[src$="viewer.js"]'), open: !!document.querySelector("dialog.viewer[open]") })`));
+  report("a page of live loads no viewer, and a click on a drawing opens none", !unviewed.script && !unviewed.open, JSON.stringify(unviewed));
   }
 
   // The drawer opens where the template places it, and Escape gives the focus back.
@@ -1312,7 +1328,7 @@ try {
           blocks: document.querySelectorAll("article .editor > *").length,
           sheets: [...document.styleSheets].filter((sheet) => sheet.href).every((sheet) => sheet.cssRules.length > 0),
           editable: document.querySelectorAll("[contenteditable]").length,
-          scripts: [...document.scripts].filter((script) => script.src.includes("__minidoc") || script.id === "minidoc-data").length,
+          scripts: [...document.scripts].filter((script) => script.src.includes("__minidoc/client") || script.id === "minidoc-data").length,
         }))()`),
       );
     }
@@ -1322,6 +1338,35 @@ try {
       .map((m) => m.params.exceptionDetails?.exception?.description ?? m.params.args?.map((a) => a.value ?? a.description).join(" "));
     const plainOk = shown.every((one) => one.blocks > 0 && one.sheets && one.editable === 0 && one.scripts === 0);
     report("each built page shows with its styles and no error, with no editor", plainOk && errors.length === 0, `${JSON.stringify(shown)} ${errors.join(" | ")}`.slice(0, 600));
+
+    // The contents of a built page marks the heading on the screen, and only it.
+    await open(builtBase + "guide.html");
+    const builtCurrent = JSON.parse(await plain.evaluate(`(() => {
+      const links = [...document.querySelectorAll('[data-component="contents"] a[href^="#"]')];
+      const second = links[1];
+      const heading = second && document.getElementById(decodeURIComponent(second.getAttribute("href").slice(1)));
+      const top = [...document.querySelectorAll('[aria-current="location"]')].map((a) => a.getAttribute("href"));
+      if (heading) scrollTo(0, scrollY + heading.getBoundingClientRect().top - 40);
+      return JSON.stringify({ links: links.length, second: second?.getAttribute("href"), top, first: links[0]?.getAttribute("href") });
+    })()`));
+    await pause(300);
+    const builtPast = await plain.evaluate(`[...document.querySelectorAll('[aria-current="location"]')].map((a) => a.getAttribute("href")).join(" ")`);
+    report(
+      "on a built page, the contents marks the heading on the screen, and only it",
+      builtCurrent.links > 2 && builtCurrent.top.join(" ") === builtCurrent.first && builtPast === builtCurrent.second,
+      `${JSON.stringify(builtCurrent)}; past the second: ${builtPast}`,
+    );
+
+    // The viewer: a click on a drawing of a built page opens it full screen.
+    await open(builtBase + "drawn.html");
+    await plain.evaluate(`document.querySelector("figure.states").click()`);
+    await pause(300);
+    const viewed = JSON.parse(await plain.evaluate(`(() => {
+      const dialog = document.querySelector("dialog.viewer[open]");
+      const box = dialog?.getBoundingClientRect();
+      return JSON.stringify({ open: !!dialog, full: !!box && Math.round(box.width) === innerWidth && Math.round(box.height) === innerHeight, drawing: !!dialog?.querySelector(".states") });
+    })()`));
+    report("a click on a drawing of a built page opens it full screen", viewed.open && viewed.full && viewed.drawing, JSON.stringify(viewed));
 
     // Which language of the first pair shows: the visible block's language.
     const visible = `(() => [...document.querySelectorAll("article pre.code[data-pair]")].filter((pre) => pre.offsetParent !== null).map((pre) => pre.className.match(/language-(\\w+)/)?.[1]))()`;

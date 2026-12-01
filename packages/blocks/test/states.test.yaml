@@ -136,14 +136,84 @@ examples:
         move 101 20 67 20 89 20 55 20 color "red"
           label 80 40 middle "rework"
 
-  - scenario: a move marked with a kind the project does not declare is refused
+  - scenario: a move takes a kind that the project does not declare, and the legend names it by its word
     before: |-
       ::: states
       draft review
+      {legend}
 
       draft -> review  {submit, oops}
       :::
-    error: "states: no kind called oops, line 3"
+    after: |-
+      states
+        frame -10 -25 190 65
+        box step 0 0 55 30 "draft"
+        box step 101 0 69 30 "review"
+        move oops 55 15 89 15 67 15 101 15
+          label 78 -3 middle "submit"
+        key step "a step"
+        key oops "oops" move
+
+  - scenario: a box takes a kind that the project does not declare, and the legend names it by its word
+    before: |-
+      ::: states Ideas
+      created . closed:result
+      {legend}
+
+      created -> closed  done
+      :::
+    after: |-
+      states
+        frame -10 -25 295 65
+        box step 0 0 71 30 "created"
+        box result 209 0 66 30 "closed"
+        move 71 15 133.1 15 146.9 15 209 15
+          label 140 -3 middle "done"
+        caption "Ideas"
+        key step "a step"
+        key result "result"
+
+  - scenario: a kind among a box's attributes needs no declaration either
+    before: |-
+      ::: states Ideas
+      created . {closed, result}
+      {legend}
+
+      created -> closed  done
+      :::
+    after: |-
+      states
+        frame -10 -25 295 65
+        box step 0 0 71 30 "created"
+        box result 209 0 66 30 "closed"
+        move 71 15 133.1 15 146.9 15 209 15
+          label 140 -3 middle "done"
+        caption "Ideas"
+        key step "a step"
+        key result "result"
+
+  - scenario: a declared kind gives the legend its label, and nothing more
+    options:
+      states:
+        kinds:
+          result: Result
+    before: |-
+      ::: states Ideas
+      created . closed:result
+      {legend}
+
+      created -> closed  done
+      :::
+    after: |-
+      states
+        frame -10 -25 295 65
+        box step 0 0 71 30 "created"
+        box result 209 0 66 30 "closed"
+        move 71 15 133.1 15 146.9 15 209 15
+          label 140 -3 middle "done"
+        caption "Ideas"
+        key step "a step"
+        key result "Result"
 
   - scenario: a move both ways is one line with a tip at each end
     before: |-

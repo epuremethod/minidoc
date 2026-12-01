@@ -298,6 +298,28 @@ examples:
         links:
           aside: ["#notes Notes", "#notes-1 Notes", "#whats-new-in-20 What's new, in 2.0?"]
 
+  - scenario: a page with a contents carries the script that marks the heading on the screen, and a page with none does not
+    source:
+      index.html: <html><head></head><body><aside data-component="contents" data-template="guide"></aside><article></article></body></html>
+      a.md: |-
+        ---
+        template: guide
+        ---
+        # Guide
+
+        ## One
+      b.md: |-
+        # Other
+
+        ## Two
+    target:
+      a.html:
+        count:
+          "script#minidoc-contents": 1
+      b.html:
+        count:
+          "script#minidoc-contents": 0
+
   - scenario: a component of components/ draws in each element that names it, and the element keeps its attributes
     source:
       index.html: |-
@@ -479,3 +501,16 @@ examples:
       a.html:
         text:
           header .mode: ""
+
+  - scenario: a template's meta with data-front takes the page's value as its content
+    source:
+      index.html: <html><head><meta name="description" data-front="summary"></head><body><article></article></body></html>
+      a.md: |-
+        ---
+        summary: One line
+        ---
+        # A
+    target:
+      a.html:
+        count:
+          "meta[name='description'][content='One line']": 1

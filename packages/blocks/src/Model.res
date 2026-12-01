@@ -99,7 +99,7 @@ let readEnd = (ends, said, at) =>
   }
 
 let readLabel = (said, at) => {
-  let (label, where, right, _, color) = Braced.label(said->Option.getOr(""), ~block="model", ~at, ~kinds=Dict.make())
+  let (label, where, right, _, color) = Braced.label(said->Option.getOr(""), ~block="model", ~at, ~kinds=None)
   (label, where, right, color)
 }
 

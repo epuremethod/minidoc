@@ -5,7 +5,8 @@ feature: The home page of a served folder
 #
 # `home` is the answer to `/`: its `status`, the `location` of a redirect,
 # or the `title` of the page drawn. `asks` gives the answer to other paths:
-# its `status`, and the `refresh` of a page that leads elsewhere.
+# its `status`, the `refresh` of a page that leads elsewhere, and a text
+# that the answer `has` or `lacks`.
 background:
   given: a served folder
 examples:
@@ -67,3 +68,17 @@ examples:
       extra/notes.txt: { status: 200, has: plain notes }
       extra/link.txt: { status: 404 }
       extra/../../secret.txt: { status: 404 }
+
+  - scenario: live serves the blocks' viewer, and a page with the editor does not load it
+    source:
+      index.md: "# Home"
+    home:
+      status: 200
+      title: Home
+    asks:
+      __minidoc/viewer.js:
+        status: 200
+        has: data-select
+      index.html:
+        status: 200
+        lacks: viewer.js

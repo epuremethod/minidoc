@@ -120,7 +120,7 @@ function readEnd(ends, said, at) {
 }
 
 function readLabel(said, at) {
-  let match = Braced$MinidocBlocks.label(Stdlib_Option.getOr(said, ""), "model", at, {});
+  let match = Braced$MinidocBlocks.label(Stdlib_Option.getOr(said, ""), "model", at, undefined);
   return [
     match[0],
     match[1],

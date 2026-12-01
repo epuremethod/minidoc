@@ -59,6 +59,14 @@ let markCaret = (() => {
 
 let carried = Stdlib_Option.map(Primitive_option.fromNullable(document.getElementById(Render.dataId)), script => JSON.parse(script.textContent));
 
+let fill = ((element, value) => {
+  if (element.localName === "meta") {
+    if (element.getAttribute("content") !== value) element.setAttribute("content", value)
+  } else if (element.textContent !== value) element.textContent = value
+});
+
+let setHeadings = ((headings) => { window.__minidocHeadings = headings });
+
 function start(components, blocks) {
   if (carried === undefined) {
     return;
@@ -88,6 +96,7 @@ function start(components, blocks) {
   }));
   let headings = () => Stdlib_Option.mapOr(page(), [], page => Outline.page(page, outline.files));
   Follow.headings.contents = headings;
+  setHeadings(headings);
   follow(headings, Follow.go);
   markCaret();
   if (!Stdlib_Option.isSome(page())) {
@@ -176,12 +185,7 @@ function start(components, blocks) {
     }
   }));
   Tilia.observe(() => Stdlib_Option.forEach(Stdlib_Option.map(page(), one => Outline.fronted(one, outline.fronts)), one => {
-    elements(`[` + Render.frontAttribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Render.frontAttribute)), key => one.front[key]), Site.scalar), value => {
-      if (element.textContent !== value) {
-        element.textContent = value;
-        return;
-      }
-    }));
+    elements(`[` + Render.frontAttribute + `]`).filter(outside).forEach(element => Stdlib_Option.forEach(Stdlib_Option.flatMap(Stdlib_Option.flatMap(Primitive_option.fromNullable(element.getAttribute(Render.frontAttribute)), key => one.front[key]), Site.scalar), value => fill(element, value)));
   }));
 }
 
@@ -192,6 +196,8 @@ export {
   follow,
   markCaret,
   carried,
+  fill,
+  setHeadings,
   start,
 }
 /* carried Not a pure module */

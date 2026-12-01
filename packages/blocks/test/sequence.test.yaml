@@ -131,3 +131,23 @@ examples:
           label 116 45 "order"
         refused 190 42 82
           label 116 77 "refused"
+
+  - scenario: a party takes a kind that the project does not declare, written after its name or in its braces
+    before: |-
+      ::: sequence
+      a:client {web browser, viewer}
+      {legend}
+      a -> {web browser}  open
+      :::
+    after: |-
+      sequence
+        frame -10 -10 275.5 102
+        head client 0 0 84 26 "a"
+        head viewer 148.5 0 107 26 "web browser"
+        life 42 26 82
+        life 202 26 82
+        message 42 202 50
+          label 122 45 "open"
+        key client "client"
+        key viewer "viewer"
+        key message "a message, and what it carries"

@@ -2757,3 +2757,206 @@ rename's, as before. The 294 tests of core pass.
 - A Chrome check of a new tab must bring the page back to the front: a
   page behind another tab does not run its smooth scroll.
 :::
+
+### Kinds with no declaration
+
+gdos writes `closed:result` in a `::: states` block. On the croquis,
+the block is refused: "states: no kind called result, line 1". The
+croquis gives the blocks only the callouts and the site's blocks, so no
+kind is declared. The old engine took the kinds from `blocks({ states:
+{ kinds } })`, and gdos kept a script for that alone.
+
+```text
+::: states Ideas
+created . closed:result
+
+created -> closed done
+:::
+```
+
+::: proposed
+**A kind is a word, as a mark is: the site gives its colour in CSS**
+- In `::: states` and `::: sequence`, a kind word needs no declaration.
+  `closed:result`, `{closed, result}`, a party `a:client` and a move's
+  `{result}` draw the kind `result`.
+- The HTML stays as it is: the class `states__box--result`, and
+  `--tone: var(--tone-result, var(--blocks-ink))`. The site sets
+  `--tone-result` in `styles.css`. With no colour, the kind draws in the
+  ink.
+- A declaration in `kinds` gives only the label of the legend. With no
+  declaration, the legend shows the word.
+- The words that a block reads keep their meaning: `active`, `color
+  green`, `#tenant`, a place. A word with a typo, such as `activ`,
+  becomes a kind and draws in the ink, so the page shows the mistake.
+- A `::: model` keeps its refusal of a word it does not know. A model
+  has no kinds.
+
+Rejected: kinds in the template, as `<meta name="kind">`. A kind names
+no label that the page needs, and its colour is CSS already.
+
+Cost: a typo in a kind is not refused. It shows as a box or a line in
+the ink.
+:::
+
+::: technical
+**Where it changes**
+- `Braced.label` takes `~kinds: option<dict<string>>`. `Some` accepts
+  any kind word: states and sequences. `None` refuses it: the model.
+- `Braced.marks` accepts a kind word when the block reads kinds.
+- `States.res`: a `name:kind` in the grid is no longer refused.
+- `Sequence.res`: a party's kind is no longer refused.
+- The legends already show the word when no label is declared.
+:::
+
+The fixtures, in `states.test.yaml` and `sequence.test.yaml`:
+
+1. `blocks({})` draws `created . closed:result` with the class
+   `states__box--result` and `--tone: var(--tone-result,
+   var(--blocks-ink))`, and no error.
+2. `{closed, result}` in the grid draws the same.
+3. With `kinds: { result: "Result" }`, the legend shows "Result". With
+   none, it shows "result".
+4. `{closed, color green}` and `{closed, active}` draw as today.
+5. A party `a:client` with no declaration draws its kind, and a state
+   of a sequence too.
+6. A label of a `::: model` with a word it does not know is still
+   refused.
+
+::: proposed
+**The steps**
+1. `Braced`, `States` and `Sequence`, with the 6 fixtures.
+2. The pages Sequences and States: a declaration is optional, and gives
+   the legend's label.
+3. Tell gdos-59, which then drops `scripts/docs-options.mjs`.
+:::
+
+::: settled
+**Kinds with no declaration are built** 2026-12-01
+"You can build kinds with no declaration." The 252 tests of the blocks
+pass, with 5 new scenarios. The model's refusal of a kind was already a
+fixture, and it still passes.
+
+- `Braced.label` takes `~kinds` as an option. States and sequences pass
+  `Some`, and the model passes `None`.
+- In a sequence, the legend lists the kinds of the parties by their
+  word, then the lines, as before.
+- The pages Sequences and States say that a declaration is optional,
+  and gives only the legend's label.
+:::
+
+### Step 17: three gaps of a built page
+
+gdos moves to the croquis, and finds three things that its own scripts
+did on the old engine. Each is small, and each site needs it: the
+drawing viewer, the current section in the contents, and the page's
+description for search engines.
+
+#### The drawing viewer
+
+`@minidoc/blocks` has `viewer.js`: a click on a drawing opens it full
+screen. The croquis does not serve it. minidoc's own site copies it with
+a script, and loads it only when the page has no editor, because in
+`live` a click on a drawing opens its source.
+
+::: proposed
+**minidoc serves the viewer, and loads it on each page with no editor**
+- `live`, `dev` and `build` serve `__minidoc/viewer.js`, as
+  `__minidoc/blocks.css`.
+- Each page with no editor gets `<script src="__minidoc/viewer.js"
+  defer>`: a built page, and a page of `dev`. A page of `live` does not
+  get it.
+- A template that names its own `<script src="__minidoc/viewer.js"
+  data-select="…">` keeps it, and minidoc adds no other. `data-select`
+  names what opens: `.sequence, .states, .model, .prose img`.
+- `viewer.js` does nothing on a page with the editor. So a template's
+  own tag works in `live` too.
+
+Rejected: a copy of `viewer.js` in each site, as gdos and minidoc's
+docs do today.
+
+Cost: a built page with drawings loads one more script. A site that
+wants no viewer writes `<script src="__minidoc/viewer.js"
+data-select="none">`.
+:::
+
+Fixtures: `build -o out site` writes `out/__minidoc/viewer.js`, and the
+page links it. A page of `live` does not link it. A template's own tag
+stays, and is the only one. In Chrome, a click on a `::: states` drawing
+of a built page opens it full screen, and in `live` it opens the source.
+
+#### The current section in the contents
+
+The `contents` component lists the `##` and `###` headings of the page.
+It does not show which one is on the screen. gdos's script marks it.
+
+::: proposed
+**`contents` marks the heading on the screen**
+- The link of the last heading above the top quarter of the window gets
+  `aria-current="location"`. At the top of the page, the first heading
+  gets it. Only one link has it.
+- The mark follows the scroll, once a frame at most.
+- In `live`, the `contents` component does it. On a built page, a small
+  inline script does it, as the code pair's switch: only a page with a
+  `contents` gets it.
+- `minidoc.css` shows the link in the ink and bold, as the menu's
+  current page.
+
+Rejected: a script of the template, as for tilia's scroll-spy. The
+`contents` component is minidoc's, so its behaviour is minidoc's too.
+
+Cost: one more inline script on a page with a `contents`.
+:::
+
+Fixture: on a page with three `##` headings, a scroll past the second
+gives its link `aria-current="location"`, and only that one. In Chrome,
+on a built page and in `live`.
+
+#### The page's description
+
+`data-front` fills the text of an element, and a `<meta>` has no text.
+gdos writes `<meta name="description" content="{{description}}">` with
+its old engine.
+
+::: proposed
+**`data-front` on a `<meta>` fills its `content`**
+- `<meta name="description" data-front="description">` takes the
+  page's `description`. A page with no `description` loses the tag, so
+  no empty `content` is written.
+- The default template holds this tag.
+- In `live`, a change of `description` in the frontmatter changes the
+  tag, as a change of the title changes `<title>`.
+
+Rejected: minidoc adds the tag to a template that has none. The
+template is the site's, and minidoc adds no element to it. Rejected: an
+attribute for each attribute, as `data-front-content`. A `<meta>` is the
+one element that has no text.
+:::
+
+Fixture: a page with `description: Statement of need` builds `<meta
+name="description" content="Statement of need">`. A page with no
+`description` has no `<meta name="description">`.
+
+::: settled
+**Step 17 is built** 2026-12-01
+"You can build" the three parts. The 311 tests of core pass, with 6 new
+scenarios, and `node test2/chrome.mjs` passes 74 of 76 checks, with 4
+new ones. The 2 that fail are the image rename's, as before.
+
+- The viewer: `build` writes `__minidoc/viewer.js`, and `live` and `dev`
+  serve it. A page with no editor links it with `defer`. `viewer.js`
+  returns at once on a page that loads `__minidoc/client.js`. minidoc's
+  docs no longer copy it.
+- The current section: an inline script, `<script
+  id="minidoc-contents">`, in each page with a `contents`, after the
+  client's tag. With the editor, the `contents` component starts it from
+  an effect: marking the links before React hydrated them made React
+  refuse the hydration. It finds a heading by its id on a built page,
+  else by its block, in the editor's headings or in those the page
+  carries.
+- The description: `data-front` on a `<meta>` sets its `content`, and a
+  page with no value loses the tag. The default template holds
+  `<meta name="description" data-front="description">`.
+
+Not done: in `live`, a page that had no `description` when it loaded
+has no tag to fill, so a description typed then shows after a reload.
+:::

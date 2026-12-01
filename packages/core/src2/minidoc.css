@@ -96,6 +96,8 @@ nav a {
 }
 nav a:hover { color: var(--ink); }
 nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-left-color: var(--accent); }
+/* The heading on the screen, in a page's contents. */
+[data-component="contents"] a[aria-current="location"] { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 860px) {
   nav ul { position: static; display: flex; flex-wrap: wrap; gap: .25rem .5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--rule); }

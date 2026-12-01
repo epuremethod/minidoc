@@ -1743,3 +1743,29 @@ names, two of them new, which the next release would deprecate.
 
 Costs: a project on the worktree gets no fix unless the branch
 `old-minidoc` takes it.
+
+## 2026-12-01: A kind in states and sequences needs no declaration
+
+Any kind word draws its kind: `closed:result`, `{closed, result}`, a party
+`a:client`, a move's `{refuse, fail}`. The element keeps `--tone:
+var(--tone-<kind>, var(--blocks-ink))`, so the site gives the colour in
+CSS. A declaration in `kinds` gives only the legend's label; with none,
+the legend shows the word. A model still refuses a word it does not
+know. Refused: `<meta name="kind">` in the template, as for callouts. A
+kind needs no label on the page, and its colour is CSS already.
+
+Costs: a typo in a kind is not refused; it draws in the ink.
+
+## 2026-12-01: minidoc loads the viewer, marks the current section, and fills a meta's content
+
+A page with no editor links `__minidoc/viewer.js`, unless its template
+names the viewer itself, with `data-select`. A page with a `contents`
+carries a small script that marks the heading on the screen with
+`aria-current="location"`. `data-front` on a `<meta>` sets its
+`content`, and drops the tag when the page has no value. Refused: a copy
+of the viewer in each site; a template script for the current section,
+as the `contents` is minidoc's; minidoc adding a tag to a template that
+has none.
+
+Costs: a built page loads one more script, and a page with a `contents`
+one more inline script.

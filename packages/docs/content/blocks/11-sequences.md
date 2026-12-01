@@ -11,8 +11,10 @@ down the page: `a -> b label` is a message, `a -x b label` a refusal, and
 `::: sequence` are its caption.
 
 The nodes are the drawing itself: every box, line and label, placed. A
-project names its kinds of party with `blocks({ sequence: { kinds: { … } } })`,
-and writes a party as `name:kind`. A party in braces holds spaces and its
+party takes a kind as `name:kind`, or in its braces. A kind needs no
+declaration: the site gives its colour with `--tone-<kind>` in CSS. A
+declaration in `blocks({ sequence: { kinds: { … } } })` gives only its
+label in the legend. A party in braces holds spaces and its
 attributes, as a step of `states` does: `{web browser, color blue}`.
 
 Every word in braces takes a colour, a label too: `a -> b {paid, color

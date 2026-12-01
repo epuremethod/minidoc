@@ -301,7 +301,7 @@ Given("a served folder", async (_steps, data) => {
   const { source, home, asks = {}, outside = {}, links = {}, mounts = [] } = data as {
     source: Record<string, string>;
     home: Home;
-    asks?: Record<string, { status: number; refresh?: string; has?: string }>;
+    asks?: Record<string, { status: number; refresh?: string; has?: string; lacks?: string }>;
     outside?: Record<string, string>;
     links?: Record<string, string>;
     mounts?: string[];
@@ -330,6 +330,7 @@ Given("a served folder", async (_steps, data) => {
       if (asked.refresh !== undefined)
         expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content"), `${path}: refresh`).toBe(asked.refresh);
       if (asked.has !== undefined) expect(text, `${path}: text`).toContain(asked.has);
+      if (asked.lacks !== undefined) expect(text, `${path}: text`).not.toContain(asked.lacks);
     }
   } finally {
     server.close();

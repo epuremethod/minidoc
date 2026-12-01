@@ -1,6 +1,7 @@
 // The viewer: a drawing opens full screen when it is clicked, and ‹ › step
-// through every drawing of the page. A site adds it to its layout once,
-// beside blocks.css:
+// through every drawing of the page. minidoc serves it as
+// `__minidoc/viewer.js`, and adds it to each page with no editor. Another
+// site adds it to its layout once, beside blocks.css:
 //
 //   <script src="./viewer.js" defer></script>
 //
@@ -12,6 +13,8 @@
 (() => {
   const script = document.currentScript
   const select = script?.dataset.select || ".sequence, .states, .model"
+  // On a page of minidoc's editor, a click on a drawing opens its source.
+  if (document.querySelector('script[src$="__minidoc/client.js"]')) return
 
   // The styles come first in the head, so a site's own stylesheet overrides
   // them, except where the copy of a block must fill the screen: those rules

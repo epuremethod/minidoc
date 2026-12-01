@@ -98,9 +98,6 @@ let readText = (text, kinds: dict<string>) => {
                   | None => fail(`sequence: cannot read the party ${cell}, ${at}`)
                   | Some(m) =>
                     let kind = capture(m, 1)->Option.getOr(defaultKind)
-                    if kind != defaultKind && kinds->Dict.get(kind)->Option.isNone {
-                      fail(`sequence: no kind called ${kind}, ${at}`)
-                    }
                     {name: capture(m, 0)->Option.getOr(""), kind, color: None}
                   }
                 }

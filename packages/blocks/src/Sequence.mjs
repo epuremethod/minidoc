@@ -102,9 +102,6 @@ function readText(text, kinds) {
             return Html$MinidocBlocks.fail(`sequence: cannot read the party ` + cell + `, ` + at);
           }
           let kind = Stdlib_Option.getOr(capture(m, 1), defaultKind);
-          if (kind !== defaultKind && Stdlib_Option.isNone(kinds[kind])) {
-            Html$MinidocBlocks.fail(`sequence: no kind called ` + kind + `, ` + at);
-          }
           return {
             name: Stdlib_Option.getOr(capture(m, 0), ""),
             kind: kind,

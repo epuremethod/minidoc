@@ -125,9 +125,6 @@ function readText(text, keys) {
       }
       let name = match$1[0];
       let kind = match$1[1];
-      if (Stdlib_Option.isNone(keys[kind])) {
-        Html$MinidocBlocks.fail(`states: no kind called ` + kind + `, ` + at);
-      }
       return {
         name: name,
         kind: kind

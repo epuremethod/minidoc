@@ -52,16 +52,5 @@
   if (saved === "soft" || saved === "graphic") pick(saved)
 })()
 </script>
-<script>
-// The viewer opens a drawing full screen, on the built page only. While the
-// editor runs, a click on a drawing opens its source, and the viewer would
-// change the drawings before the editor takes them.
-addEventListener("DOMContentLoaded", () => {
-  if (document.getElementById("minidoc-data")) return
-  const viewer = document.createElement("script")
-  viewer.src = "./viewer.js"
-  document.head.append(viewer)
-})
-</script>
 </body>
 </html>

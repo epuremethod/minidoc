@@ -1,5 +1,5 @@
 // The files of the site that live in other packages: llms.txt and
-// llms-full.txt, which core/bin/llms.mjs writes, and the blocks' viewer and
+// llms-full.txt, which core/bin/llms.mjs writes, and the blocks'
 // graphic theme. minidoc follows no symbolic link, so each is copied into
 // content/ before `dev` and `build`. The copies are not tracked.
 import { copyFile, mkdir, rm } from "node:fs/promises";
@@ -10,7 +10,6 @@ const docs = fileURLToPath(new URL("..", import.meta.url));
 const copies = {
   "content/llms.txt": "../core/dist/llms.txt",
   "content/llms-full.txt": "../core/dist/llms-full.txt",
-  "content/viewer.js": "../blocks/viewer.js",
   "content/themes/graphic.css": "../blocks/themes/graphic.css",
 };
 

@@ -166,9 +166,6 @@ function marks(name, attributes, block, at, activeOpt, tenantOpt, kinds) {
       }
     }
     if (kindWord.test(attribute) && Stdlib_Option.isSome(kinds)) {
-      if (Stdlib_Option.isNone(Stdlib_Option.flatMap(kinds, k => k[attribute]))) {
-        Html$MinidocBlocks.fail(block + `: no kind called ` + attribute + `, ` + at);
-      }
       return {
         color: m.color,
         active: m.active,
@@ -211,7 +208,7 @@ function label(said, block, at, kinds) {
     }
     if (match == null) {
       if (kindWord.test(attribute)) {
-        if (Stdlib_Option.isNone(kinds[attribute])) {
+        if (Stdlib_Option.isNone(kinds)) {
           Html$MinidocBlocks.fail(block + `: no kind called ` + attribute + `, ` + at);
         }
         return [
