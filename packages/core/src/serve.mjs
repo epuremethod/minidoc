@@ -3,8 +3,8 @@
 // other files of the folders served as they are, and the sync: a WebSocket
 // to each open page, and a watcher on each folder. `live` serves the pages
 // with the editor; `dev` serves them as the build draws them, with no
-// editor, and reloads them when a file changes. `pnpm dev` runs it under `node --watch-path=src2`,
-// so a change to the croquis restarts it, and each page reloads.
+// editor, and reloads them when a file changes. `pnpm live` runs it under `node --watch-path=src`,
+// so a change to minidoc restarts it, and each page reloads.
 import { createHash } from "node:crypto";
 import { watch } from "node:fs";
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";

@@ -18,6 +18,9 @@ type page = {
 /** A page of the site, in the menu's order: its address is relative to the current page. */
 type link = {title: string, href: string, nav?: string, front: dict<JSON.t>}
 
+/** Whether a page is in the menu and the pager: not when its frontmatter says `menu: false`. */
+let inMenu = (link: link) => link.front->Dict.get("menu") != Some(JSON.Boolean(false))
+
 /** A file that the element names in `data-file`: its path from the folder, and its text. */
 type file = {path: string, text: string}
 

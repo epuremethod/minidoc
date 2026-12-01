@@ -178,6 +178,11 @@ function slugOf(name) {
   }
 }
 
+function hrefOf(name) {
+  let folder = name.split("/").slice(0, -1);
+  return folder.concat([slugOf(name) + ".html"]).join("/");
+}
+
 function relative(from, to_) {
   let folder = from.split("/").slice(0, -1);
   let parts = to_.split("/");
@@ -249,6 +254,23 @@ function pagesOf(texts) {
       }
     });
   });
+  let pages = names.filter(name => !(name in owner));
+  let written = {};
+  pages.forEach(name => {
+    let href = hrefOf(name);
+    let first = written[href];
+    if (first !== undefined) {
+      if (shared.contents === undefined) {
+        shared.contents = first + ` and ` + name + ` are both the page ` + href;
+        return;
+      } else {
+        return;
+      }
+    } else {
+      written[href] = name;
+      return;
+    }
+  });
   let message = shared.contents;
   if (message !== undefined) {
     return {
@@ -258,7 +280,7 @@ function pagesOf(texts) {
   } else {
     return {
       TAG: "Ok",
-      _0: names.filter(name => !(name in owner)).map(name => {
+      _0: pages.map(name => {
         let front = fronts[name];
         let slugs = {};
         let sections = heads.includes(name) ? named(name).map(file => {
@@ -278,7 +300,7 @@ function pagesOf(texts) {
           }) : [];
         return {
           file: name,
-          href: name.slice(0, -3) + ".html",
+          href: hrefOf(name),
           title: Stdlib_Option.getOr(titleOf(texts[name]), base(name)),
           nav: navOf(front),
           front: front,
@@ -438,6 +460,7 @@ export {
   globsOf,
   pattern,
   slugOf,
+  hrefOf,
   relative,
   rootOf,
   byName,

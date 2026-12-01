@@ -10,13 +10,12 @@ function copyFile(sourceFile, targetFile) {
   };
 }
 
-// Two entries, the live components and the page editor, which share one
-// copy of Live in a chunk.
+// One entry: the blocks drawn in React, and the blocks that minidoc's
+// editor reads.
 esbuild
   .build({
-    entryPoints: { index: "src/index.js", edit: "src/edit.js" },
+    entryPoints: { index: "src/index.js" },
     bundle: true,
-    splitting: true,
     sourcemap: true,
     minify: false,
     target: ["esnext"],
@@ -25,11 +24,7 @@ esbuild
     format: "esm",
     outdir: "dist",
     outExtension: { ".js": ".mjs" },
-    chunkNames: "[name]-[hash]",
-    plugins: [
-      copyFile("./src/index.d.ts", "./dist/index.d.ts"),
-      copyFile("./src/edit.d.ts", "./dist/edit.d.ts"),
-    ],
+    plugins: [copyFile("./src/index.d.ts", "./dist/index.d.ts")],
   })
   .catch((e) => {
     console.log(e);

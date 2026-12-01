@@ -23,9 +23,9 @@
    - [x] minidoc: step 15, the toggle and the drawer
    - [x] minidoc: step 14, several folders, live, dev, build -o; remove the four docs links from git
    - [x] minidoc: the pen toggle
-   - [x] minidoc: steps 13 and 16, the bullets, the changelog and the release decision (one commit, 877906a)
-   - [ ] minidoc: kinds with no declaration, and the changelog line for render's third argument in ReScript
-   - [ ] minidoc: step 17, the viewer, the current section, the description
+   - [x] minidoc: steps 13 and 16, the bullets, the changelog and the release decision (877906a)
+   - [x] minidoc: kinds with no declaration, step 17 (feceb3b)
+   - [ ] minidoc: src2 becomes src, the old engine and the old editor leave main; step 18
    - [ ] tilia, editor and each consumer: one commit per feature
 4. [/] **The linked projects use the worktree old-minidoc** waiting: a commit in each, when Anna says
    - [x] DECISIONS: 0.2.0 is the croquis, the first @minidoc release; @epure/minidoc 0.1.1 is the old engine's last
@@ -38,15 +38,20 @@
 5. [/] **Release 0.2.0: the croquis under @minidoc**
    - [x] CHANGELOG.md: the croquis under Unreleased, one line each, as tilia's
    - [x] The changelog page on the docs site, drawn by ::: changelog
-   - [ ] src/, test/, run, config.yaml and @minidoc/live/edit leave main; the branch old-minidoc keeps them
-   - [ ] src2 becomes src, test2 becomes test; package.json files and bin, esbuild, publish.sh, docs scripts
-   - [ ] The tarball test passes on the croquis
+   - [x] src/, test/, run, config.yaml and @minidoc/live/edit leave main; the branch old-minidoc keeps them
+   - [x] src2 becomes src, test2 becomes test; bin minidoc, rescript.json, vitest, publish.sh, docs scripts
+   - [ ] Dependencies to publish: react, linkedom, ws, esbuild, and @tilia/editor and @epure/editor from npm, not link:
+   - [ ] README of @minidoc/core: the croquis, not run and config.yaml
+   - [ ] A tarball test for the croquis: install the packed packages, run minidoc build
    - [ ] Unreleased becomes 0.2.0, with its date
    - [ ] Anna publishes @minidoc/core, @minidoc/blocks and @minidoc/live 0.2.0
    - [ ] Deprecate @epure/minidoc, naming @minidoc/core
-6. [ ] **gdos moves to 0.2** gdos-59 told
+6. [/] **gdos moves to 0.2** gdos-59 builds
    - [x] Kinds with no declaration in states and sequences
    - [x] Step 17: the viewer, the current section in contents, data-front on a meta
+   - [x] Step 18: a page's address without its number
+   - [x] Step 18: menu: false takes a page out of the menu and the pager
+   - [x] Live page, DECISIONS and the changelog: step 18 settled; gdos-59 told
    - [ ] gdos links ~/git/minidoc and builds on the croquis (gdos-59)
 7. [ ] **tilia moves**
    - [ ] tilia's chapters start with their title as a heading
@@ -88,7 +93,7 @@
    - [ ] YAML pipelines: data from a folder
    - [ ] radif moves
 14. [ ] **Croquis editor gaps**
-   - [ ] The old editor's checks move to packages/live
+   - [ ] The old editor's checks are gone with it: write the checks the croquis editor still lacks
    - [ ] A block typed in the page reads a new file without a reload
    - [ ] data-front: a key that leaves the frontmatter restores the template's text
    - [ ] A description typed in live on a page that had none shows after a reload only
@@ -103,7 +108,6 @@
    - [x] A state set in a mount effect of a useTilia component stops the frontmatter fields writing: gone with the Block lines, the effect is back
    - [ ] A copied table loses its header (editor-af)
    - [ ] API pages: rename lang to signatureLang
-   - [ ] dev comment in Minidoc.resi about the port
    - [ ] A write through a proxy on another origin gets 403
    - [ ] A page outside dev stays static, and never prints (gdos)
    - [ ] Grid: wide fixed columns do not stack at 500 px
@@ -119,10 +123,8 @@
    - [ ] maia's pane: syntax colours outside the shadow root
    - [ ] editor/docs on @minidoc (editor session)
 17. [ ] **Docs**
-   - [ ] Guide: editing the page, mount, autosave, reloads
-   - [ ] API page for mount and @minidoc/live
+   - [ ] Guide and API pages: the croquis (folder, template, components, blocks), not vars and config.yaml
    - [ ] Every block starts with :::, with the full list
-   - [ ] dev: port range, X-Forwarded-Prefix, 400 and 405
    - [ ] Braces typed on the page are escaped
    - [ ] Blocks: JavaScript API page, React host page
    - [ ] Blocks: states, sequences, models, flows, screens, # comments

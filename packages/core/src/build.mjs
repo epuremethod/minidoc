@@ -36,7 +36,7 @@ const scalar = (value) => (typeof value === "string" || typeof value === "number
 
 /**
  The site's `llms.txt`: its title, then a link to each page in the menu's
- order, with its `description`. The title is the template's `<title>`, else
+ order, `menu: false` included, with its `description`. The title is the template's `<title>`, else
  the home page's, else the folder's name.
  */
 function llms(site, template, folder) {

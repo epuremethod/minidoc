@@ -2960,3 +2960,68 @@ new ones. The 2 that fail are the image rename's, as before.
 Not done: in `live`, a page that had no `description` when it loaded
 has no tag to fill, so a description typed then shows after a reload.
 :::
+
+### Step 18: a page's address, and a page out of the menu
+
+gdos names its pages with a number, to order its menu: `01-ideas.md`,
+`02-model.md`. The croquis writes `01-ideas.html`, while a section's
+slug drops the number. Each link that gdos writes, `./ideas.html`,
+leads to no page. gdos also hides a page from its menu with `menu:
+false`, and the croquis lists it.
+
+#### The number of a page's file
+
+::: proposed
+**A page's address is its file name with no number, as a section's slug**
+- `01-ideas.md` builds `ideas.html`, and `guide/02-model.md` builds
+  `guide/model.html`. The number still orders the menu.
+- A folder keeps its name: only the file's number goes.
+- `index.md` stays `index.html`, and a file with only a number, as
+  `2026.md`, keeps it.
+- Two pages of one folder with the same address are refused, with both
+  file names. A page's address is a link that other sites keep, so it
+  never takes `-1`.
+
+Rejected: `slug` in the frontmatter to name the address. The file name
+says it already, and the number is the only part that minidoc adds.
+
+Cost: a site that links `01-ideas.html` today breaks. It adds `moved:
+[01-ideas.html]` to the page, and the old address leads on.
+:::
+
+Fixtures: `01-ideas.md` and `02-model.md` build `ideas.html` and
+`model.html`, in that order in the menu. A link `./ideas.html` in
+another page leads there. `01-a.md` and `02-a.md` are refused.
+
+#### A page out of the menu
+
+::: proposed
+**`menu: false` takes a page out of the menu and the pager**
+- A page with `menu: false` in its frontmatter builds, and a link to it
+  works.
+- The menu and the pager skip it. A component reads it in `pages`, with
+  `menu: false` in its frontmatter, and decides.
+- `llms.txt` still lists it: an agent reads every page.
+
+Rejected: a page out of every list, `llms.txt` included. A page out of
+the menu is still a page of the site.
+:::
+
+Fixture: a page with `menu: false` builds, no link of the menu names
+it, and the pager of the page before it leads to the page after it.
+
+::: settled
+**Step 18 is built** 2026-12-01
+"You can build" both parts. The 184 tests of core pass, with 7 new
+scenarios. blocks, live and the docs' check pass too.
+
+- A page's address: `Site.hrefOf` drops the number of the file's name,
+  as a section's slug does, and keeps its folder. Two pages with one
+  address are refused, in `build` and in `live`: "01-a.md and 02-a.md
+  are both the page a.html". minidoc's own pages carry no number, so
+  their addresses stay.
+- A page out of the menu: `menu` and `pager` skip a page whose
+  frontmatter says `menu: false`. A component still reads it in
+  `pages`. A page out of the menu shows no pager, as it has no place
+  in the order. `llms.txt` lists it.
+:::

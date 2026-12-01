@@ -1,8 +1,9 @@
 // `pager`: a link to the previous page and one to the next, in the menu's
-// order. What the default template's `<footer>` gets, so a reader sees
-// where a page ends.
+// order, so it steps over a page with `menu: false`. What the default
+// template's `<footer>` gets, so a reader sees where a page ends.
 
 let make: Part.component = ({page, pages}) => {
+  let pages = pages->Array.filter(Part.inMenu)
   let at = pages->Array.findIndex(one => one.href == page.href)
   let link = (index, rel) =>
     switch pages->Array.get(index) {

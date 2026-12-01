@@ -4,7 +4,7 @@
   "sources": [
     {
       "dir": "src",
-      "subdirs": ["edit"]
+      "subdirs": false
     }
   ],
   "package-specs": [

@@ -20,7 +20,7 @@ import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js
 import * as Rule$TiliaEditor from "@tilia/editor/src/view/Rule.mjs";
 import * as View$TiliaEditor from "@tilia/editor/src/view/View.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
-import * as Blocks$MinidocLive from "@minidoc/live/src/edit/Blocks.mjs";
+import * as Blocks$MinidocLive from "@minidoc/live/src/Blocks.mjs";
 import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
 import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
 import * as FrontFields$TiliaEditor from "@tilia/editor/src/view/FrontFields.mjs";

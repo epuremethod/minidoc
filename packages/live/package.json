@@ -1,7 +1,7 @@
 {
   "name": "@minidoc/live",
   "version": "0.2.0",
-  "description": "minidoc's ::: blocks drawn in React, a pane for a block's source, and the editor of a page of a minidoc site in dev",
+  "description": "minidoc's ::: blocks drawn in React, a pane for a block's source, and the blocks that minidoc's editor reads",
   "author": "Gaspard Anna Bucher <g.a.bucher@midasum.com>",
   "license": "MIT",
   "homepage": "https://minidoc.dev",
@@ -19,12 +19,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
-    "./edit": {
-      "types": "./dist/edit.d.ts",
-      "default": "./dist/edit.mjs"
-    },
     "./live.css": "./live.css",
-    "./edit.css": "./edit.css",
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -32,7 +27,6 @@
     "src",
     "dist",
     "live.css",
-    "edit.css",
     "rescript.json",
     "LICENSE"
   ],

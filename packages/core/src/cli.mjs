@@ -3,7 +3,7 @@
 // the folders as a page, with the editor (`live`, the default) or as the
 // build draws it (`dev`). `minidoc build -o <out> <folder> [folders...]`:
 // the site as plain files. The first folder is the site; each other folder
-// is in the site at its base name. The croquis of the next minidoc.
+// is in the site at its base name.
 //
 // One React and one tilia serve the server and the editor, which is linked
 // from ../editor with node_modules of its own: the hook resolves each shared

@@ -5,6 +5,11 @@ import * as React from "react";
 import * as Outline from "./Outline.mjs";
 import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
+import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
+
+function inMenu(link) {
+  return Primitive_object.notequal(link.front["menu"], false);
+}
 
 function Part(props) {
   let outline = props.outline;
@@ -55,6 +60,7 @@ let menu = "menu";
 let make = Part;
 
 export {
+  inMenu,
   attribute,
   menu,
   make,

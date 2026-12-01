@@ -39,9 +39,9 @@ prefix() {
 # prepack) writes dist/llms.txt and dist/llms-full.txt from the docs guide.
 shipped() {
   case "$1" in
-    core) echo "dist/index.mjs dist/index.d.ts dist/llms.txt dist/llms-full.txt src/index.js src/Minidoc.mjs rescript.json" ;;
+    core) echo "dist/llms.txt dist/llms-full.txt src/cli.mjs src/Render.mjs src/template.html src/minidoc.css src/editor.css rescript.json" ;;
     blocks) echo "dist/index.mjs dist/index.d.ts src/index.js src/Blocks.mjs rescript.json blocks.css themes/soft.css viewer.js" ;;
-    live) echo "dist/index.mjs dist/index.d.ts dist/edit.mjs dist/edit.d.ts src/index.js src/Live.mjs src/edit/Edit.mjs rescript.json live.css edit.css" ;;
+    live) echo "dist/index.mjs dist/index.d.ts src/index.js src/Live.mjs src/Blocks.mjs rescript.json live.css" ;;
   esac
 }
 

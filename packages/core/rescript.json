@@ -5,11 +5,6 @@
     {
       "dir": "src",
       "subdirs": false
-    },
-    {
-      "dir": "src2",
-      "subdirs": false,
-      "type": "dev"
     }
   ],
   "package-specs": [
@@ -24,9 +19,7 @@
   },
   "dependencies": [
     "sury",
-    "tilia"
-  ],
-  "dev-dependencies": [
+    "tilia",
     "@rescript/react",
     "@epure/editor",
     "@tilia/editor",

@@ -6,11 +6,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node ../core/bin/llms.mjs && node bin/copies.mjs && node ../core/src2/cli.mjs build -o dist content",
+    "build": "node ../core/bin/llms.mjs && node bin/copies.mjs && node ../core/src/cli.mjs build -o dist content",
     "check": "pnpm build && node --test test/site.test.mjs",
-    "dev": "node bin/copies.mjs && PORT=54714 node ../core/src2/cli.mjs content",
-    "test": "exit 0",
-    "edit-check": "node test/edit-chrome.mjs"
+    "dev": "node bin/copies.mjs && PORT=54714 node ../core/src/cli.mjs content",
+    "test": "exit 0"
   },
   "dependencies": {
     "@minidoc/core": "workspace:*",

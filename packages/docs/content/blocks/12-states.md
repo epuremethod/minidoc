@@ -3,6 +3,7 @@ slug: states
 nav: State machines
 title: State machines
 fixture: states
+moved: [blocks.html#state-machines-a-move-marked-with-a-kind-the-project-does-not-declare-is-refused]
 ---
 A `::: states` block draws steps and the moves between them. Its first
 lines are a grid: each word is a box, and a dot leaves a cell empty. After

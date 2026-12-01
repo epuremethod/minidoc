@@ -23,6 +23,8 @@
   - Add `styles.css`, loaded after the default style.
   - Add code in colours, and a pair of code blocks in two languages, shown one at a time.
   - Add `moved` to the frontmatter: an old link lands on the new place.
+  - Add a page's address with no number: `01-ideas.md` builds `ideas.html`, and the number orders the menu.
+  - Add `menu: false` to the frontmatter: the menu and the pager skip the page.
   - Add `llms.txt` to the build.
   - Add the drawing viewer to each page with no editor, as `__minidoc/viewer.js`.
   - Add the current section to `contents`: its link takes `aria-current="location"`.

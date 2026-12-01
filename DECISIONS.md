@@ -1769,3 +1769,15 @@ has none.
 
 Costs: a built page loads one more script, and a page with a `contents`
 one more inline script.
+
+## 2026-12-01: A page's address drops the number of its file, and `menu: false` hides a page from the menu
+
+`01-ideas.md` builds `ideas.html`, as a section's slug drops its number.
+The number only orders the menu. Two pages with one address are refused,
+since an address is a link that other sites keep. A page with `menu:
+false` builds, and the menu and the pager skip it; `llms.txt` lists it.
+Refused: `slug` in the frontmatter, as the file name says it already; a
+page out of `llms.txt` too.
+
+Costs: a link to `01-ideas.html` breaks; the page adds `moved:
+[01-ideas.html]`.

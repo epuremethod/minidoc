@@ -1,4 +1,4 @@
-// A folder of markdown files, as the croquis reads it: each `.md` file is a
+// A folder of markdown files, as minidoc reads it: each `.md` file is a
 // page, in the order of the file names, unless a page names it as a section
 // in `sections` of its frontmatter. Nothing here reads a disk: a folder is
 // its file names and their texts, so the scenarios run in memory.
@@ -183,6 +183,16 @@ let slugOf = (name: string) => {
   slug == "" ? whole : slug
 }
 
+/**
+ The HTML file a page is written to: its file name without its number,
+ as a section's slug, in its folder. `guide/02-model.md` is
+ `guide/model.html`, and `2026.md` keeps its number.
+*/
+let hrefOf = (name: string) => {
+  let folder = name->String.split("/")->Array.slice(~start=0, ~end=-1)
+  folder->Array.concat([slugOf(name) ++ ".html"])->Array.join("/")
+}
+
 /** `to_` as a link from the page `from`: `../a.html` from `notes/today.html`. */
 let relative = (~from: string, to_: string) => {
   let folder = from->String.split("/")->Array.slice(~start=0, ~end=-1)
@@ -243,12 +253,22 @@ let pagesOf = (texts: dict<string>): result<array<page>, string> => {
       }
     )
   )
+  // Two pages with one address: a page's address is a link that other sites keep, so it never takes `-1`.
+  let pages = names->Array.filter(name => !(owner->Dict.has(name)))
+  let written = Dict.make()
+  pages->Array.forEach(name => {
+    let href = hrefOf(name)
+    switch written->Dict.get(href) {
+    | Some(first) if shared.contents == None => shared := Some(`${first} and ${name} are both the page ${href}`)
+    | Some(_) => ()
+    | None => written->Dict.set(href, name)
+    }
+  })
   switch shared.contents {
   | Some(message) => Error(message)
   | None =>
     Ok(
-      names
-      ->Array.filter(name => !(owner->Dict.has(name)))
+      pages
       ->Array.map(name => {
         let front = fronts->Dict.getUnsafe(name)
         let slugs = Dict.make()
@@ -281,7 +301,7 @@ let pagesOf = (texts: dict<string>): result<array<page>, string> => {
             })
         {
           file: name,
-          href: stem(name) ++ ".html",
+          href: hrefOf(name),
           title: titleOf(texts->Dict.getUnsafe(name))->Option.getOr(base(name)),
           nav: ?navOf(front),
           front,

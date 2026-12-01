@@ -514,3 +514,80 @@ examples:
       a.html:
         count:
           "meta[name='description'][content='One line']": 1
+
+  - scenario: a page's address is its file name with no number, and the number still orders the menu
+    source:
+      02-model.md: "# Model"
+      01-ideas.md: |-
+        # Ideas
+
+        Read [the model](./model.html).
+    target:
+      ideas.html:
+        title: Ideas
+        nav: [Ideas (current), Model]
+        links:
+          article: ["./model.html the model"]
+      model.html:
+        title: Model
+        nav: [Ideas, Model (current)]
+
+  - scenario: a page in a folder keeps the folder's name, and a file with only a number keeps it
+    source:
+      index.md: "# Home"
+      guide/02-model.md: "# Model"
+      2026.md: "# The year"
+    target:
+      index.html:
+        nav: [Home (current), The year, Model]
+      guide/model.html:
+        title: Model
+      2026.html:
+        title: The year
+
+  - scenario: two pages of one folder with the same address are refused
+    source:
+      01-a.md: "# One"
+      02-a.md: "# Two"
+    error: "01-a.md and 02-a.md are both the page a.html"
+
+  - scenario: a page with menu false is not in the menu, and the pager steps over it
+    source:
+      a.md: "# First"
+      b.md: |-
+        ---
+        menu: false
+        ---
+        # Second
+      c.md: "# Third"
+    target:
+      a.html:
+        nav: [First (current), Third]
+        links:
+          footer: ["c.html Third"]
+      b.html:
+        title: Second
+        nav: [First, Third]
+        links:
+          footer: []
+      c.html:
+        links:
+          footer: ["a.html First"]
+
+  - scenario: a component reads a page with menu false in pages, with its frontmatter
+    source:
+      index.html: <html><head></head><body><nav></nav><article></article></body></html>
+      a.md: "# First"
+      b.md: |-
+        ---
+        menu: false
+        ---
+        # Second
+      components/menu.jsx: |-
+        export default function Menu({ pages }) {
+          return <p>{pages.map((p) => (p.front.menu === false ? `(${p.title})` : p.title)).join(" ")}</p>;
+        }
+    target:
+      a.html:
+        text:
+          nav: First (Second)

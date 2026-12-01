@@ -11,14 +11,7 @@
     "directory": "packages/core"
   },
   "type": "module",
-  "main": "./dist/index.mjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
-    },
     "./src/*": "./src/*",
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
@@ -39,16 +32,13 @@
   },
   "scripts": {
     "clean": "rm -rf dist lib *.tgz",
-    "prebuild": "pnpm clean && rescript build",
-    "build": "node esbuild.js && node bin/llms.mjs",
-    "check": "pnpm build && vitest run && node --test test/dev.test.mjs",
+    "build": "rescript build && node bin/llms.mjs",
+    "check": "pnpm build && vitest run",
     "prepack": "pnpm build && clean-package",
     "postpack": "clean-package restore",
     "test": "rescript build && vitest run",
-    "test:dev": "rescript build && node --test test/dev.test.mjs",
-    "test:package": "node --test test/package.test.mjs",
     "test:watch": "vitest",
-    "croquis": "rescript build && (rescript watch & node --watch-path=src2 src2/cli.mjs croquis)"
+    "live": "rescript build && (rescript watch & node --watch-path=src src/cli.mjs croquis)"
   },
   "dependencies": {
     "@rescript/runtime": "12.3.1",
@@ -85,5 +75,8 @@
       "devDependencies",
       "clean-package"
     ]
+  },
+  "bin": {
+    "minidoc": "./src/cli.mjs"
   }
 }

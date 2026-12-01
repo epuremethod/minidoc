@@ -146,7 +146,7 @@ Given("a block's tokens", (_steps, data) => {
 
 // The stylesheets that read a theme's variables: this package's, and
 // @minidoc/live's, next door.
-const stylesheets = ["blocks.css", "../live/live.css", "../live/edit.css"];
+const stylesheets = ["blocks.css", "../live/live.css"];
 // What a block sets on its own element, in a style: no theme sets them.
 const ownVariables = ["--tone", "--plan-rows", "--grid", "--columns", "--frame-width", "--frame-height", "--frame-count"];
 const fileText = (path: string) =>

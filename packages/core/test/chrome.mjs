@@ -7,7 +7,7 @@
 // files, on a copy of tilia's guide; then tilia's guide and API in their
 // kinds and frames. Chrome is driven through
 // its DevTools protocol, on Node's own WebSocket. Run it by hand:
-// `node test2/chrome.mjs [screenshot.png]`.
+// `node test/chrome.mjs [screenshot.png]`.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,7 +46,7 @@ function chrome() {
 let ports = 19000 + Math.floor(Math.random() * 1000);
 async function serve(folder, ...more) {
   const port = ports++;
-  const child = spawn(process.execPath, ["src2/cli.mjs", ...[folder].flat(), ...more], {
+  const child = spawn(process.execPath, ["src/cli.mjs", ...[folder].flat(), ...more], {
     cwd: core,
     env: { ...process.env, PORT: String(port), MAIA_BASE: "/serve/croquis/" },
     stdio: ["ignore", "ignore", "inherit"],
@@ -255,7 +255,7 @@ const kinds = { ...(await serve(kinded)), folder: kinded };
 const coded = mkdtempSync(join(tmpdir(), "minidoc-code-"));
 writeFileSync(
   join(coded, "index.html"),
-  readFileSync(join(core, "src2/template.html"), "utf8").replace(
+  readFileSync(join(core, "src/template.html"), "utf8").replace(
     "</head>",
     '<meta name="code-pair" content="typescript TS">\n<meta name="code-pair" content="rescript RES">\n</head>',
   ),
@@ -293,11 +293,11 @@ for (const name of existsSync(tiliaReact) ? readdirSync(tiliaReact).filter((name
   writeFileSync(join(builtSite, "react/api", name), name.endsWith("-leaf.md") ? movedTo(text, "guide.html#leaf") : text);
 }
 writeFileSync(join(builtSite, "drawn.md"), "# Drawn\n\n::: states\ndraft review\n\ndraft -> review  submit\n:::\n");
-const building = spawnSync(process.execPath, ["src2/cli.mjs", "build", "-o", builtDist, builtSite], { cwd: core, encoding: "utf8" });
+const building = spawnSync(process.execPath, ["src/cli.mjs", "build", "-o", builtDist, builtSite], { cwd: core, encoding: "utf8" });
 if (building.status !== 0) console.error(building.stderr);
 // bpeui's CI scan report, in plain markdown, served under `report/`.
 const reportDist = join(builtParent, "report");
-const reporting = spawnSync(process.execPath, ["src2/cli.mjs", "build", "-o", reportDist, "test2/report"], { cwd: core, encoding: "utf8" });
+const reporting = spawnSync(process.execPath, ["src/cli.mjs", "build", "-o", reportDist, "test/report"], { cwd: core, encoding: "utf8" });
 if (reporting.status !== 0) console.error(reporting.stderr);
 // A static host: each file of the output folder as it is.
 const staticPort = ports++;

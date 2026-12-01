@@ -323,3 +323,28 @@ examples:
         plain.html:
           count:
             "meta[name='description']": 0
+
+  - scenario: a numbered page is written with no number, and its old address leads on
+    source:
+      01-ideas.md: |-
+        ---
+        moved: [01-ideas.html]
+        ---
+        # Ideas
+    target:
+      has: [ideas.html, 01-ideas.html]
+      leads:
+        01-ideas.html: ideas.html
+
+  - scenario: a page with menu false is built, and llms.txt lists it
+    source:
+      a.md: "# First"
+      b.md: |-
+        ---
+        menu: false
+        ---
+        # Second
+    target:
+      has: [a.html, b.html]
+      texts:
+        llms.txt: "# site\n\n- [First](a.html)\n- [Second](b.html)"
