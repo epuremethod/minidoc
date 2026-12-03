@@ -36,6 +36,9 @@
   - Add kinds with no declaration to `states` and `sequence`: the site colours a kind with `--tone-<kind>`, and a declaration gives only its label in the legend.
   - Add a colour to any word in braces, in every drawing.
   - Add a byline to callouts, `#name` to blocks, and a source link to the title of a quote or a callout.
+  - Add a side panel to `minidoc live`: a block's source opens there in colours, and the person moves and widens it.
+  - Add `readOnly` to `Live.Pane`.
+  - Add `__minidoc/live.css` to every page.
 - 2026-09-27 **0.1.1**
   - Fix `EEXIST` when several configs copy into the same folder.
 - 2026-09-24 **0.1.0**

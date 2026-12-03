@@ -164,7 +164,8 @@ module Editor = {
 /**
  * A block's source in a text box, with the reason above it when minidoc
  * refuses it. Each change is handed on; the host redraws the drawing from
- * it, in the page.
+ * it, in the page. A pane that is `readOnly` shows the source and takes
+ * no change.
  */
 module Pane = {
   /** Where the caret lands in a source: at the end of its body, before its closing fence. */
@@ -198,7 +199,13 @@ module Pane = {
     ->React.array
 
   @react.component
-  let make = (~value: value, ~options: Blocks.options, ~onChange: string => unit, ~autoFocus=false) => {
+  let make = (
+    ~value: value,
+    ~options: Blocks.options,
+    ~onChange: string => unit,
+    ~autoFocus=false,
+    ~readOnly=false,
+  ) => {
     let (draft, drafts) = React.useState(() => value.source)
     let shown = React.useMemo2(() => read(draft, options), (draft, options))
     let tokens = React.useMemo1(() => MinidocBlocks.Tokens.read(draft), [draft])
@@ -219,6 +226,7 @@ module Pane = {
         rows={Math.Int.max(draft->String.split("\n")->Array.length, 2)}
         spellCheck=false
         autoFocus
+        readOnly
         onScroll={event => following(layer.current, event)}
         onChange={event => {
           let next = (event->ReactEvent.Form.target)["value"]

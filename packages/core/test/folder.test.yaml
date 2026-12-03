@@ -199,7 +199,7 @@ examples:
       a.md: "# First"
     target:
       a.html:
-        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css]
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/live.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css]
 
   - scenario: styles.css changes the default style, loaded after it, by every page
     source:
@@ -208,9 +208,9 @@ examples:
       sub/b.md: "# Second"
     target:
       a.html:
-        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css, ./styles.css]
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/live.css, ./__minidoc/editor.css, ./__minidoc/minidoc.css, ./styles.css]
       sub/b.html:
-        head: [../__minidoc/blocks.css, ../__minidoc/soft.css, ../__minidoc/editor.css, ../__minidoc/minidoc.css, ../styles.css]
+        head: [../__minidoc/blocks.css, ../__minidoc/soft.css, ../__minidoc/live.css, ../__minidoc/editor.css, ../__minidoc/minidoc.css, ../styles.css]
 
   - scenario: with index.html, styles.css is not added, and the template's head stays as written
     source:
@@ -219,7 +219,7 @@ examples:
       a.md: "# First"
     target:
       a.html:
-        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./notes.css]
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/live.css, ./__minidoc/editor.css, ./notes.css]
 
   - scenario: index.html is the template, with the page in article, links in nav, and the rest as written
     source:
@@ -237,7 +237,7 @@ examples:
         nav: [First (current), Second]
         article: [First]
         text: { header: My notes }
-        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/editor.css, ./notes.css]
+        head: [./__minidoc/blocks.css, ./__minidoc/soft.css, ./__minidoc/live.css, ./__minidoc/editor.css, ./notes.css]
 
   - scenario: a template with no nav has no menu, and the page still stands in its article
     source:

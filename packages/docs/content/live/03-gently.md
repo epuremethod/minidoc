@@ -3025,3 +3025,109 @@ scenarios. blocks, live and the docs' check pass too.
   `pages`. A page out of the menu shows no pager, as it has no place
   in the order. `llms.txt` lists it.
 :::
+
+### Step 19: a block's source in a pane at the side
+
+A person opens a drawing to edit it, and a small text box shows under
+it. The box has one line and a narrow width, so the source does not
+show. The person cannot read the drawing and its source together.
+
+::: note
+**The box is the editor's, and minidoc gives it no look**
+- A rule with no pane and no editor of its own gets the editor's
+  fallback: `View.Box`, a `textarea.box__source` with one row, in a
+  `Floater` under the atom.
+- The editor's own demo styles `.box__source` (24rem wide). minidoc
+  loads no style for it, so the browser's defaults apply.
+- minidoc's block rule, in `Article.res`, has a `render` and no `pane`.
+  `@minidoc/live` already has `Live.Pane`: the source with its colours,
+  the reason of a refusal, and one row for each line.
+- The editor takes a slot for its panes, `paneAt`. A host that gives one
+  gets every pane there, not under the atom.
+:::
+
+::: proposed
+**A block's source opens in a pane at the side of the page, which the person can move**
+- minidoc's block rule gets a pane: `Live.Pane`. The editor then selects
+  the block and shows the pane, not its box.
+- The page gives the editor one slot, `paneAt`. The slot is a panel at
+  the right of the window, beside the article. The drawing stays in
+  view and redraws as the person types.
+- The panel grows with the source, one row for each line, up to the
+  height of the window. A longer source scrolls in the panel.
+- The panel is 28rem wide. A grip at its top moves it, and an edge at
+  its left changes its width. The page keeps its place and its width
+  for the site, so the next pane opens there, after a reload too. A
+  double click on the grip puts it back at the right.
+- A window narrower than 900px shows the panel at the bottom, at full
+  width, with no grip.
+- An image's pane moves to the same panel, as it goes through the same
+  slot.
+- The panel takes its look from the theme's variables, in `editor.css`.
+
+Rejected: a larger box under the block. It hides the text after the
+block, and the person cannot see the whole drawing as the source
+changes.
+
+Rejected: a change in the editor's `Floater`. The slot exists already,
+and the place of a panel is the host's decision.
+
+Cost: the panel hides a strip of the page at the right. On a window
+narrower than the article and the panel, the panel covers the text.
+The person moves it.
+:::
+
+Fixtures:
+- In edit mode, a click on a `::: model` drawing opens the panel at the
+  right, with the whole source, in colours. Every line shows.
+- A line typed in the panel redraws the drawing in the page. The panel
+  grows by one row.
+- A source of 80 lines fills the height of the window and scrolls.
+- A source with no closing fence shows its reason above the source,
+  and the drawing keeps its last good form.
+- The person moves the panel to the left. The next block opens there,
+  and after a reload too.
+- Escape closes the panel and puts the caret after the block.
+- A window of 600px shows the panel at the bottom, at full width.
+
+Steps:
+1. `Article.res`: the block rule gets `pane`, with `Live.Pane`.
+2. The page: one slot, given as `paneAt` to the editor of each file.
+3. The panel: its grip, its edge, and its place in `localStorage`.
+4. `editor.css`: the panel's look, from the theme's variables.
+5. Tests of core for each fixture, and this page settles the step.
+
+::: settled
+**Step 19 is built** 2026-12-02
+"You can build" the proposal. The 184 tests of core pass, with 9 new
+checks in Chrome. live, blocks and the docs' check pass too.
+
+- `Article.res`: the block rule's pane is `Live.Pane`, keyed by the
+  atom, so another block opens its own source. A pane with no change,
+  such as a version's, is `readOnly`, a new prop of `Live.Pane`.
+- `Side.res`: the panel, mounted once by `Body`, outside the article, in
+  the element that sets the theme. Its slot goes to each file's editor
+  as `paneAt`. Its place goes to `localStorage`, under
+  `minidoc.pane:<folder>`. While the page is read, the panel hides.
+- The panel has a size of its own, `.85rem`, as the link's card, and
+  the source `.6rem`: it does not take the size of the template's text.
+- Every page loads `__minidoc/live.css`: the source's colours and the
+  reason of a refusal come from it. No page loaded it before.
+- A first click on a drawing selects its block, and a second opens the
+  pane, as the editor decides. Escape closes the panel and selects the
+  block whole: the editor decides that too, not the caret after it.
+- The editor gives its slot to the link's card as well. So the card
+  shows in the panel, not under its link. See the open question below.
+:::
+
+::: open
+**Does the link's card stay in the panel, or under its link?**
+The editor's `paneAt` holds the panes and the link's card. With the
+slot, the card shows in the panel at the side, far from its link.
+
+- In the panel: one place for everything the editor opens. No change
+  to the editor.
+- Under the link: the card stays close to the text it acts on. The
+  editor needs a change: the card ignores `paneAt`, or takes a slot of
+  its own.
+:::

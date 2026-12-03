@@ -859,7 +859,7 @@ try {
   const card = await linkTab.evaluate(`(() => {
     const card = document.querySelector(".link-card");
     if (!card) return JSON.stringify(null);
-    const style = getComputedStyle(card);
+    const style = getComputedStyle(card.closest(".side-pane") ?? card);
     return JSON.stringify({
       address: card.querySelector(".link-card__address")?.textContent.trim(),
       buttons: [...card.querySelectorAll(".link-card__button")].map((b) => b.textContent),
@@ -906,6 +906,78 @@ try {
   report("Open on another site opens a new tab, and the page stays", newTabs.length === 1 && stayed.endsWith("a.html"), `new tabs ${newTabs.length}, page ${stayed}`);
   // The new tab is in front: a page behind it does not run its smooth scroll.
   await linkTab.on("Page.bringToFront");
+
+  // ── A block's source in the side panel ────────────────────────────────
+  const panelState = () =>
+    linkTab.evaluate(`(() => {
+      const panel = document.querySelector(".side-pane");
+      const area = panel?.querySelector("textarea.pane__source");
+      const box = panel?.getBoundingClientRect();
+      return JSON.stringify({
+        shown: !!panel && getComputedStyle(panel).display !== "none",
+        source: area?.value,
+        focused: !!area && document.activeElement === area,
+        whole: !!area && area.scrollHeight <= area.clientHeight + 1,
+        height: area ? Math.round(area.getBoundingClientRect().height) : 0,
+        left: box ? Math.round(box.left) : null,
+        right: box ? Math.round(document.documentElement.clientWidth - box.right) : null,
+        bottom: box ? Math.round(innerHeight - box.bottom) : null,
+        width: box ? Math.round(box.width) : null,
+        innerWidth: document.documentElement.clientWidth,
+        stored: Object.keys(localStorage).filter((k) => k.startsWith("minidoc.pane:")).map((k) => localStorage.getItem(k)).join(),
+      });
+    })()`).then(JSON.parse);
+  // A first click selects the block whole, the next shows its pane.
+  await clickOn(`document.querySelector("figure.states")`);
+  await clickOn(`document.querySelector("figure.states")`);
+  const opened = await panelState();
+  report(
+    "a click on a drawing opens its whole source in the side panel, at the right, with the caret in it",
+    opened.shown && opened.source === "::: states\ndraft review\n\ndraft -> review  submit\n:::" && opened.focused && opened.whole && opened.right === 16,
+    JSON.stringify(opened),
+  );
+  await linkTab.on("Input.insertText", { text: "\nreview -> draft  back" });
+  const redrawn = await waitFor(async () => linkedFile().includes("review -> draft  back") && (await linkTab.evaluate(`document.querySelector("figure.states")?.textContent.includes("back")`)));
+  const grown = await panelState();
+  report("a line typed in the panel redraws the drawing, is saved, and the panel grows", redrawn && grown.whole && grown.height > opened.height, `${JSON.stringify(grown)} / ${JSON.stringify(linkedFile().slice(-80))}`);
+
+  const grip = JSON.parse(await linkTab.evaluate(`(() => { const r = document.querySelector(".side-pane__grip").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+  await linkTab.on("Input.dispatchMouseEvent", { type: "mousePressed", ...grip, button: "left", buttons: 1, clickCount: 1 });
+  for (const step of [100, 300, 500]) await linkTab.on("Input.dispatchMouseEvent", { type: "mouseMoved", x: grip.x - step, y: grip.y + 40, button: "left", buttons: 1 });
+  await linkTab.on("Input.dispatchMouseEvent", { type: "mouseReleased", x: grip.x - 500, y: grip.y + 40, button: "left", clickCount: 1 });
+  await pause(200);
+  const moved = await panelState();
+  report("the grip moves the panel, and the page keeps its place", moved.right === 516 && /"x":/.test(moved.stored), JSON.stringify(moved));
+
+  await linkTab.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await linkTab.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await pause(300);
+  const escaped = await panelState();
+  report("Escape closes the panel", !escaped.shown, JSON.stringify(escaped));
+  await clickOn(`document.querySelector("figure.states")`);
+
+  await linkTab.on("Page.reload");
+  await pause(1500);
+  await clickOn(`document.querySelector("figure.states")`);
+  await clickOn(`document.querySelector("figure.states")`);
+  const reopened = await panelState();
+  report("after a reload, the panel opens where the person left it", reopened.shown && Math.abs(reopened.left - moved.left) <= 1, JSON.stringify(reopened));
+
+  await linkTab.on("Emulation.setDeviceMetricsOverride", { width: 600, height: 900, deviceScaleFactor: 1, mobile: false });
+  await pause(300);
+  const narrowed = await panelState();
+  report("a window of 600px shows the panel at the bottom, at full width", narrowed.shown && narrowed.bottom === 0 && narrowed.width === narrowed.innerWidth, JSON.stringify(narrowed));
+  await linkTab.on("Emulation.setDeviceMetricsOverride", { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
+  await linkTab.evaluate(`Object.keys(localStorage).filter((k) => k.startsWith("minidoc.pane:")).forEach((k) => localStorage.removeItem(k))`);
+  await linkTab.evaluate(`document.querySelector(".editing__toggle").click()`);
+  await pause(300);
+  const readOff = await panelState();
+  report("while the page is read, the panel hides", !readOff.shown, JSON.stringify(readOff));
+  await linkTab.evaluate(`document.querySelector(".editing__toggle").click()`);
+  await pause(300);
+  await linkTab.on("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await linkTab.on("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await pause(300);
 
   await linkTab.evaluate(`document.querySelector(".editing__toggle").click(); scrollTo(0, 0)`);
   await pause(300);

@@ -3,7 +3,8 @@
 // frame. Each file is its own editor, and saves to its own file. The
 // sections follow the site's pages: a file that a glob names shows in its
 // place once the page holds its text, and a frame draws a value of its
-// frontmatter again when it changes.
+// frontmatter again when it changes. One side panel holds the pane of a
+// block or of an image, whichever file it is in.
 
 @react.component
 let make = (
@@ -17,9 +18,13 @@ let make = (
   ~components: dict<Part.component>=Dict.make(),
 ) => {
   TiliaReact.useTilia()
+  // The side panel's slot, where every file's editor opens its panes.
+  let (paneAt, setPaneAt) = React.useState(() => None)
+  let onSlot = React.useMemo0(() => slot => setPaneAt(_ => Some(slot)))
   let file = (path, ~prefix="", ~section=?) =>
     switch site.files->Dict.get(path) {
-    | Some({text, version}) => <Article key=path site kit root path prefix ?section text version ?channel ?outline />
+    | Some({text, version}) =>
+      <Article key=path site kit root path prefix ?section text version ?channel ?outline ?paneAt />
     | None => React.null
     }
   let parts = outline->Option.getOr(Outline.make(Dict.make()))
@@ -29,6 +34,7 @@ let make = (
     // Each frame and each part draws the frontmatter its file's editor holds.
     let page = Outline.fronted(page, parts.fronts)
     <>
+      <Side root onSlot />
       {file(page.file)}
       {page.sections
       ->Array.map(section => {

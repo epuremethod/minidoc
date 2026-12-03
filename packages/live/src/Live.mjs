@@ -264,11 +264,13 @@ function colours(tokens) {
 }
 
 function Live$Pane(props) {
+  let __readOnly = props.readOnly;
   let __autoFocus = props.autoFocus;
   let onChange = props.onChange;
   let options = props.options;
   let value = props.value;
   let __autoFocus_value = __autoFocus !== undefined ? __autoFocus : false;
+  let __readOnly_value = __readOnly !== undefined ? __readOnly : false;
   let match = React.useState(() => value.source);
   let drafts = match[1];
   let draft = match[0];
@@ -289,6 +291,7 @@ function Live$Pane(props) {
     className: "pane__source",
     spellCheck: false,
     autoFocus: __autoFocus_value,
+    readOnly: __readOnly_value,
     rows: Math.max(draft.split("\n").length, 2),
     value: draft,
     onChange: event => {

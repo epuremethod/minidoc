@@ -94,8 +94,8 @@ let builtin = (template: string, ~styles: bool) =>
     ? template->String.replace("</head>", `<link rel="stylesheet" href="./${Site.stylesFile}">\n</head>`)
     : template
 
-/** minidoc's stylesheets, first in every page: the blocks', their theme, and the editor's. */
-let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/editor.css"]
+/** minidoc's stylesheets, first in every page: the blocks', their theme, a block's source and its refusal, and the editor's. */
+let sheets = ["__minidoc/blocks.css", "__minidoc/soft.css", "__minidoc/live.css", "__minidoc/editor.css"]
 
 /** The blocks' viewer: a click on a drawing opens it full screen, on a page with no editor. */
 let viewer = "__minidoc/viewer.js"

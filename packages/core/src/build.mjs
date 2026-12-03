@@ -14,12 +14,14 @@ import * as Roots from "./roots.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const blocks = fileURLToPath(new URL("../../blocks/", import.meta.url));
+const livePackage = fileURLToPath(new URL("../../live/", import.meta.url));
 
 /** minidoc's stylesheets and the blocks' viewer, which every page links, by their path in `<out>`. */
 const sheets = {
   "__minidoc/blocks.css": join(blocks, "blocks.css"),
   "__minidoc/soft.css": join(blocks, "themes/soft.css"),
   "__minidoc/viewer.js": join(blocks, "viewer.js"),
+  "__minidoc/live.css": join(livePackage, "live.css"),
   "__minidoc/editor.css": join(here, "editor.css"),
   "__minidoc/minidoc.css": join(here, "minidoc.css"),
 };

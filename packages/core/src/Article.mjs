@@ -76,7 +76,19 @@ function rules(options, host) {
           options: options
         }),
         className: "edit-block"
-      })
+      }),
+      pane: param => {
+        let onChange = param.onChange;
+        return JsxRuntime.jsx(Live$MinidocLive.Pane.make, {
+          value: param.value,
+          options: options,
+          onChange: source => Stdlib_Option.forEach(onChange, onChange => onChange({
+            value: Live$MinidocLive.read(source, options)
+          })),
+          autoFocus: true,
+          readOnly: Stdlib_Option.isNone(onChange)
+        }, param.atom.id);
+      }
     }
   });
   return Object.fromEntries([
@@ -216,6 +228,7 @@ function Article$Shown(props) {
         storage: notes.storage,
         paste: props.paste,
         editable: editable,
+        paneAt: props.paneAt,
         onFollow: props.onFollow,
         prefix: props.prefix,
         highlight: props.highlight
@@ -487,7 +500,8 @@ function Article(props) {
     prefix: __prefix_value,
     paste: paste,
     highlight: kit.highlight,
-    onFollow: onFollow
+    onFollow: onFollow,
+    paneAt: props.paneAt
   });
 }
 

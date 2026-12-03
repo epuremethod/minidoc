@@ -68,5 +68,6 @@ export declare const Pane: {
     options: Options;
     onChange: (source: string) => void;
     autoFocus?: boolean;
+    readOnly?: boolean;
   }) => ReactElement;
 };

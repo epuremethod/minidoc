@@ -62,6 +62,18 @@ let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => {
         <div className="edit-block">
           <Live.Drawing value options />
         </div>,
+      // The block's source, in the page's side panel. One pane for each
+      // block: another block selected opens its own source, not a draft.
+      pane: ({atom, value, onChange}: Rule.paned<Live.value>) =>
+        <Live.Pane
+          key=atom.id
+          value
+          options
+          autoFocus=true
+          readOnly={onChange->Option.isNone}
+          onChange={source =>
+            onChange->Option.forEach(onChange => onChange({value: Live.read(source, options)}))}
+        />,
     },
   })
   Dict.fromArray([
@@ -207,12 +219,13 @@ module Shown = {
     ~paste: option<View.paste>,
     ~highlight: View.highlight,
     ~onFollow: string => unit,
+    ~paneAt: option<Dom.element>,
   ) => {
     TiliaReact.useTilia()
     let editable = mounted && Editing.state.on
     <>
       {editable ? <Front notes ?section /> : React.null}
-      <View state=notes.state storage=notes.storage editable prefix ?paste highlight onFollow />
+      <View state=notes.state storage=notes.storage editable prefix ?paste highlight onFollow ?paneAt />
     </>
   }
 }
@@ -243,6 +256,8 @@ let make = (
   ~version: int,
   ~channel: option<Channel.t>=?,
   ~outline: option<Outline.t>=?,
+  // The page's side panel, where a block's or an image's pane opens.
+  ~paneAt: option<Dom.element>=?,
 ) => {
   // The renames asked and not answered yet: their answer, by the new name.
   let renaming: dict<option<string> => unit> = React.useMemo0(() => Dict.make())
@@ -403,5 +418,5 @@ let make = (
   )
   // Open on a link's card leads as a click on the built page does.
   let onFollow = React.useMemo0(() => href => Follow.link(channel, href))
-  <Shown notes mounted section prefix paste highlight=kit.highlight onFollow />
+  <Shown notes mounted section prefix paste highlight=kit.highlight onFollow paneAt />
 }

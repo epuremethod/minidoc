@@ -46,6 +46,7 @@ function builtin(template, styles) {
 let sheets = [
   "__minidoc/blocks.css",
   "__minidoc/soft.css",
+  "__minidoc/live.css",
   "__minidoc/editor.css"
 ];
 

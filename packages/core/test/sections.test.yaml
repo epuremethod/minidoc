@@ -127,7 +127,7 @@ examples:
         nav: [First, Today (current)]
         links:
           nav: ["../a.html First", "today.html Today"]
-        head: [../__minidoc/blocks.css, ../__minidoc/soft.css, ../__minidoc/editor.css, ../__minidoc/minidoc.css]
+        head: [../__minidoc/blocks.css, ../__minidoc/soft.css, ../__minidoc/live.css, ../__minidoc/editor.css, ../__minidoc/minidoc.css]
 
   - scenario: contents lists each section by its title, linked to its slug, with its headings under it
     source:

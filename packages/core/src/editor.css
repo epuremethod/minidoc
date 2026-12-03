@@ -228,3 +228,42 @@ article .veil { color: var(--muted, GrayText); font-family: var(--mono, monospac
 .front__panel [data-kind="source"] pre { margin: 0; font: .8rem/1.4 var(--mono, monospace); white-space: pre-wrap; color: var(--blocks-muted); }
 @media (prefers-reduced-motion: reduce) { .front__drawer { transition: none; } }
 @media (max-width: 900px) { .front__button { left: auto; right: 0; top: -1.6rem; } }
+
+/* The side panel, `Side.res`: the one place where the pane of a block or
+   of an image opens, beside the article, and the card of a link, as the
+   editor gives its slot to both. It shows only while it holds one. Its place and width are set on it by the page once the person
+   moves it; a narrow window shows it at the bottom, at full width. */
+.side-pane {
+  position: fixed; z-index: 20; top: 1rem; right: 1rem;
+  display: flex; flex-direction: column;
+  box-sizing: border-box; width: 28rem; max-width: calc(100vw - 1rem); max-height: calc(100vh - 2rem);
+  border: 1px solid var(--blocks-line); border-radius: var(--callout-radius);
+  background: var(--blocks-surface); color: var(--blocks-ink);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--blocks-ink) 14%, transparent);
+  /* Its own size, as the link's card and the image's pane: the source
+     does not grow with the template's text. */
+  font: .85rem/1.4 system-ui, sans-serif;
+}
+.side-pane:not(:has(.pane, .link-card)), .side-pane[hidden] { display: none; }
+.side-pane__grip {
+  flex: none; height: 1rem; cursor: grab; touch-action: none;
+  background: linear-gradient(var(--blocks-line), var(--blocks-line)) center / 2.5rem 3px no-repeat;
+}
+.side-pane__grip:hover { background-image: linear-gradient(var(--blocks-muted), var(--blocks-muted)); }
+.side-pane__grip:active { cursor: grabbing; }
+.side-pane__edge { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+.side-pane__slot { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 .6rem .6rem; }
+/* A block's source grows with its lines, wrapped ones too; the slot scrolls. */
+.side-pane .pane__source { resize: none; field-sizing: content; font-size: .6rem; }
+/* The image's pane and the link's card take the panel's look, not a floating box's. */
+.side-pane .link-card { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.side-pane .picture-pane { min-width: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; }
+@media (max-width: 900px) {
+  .side-pane {
+    top: auto !important; right: 0 !important; bottom: 0; left: 0 !important;
+    width: auto !important; max-width: none; max-height: 50vh;
+    border-width: 1px 0 0; border-radius: 0;
+  }
+  .side-pane__grip, .side-pane__edge { display: none; }
+  .side-pane__slot { padding-top: .6rem; }
+}
