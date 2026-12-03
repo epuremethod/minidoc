@@ -596,7 +596,7 @@ landed, and keeps its caret.
 draws its blocks with the blocks' `options`, and writes each change back.
 The page loads `@minidoc/live/edit.css` and `@minidoc/live/live.css`. It
 needs `@minidoc/live` and its peers: React, tilia, `@tilia/react`,
-`@tilia/editor` and `@epure/editor`.
+`@epure/editor` and `@epure/text`.
 
 ## Design
 

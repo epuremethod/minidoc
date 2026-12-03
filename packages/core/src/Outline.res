@@ -56,7 +56,7 @@ let slug = (text: string) =>
   ->String.replaceRegExp(/\s/g, "-")
 
 /** The headings of a document, in order. */
-let raws = (doc: Editor.Doc.t): array<raw> =>
+let raws = (doc: Text.Doc.t): array<raw> =>
   doc.blocks->Array.filterMap(block =>
     switch block.form {
     | Heading(level) => Some({level, text: block.content.text->String.replaceAll("​", "")->String.trim, block: block.id})

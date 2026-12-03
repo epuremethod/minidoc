@@ -52,19 +52,19 @@
     "@rescript/runtime": "12.3.1"
   },
   "peerDependencies": {
-    "@epure/editor": "^0.1.0-beta.3",
+    "@epure/text": "^0.1.0-beta.3",
     "@rescript/react": "^0.15.0",
-    "@tilia/editor": "^0.1.0-beta.3",
+    "@epure/editor": "^0.1.0-beta.3",
     "@tilia/react": "^6.0.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tilia": "^6.0.1"
   },
   "devDependencies": {
-    "@epure/editor": "link:../../../editor/packages/editor",
+    "@epure/text": "link:../../../editor/packages/text",
     "@epure/vitest": "^1.1.0",
     "@rescript/react": "0.15.0",
-    "@tilia/editor": "link:../../../editor/packages/tilia",
+    "@epure/editor": "link:../../../editor/packages/editor",
     "@tilia/react": "6.0.1",
     "@types/node": "^24.0.3",
     "@types/react": "^19.2.0",

@@ -205,7 +205,7 @@ let needs = (texts: dict<string>, template: option<string>): array<string> => {
 }
 
 /** The headings of a file's markdown, as its editor reads them. */
-let headingsOf = (kit: Article.kit, text: string) => Outline.raws(Editor.Storage.read(Article.read(kit, text).section))
+let headingsOf = (kit: Article.kit, text: string) => Outline.raws(Text.Storage.read(Article.read(kit, text).section))
 
 /** A frame, as plain values: its elements and texts; texts in a row are one text, as the browser reads them. */
 let nodeOf: element => Frame.node = %raw(`(element) => {

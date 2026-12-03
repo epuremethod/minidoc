@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
+import * as Rule$Editor from "@epure/editor/src/view/Rule.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
-import * as Rule$TiliaEditor from "@tilia/editor/src/view/Rule.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
 
 let pattern = /^!\[([^\]\n]*)\]\(([^\s()]*)(?:\s+"([^"\n]*)")?\)\s*$/;
@@ -187,7 +187,7 @@ let Pane = {
 };
 
 function rule(host) {
-  return Rule$TiliaEditor.make({
+  return Rule$Editor.make({
     data: {
       parse: value => {
         if (typeof value === "string") {

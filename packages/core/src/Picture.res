@@ -137,7 +137,7 @@ module Pane = {
 
 /** The rule of the `image` format. */
 let rule = (host: host) =>
-  TiliaEditor.Rule.make({
+  Editor.Rule.make({
     data: {
       parse: value =>
         switch value {
@@ -147,8 +147,8 @@ let rule = (host: host) =>
       encode: text => JSON.String(text),
     },
     view: {
-      render: ({value}: TiliaEditor.Rule.shown<string>) => <Drawn host value />,
-      pane: ({value, onChange, onLeave}: TiliaEditor.Rule.paned<string>) =>
+      render: ({value}: Editor.Rule.shown<string>) => <Drawn host value />,
+      pane: ({value, onChange, onLeave}: Editor.Rule.paned<string>) =>
         <Pane host value onChange={onChange->Option.map(onChange => text => onChange({value: text}))} onLeave />,
     },
   })

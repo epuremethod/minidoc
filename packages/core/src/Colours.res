@@ -64,7 +64,7 @@ let pairOf = (pairs: array<pair>, ~language: string, ~before: option<string>, ~a
   }
 
 /** What a code block draws: the HTML of its words, and the attributes of its `<pre>`. */
-type drawn = TiliaEditor.View.highlighted = {html?: string, attributes?: dict<string>}
+type drawn = Editor.View.highlighted = {html?: string, attributes?: dict<string>}
 
 /** A code block in colours, and its mark when it is one of a pair. Nothing when it stays plain. */
 let draw = (pairs: array<pair>, ~language: string, ~code: string, ~before: option<string>, ~after: option<string>) =>

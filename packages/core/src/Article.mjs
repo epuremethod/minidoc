@@ -9,21 +9,21 @@ import * as Colours from "./Colours.mjs";
 import * as Editing from "./Editing.mjs";
 import * as Outline from "./Outline.mjs";
 import * as Picture from "./Picture.mjs";
+import * as Page$Text from "@epure/text/src/domain/feature/Page.mjs";
 import * as ReactDom from "react-dom";
 import * as TiliaReact from "@tilia/react/src/TiliaReact.mjs";
-import * as Page$Editor from "@epure/editor/src/domain/feature/Page.mjs";
+import * as Rule$Editor from "@epure/editor/src/view/Rule.mjs";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
+import * as View$Editor from "@epure/editor/src/view/View.mjs";
+import * as Blocks$Editor from "@epure/editor/src/view/Blocks.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
+import * as Markdown$Editor from "@epure/editor/src/view/Markdown.mjs";
 import * as Live$MinidocLive from "@minidoc/live/src/Live.mjs";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
-import * as Rule$TiliaEditor from "@tilia/editor/src/view/Rule.mjs";
-import * as View$TiliaEditor from "@tilia/editor/src/view/View.mjs";
 import * as JsxRuntime from "react/jsx-runtime";
 import * as Blocks$MinidocLive from "@minidoc/live/src/Blocks.mjs";
-import * as Blocks$TiliaEditor from "@tilia/editor/src/view/Blocks.mjs";
-import * as Markdown$TiliaEditor from "@tilia/editor/src/view/Markdown.mjs";
-import * as FrontFields$TiliaEditor from "@tilia/editor/src/view/FrontFields.mjs";
+import * as FrontFields$Editor from "@epure/editor/src/view/FrontFields.mjs";
 
 function kitOf(callouts, pairsOpt, blocksOpt) {
   let pairs = pairsOpt !== undefined ? pairsOpt : [];
@@ -48,11 +48,11 @@ function kitOf(callouts, pairsOpt, blocksOpt) {
 let plain = kitOf({}, undefined, undefined);
 
 function read(kit, text) {
-  return Page$Editor.read(text, [Blocks$TiliaEditor.core(kit.blocks)], undefined, undefined, undefined);
+  return Page$Text.read(text, [Blocks$Editor.core(kit.blocks)], undefined, undefined, undefined);
 }
 
 function rules(options, host) {
-  let drawn = Rule$TiliaEditor.make({
+  let drawn = Rule$Editor.make({
     data: {
       parse: value => {
         if (typeof value === "string") {
@@ -81,7 +81,7 @@ function rules(options, host) {
   });
   return Object.fromEntries([
     [
-      Page$Editor.imageFormat,
+      Page$Text.imageFormat,
       Picture.rule(host)
     ],
     [
@@ -166,7 +166,7 @@ function Article$Front(props) {
   }
   let drawer = React.createElement("div", drawerProps(opened), JsxRuntime.jsx("div", {
     children: JsxRuntime.jsx("div", {
-      children: JsxRuntime.jsx(FrontFields$TiliaEditor.make, {
+      children: JsxRuntime.jsx(FrontFields$Editor.make, {
         engine: notes
       }),
       className: "front__panel",
@@ -211,7 +211,7 @@ function Article$Shown(props) {
           notes: notes,
           section: props.section
         }) : null,
-      JsxRuntime.jsx(View$TiliaEditor.make, {
+      JsxRuntime.jsx(View$Editor.make, {
         state: notes.state,
         storage: notes.storage,
         paste: props.paste,
@@ -268,7 +268,7 @@ function Article(props) {
     newrecord.read = Site.reader(site, path);
     return newrecord;
   }, []);
-  let notes = React.useMemo(() => Markdown$TiliaEditor.make(text, param => held.save(), engineOptions(kit, rules(options, host)), undefined, undefined, undefined, undefined), []);
+  let notes = React.useMemo(() => Markdown$Editor.make(text, param => held.save(), engineOptions(kit, rules(options, host)), undefined, undefined, undefined, undefined), []);
   let state = notes.state;
   let storage = notes.storage;
   let paste = Stdlib_Option.map(channel, channel => (file => {
@@ -282,17 +282,17 @@ function Article(props) {
       stores: name,
       bytes: bytes
     }));
-    setTimeout(() => Stdlib_Option.forEach(Object.entries(View$TiliaEditor.doc(state).atoms).find(param => Primitive_object.equal(param[1].value, value)), param => {
+    setTimeout(() => Stdlib_Option.forEach(Object.entries(View$Editor.doc(state).atoms).find(param => Primitive_object.equal(param[1].value, value)), param => {
       state.selected = param[0];
     }), 0);
     return {
-      format: Page$Editor.imageFormat,
+      format: Page$Text.imageFormat,
       value: value,
       uses: []
     };
   }));
   React.useEffect(() => Stdlib_Option.map(outline, outline => {
-    let stops = Tilia.watch(() => View$TiliaEditor.doc(state), doc => {
+    let stops = Tilia.watch(() => View$Editor.doc(state), doc => {
       let headings = Outline.raws(doc);
       if (Primitive_object.notequal(outline.files[path], headings)) {
         outline.files[path] = headings;
@@ -408,7 +408,7 @@ function Article(props) {
               if (as_ !== undefined) {
                 if (stored !== as_) {
                   let from = `![](` + stored + `)`;
-                  View$TiliaEditor.act(state, storage, doc => {
+                  View$Editor.act(state, storage, doc => {
                     let newrecord = {...doc};
                     newrecord.atoms = Stdlib_Dict.mapValues(doc.atoms, atom => {
                       if (Primitive_object.equal(atom.value, from)) {

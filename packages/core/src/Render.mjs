@@ -12,9 +12,9 @@ import * as Contents from "./Contents.mjs";
 import * as Linkedom from "linkedom";
 import * as Stdlib_Dict from "@rescript/runtime/lib/es6/Stdlib_Dict.js";
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
+import * as Storage$Text from "@epure/text/src/domain/feature/Storage.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
-import * as Storage$Editor from "@epure/editor/src/domain/feature/Storage.mjs";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Primitive_string from "@rescript/runtime/lib/es6/Primitive_string.js";
 import * as Server from "react-dom/server";
@@ -149,7 +149,7 @@ function needs(texts, template) {
 }
 
 function headingsOf(kit, text) {
-  return Outline.raws(Storage$Editor.read(Article.read(kit, text).section));
+  return Outline.raws(Storage$Text.read(Article.read(kit, text).section));
 }
 
 let nodeOf = ((element) => {

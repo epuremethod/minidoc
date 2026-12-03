@@ -23,8 +23,8 @@
   "dependencies": [
     "@minidoc/blocks",
     "@rescript/react",
+    "@epure/text",
     "@epure/editor",
-    "@tilia/editor",
     "@tilia/react",
     "tilia"
   ]

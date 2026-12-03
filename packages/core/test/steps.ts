@@ -11,11 +11,11 @@ import * as Render from "../src/Render.mjs";
 import * as Sync from "../src/Sync.mjs";
 import * as Parts from "../src/parts.mjs";
 import * as Article from "../src/Article.mjs";
-import * as Page from "@epure/editor/src/domain/feature/Page.mjs";
-import * as Storage from "@epure/editor/src/domain/feature/Storage.mjs";
-import * as Blocks from "@tilia/editor/src/view/Blocks.mjs";
-import * as Markdown from "@tilia/editor/src/view/Markdown.mjs";
-import * as View from "@tilia/editor/src/view/View.mjs";
+import * as Page from "@epure/text/src/domain/feature/Page.mjs";
+import * as Storage from "@epure/text/src/domain/feature/Storage.mjs";
+import * as Blocks from "@epure/editor/src/view/Blocks.mjs";
+import * as Markdown from "@epure/editor/src/view/Markdown.mjs";
+import * as View from "@epure/editor/src/view/View.mjs";
 
 /** The default template: level 0 of the croquis. */
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");

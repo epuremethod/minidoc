@@ -12,15 +12,15 @@
 // `:::` drawing, is an atom of the editor's markdown format, drawn by the
 // blocks, as live draws it.
 
-module View = TiliaEditor.View
-module Markdown = TiliaEditor.Markdown
-module Rule = TiliaEditor.Rule
+module View = Editor.View
+module Markdown = Editor.Markdown
+module Rule = Editor.Rule
 module Live = MinidocLive.Live
 
 /** What the site knows of its text: the blocks' options with its own callouts, and minidoc's blocks as the editor takes them. */
 type kit = {
   options: MinidocBlocks.Blocks.options,
-  blocks: TiliaEditor.Blocks.t,
+  blocks: Editor.Blocks.t,
   /** Colours a code block, and marks the two blocks of a pair. One function for the page: a new one draws every code block again. */
   highlight: View.highlight,
 }
@@ -44,7 +44,7 @@ let kitOf = (callouts: dict<string>, ~pairs: array<Colours.pair>=[], ~blocks: di
 let plain = kitOf(Dict.make())
 
 /** A file's markdown, read as the editor reads it. */
-let read = (kit: kit, text: string) => Editor.Page.read(text, ~blocks=[TiliaEditor.Blocks.core(kit.blocks)])
+let read = (kit: kit, text: string) => Text.Page.read(text, ~blocks=[Editor.Blocks.core(kit.blocks)])
 
 /** A block of minidoc, a plan too, drawn by the blocks with `options`; an image, drawn by minidoc. */
 let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => {
@@ -65,7 +65,7 @@ let rules = (options: MinidocBlocks.Blocks.options, host: Picture.host) => {
     },
   })
   Dict.fromArray([
-    (Editor.Page.imageFormat, Picture.rule(host)),
+    (Text.Page.imageFormat, Picture.rule(host)),
     (MinidocLive.Blocks.blockFormat, drawn),
     (MinidocLive.Blocks.planFormat, drawn),
   ])
@@ -90,13 +90,13 @@ type heard = {
 
 // ── A pasted image ──────────────────────────────────────────────────────
 
-let isImageFile: TiliaEditor.Browser.file => bool = %raw(`(file) => /^image\//.test(file.type || "")`)
-let extensionOf: TiliaEditor.Browser.file => string = %raw(`(file) => {
+let isImageFile: Editor.Browser.file => bool = %raw(`(file) => /^image\//.test(file.type || "")`)
+let extensionOf: Editor.Browser.file => string = %raw(`(file) => {
   const type = (file.type || "").replace(/^image\//, "")
   return { jpeg: "jpg", "svg+xml": "svg" }[type] || type || "png"
 }`)
-let copyOf: TiliaEditor.Browser.file => string = %raw(`(file) => URL.createObjectURL(file)`)
-let bytesOf: TiliaEditor.Browser.file => promise<string> = %raw(`(file) =>
+let copyOf: Editor.Browser.file => string = %raw(`(file) => URL.createObjectURL(file)`)
+let bytesOf: Editor.Browser.file => promise<string> = %raw(`(file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""))
@@ -170,7 +170,7 @@ module Front = {
                   setOpened(_ => false)
                   button.current->Nullable.toOption->Option.forEach(focus)
                 }}>
-              <TiliaEditor.FrontFields engine=notes />
+              <Editor.FrontFields engine=notes />
             </div>
           </div>,
         ],
@@ -284,7 +284,7 @@ let make = (
         ->Array.find(((_, atom)) => atom.value == JSON.String(value))
         ->Option.forEach(((id, _)) => state.selected = Some(id))
       , 0)->ignore
-      Some(({format: Editor.Page.imageFormat, value: JSON.String(value), uses: []}: View.pasted))
+      Some(({format: Text.Page.imageFormat, value: JSON.String(value), uses: []}: View.pasted))
     } else {
       None
     }

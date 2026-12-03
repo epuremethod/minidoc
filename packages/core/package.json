@@ -49,12 +49,12 @@
     "yaml": "^2.8.0"
   },
   "devDependencies": {
-    "@epure/editor": "link:../../../editor/packages/editor",
+    "@epure/text": "link:../../../editor/packages/text",
     "@epure/vitest": "^1.1.0",
     "@minidoc/blocks": "workspace:^",
     "@minidoc/live": "workspace:^",
     "@rescript/react": "0.15.0",
-    "@tilia/editor": "link:../../../editor/packages/tilia",
+    "@epure/editor": "link:../../../editor/packages/editor",
     "@tilia/react": "6.0.1",
     "@types/node": "^24.0.3",
     "@types/react": "^19.3.0",

@@ -113,7 +113,7 @@ let base = (name: string) => stem(name->String.split("/")->Array.at(-1)->Option.
 
 /** The frontmatter of a text with its fences, and the text after it. */
 let split = (text: string): (string, string) =>
-  switch RegExp.exec(Editor.Frontmatter.fenced, text) {
+  switch RegExp.exec(Text.Frontmatter.fenced, text) {
   | Some(found) =>
     let front = found->RegExp.Result.fullMatch
     (front, text->String.slice(~start=String.length(front)))
@@ -123,7 +123,7 @@ let split = (text: string): (string, string) =>
 /** The frontmatter of a text, as YAML reads it: empty when it has none, or when it does not read. */
 let frontOf = (text: string): dict<JSON.t> => {
   let (front, _) = split(text)
-  Editor.Frontmatter.read(front, TiliaEditor.Yaml.encoder)->Option.getOr(Dict.make())
+  Text.Frontmatter.read(front, Editor.Yaml.encoder)->Option.getOr(Dict.make())
 }
 
 /** A value that shows as one text: a text, a number, a yes or no. A list or a map shows nothing. */

@@ -21,8 +21,8 @@
     "sury",
     "tilia",
     "@rescript/react",
+    "@epure/text",
     "@epure/editor",
-    "@tilia/editor",
     "@tilia/react",
     "@minidoc/blocks",
     "@minidoc/live"
