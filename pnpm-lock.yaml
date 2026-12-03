@@ -63,12 +63,15 @@ importers:
         specifier: 11.1.0
         version: 11.1.0(rescript@12.3.1)
       tilia:
-        specifier: ^6.0.1
-        version: 6.0.1
+        specifier: ^6.0.4
+        version: 6.0.4
       yaml:
         specifier: ^2.8.0
         version: 2.9.1
     devDependencies:
+      '@epure/editor':
+        specifier: link:../../../editor/packages/editor
+        version: link:../../../editor/packages/editor
       '@epure/text':
         specifier: link:../../../editor/packages/text
         version: link:../../../editor/packages/text
@@ -84,12 +87,9 @@ importers:
       '@rescript/react':
         specifier: 0.15.0
         version: 0.15.0(@rescript/runtime@12.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@epure/editor':
-        specifier: link:../../../editor/packages/editor
-        version: link:../../../editor/packages/editor
       '@tilia/react':
-        specifier: 6.0.1
-        version: 6.0.1(react@19.3.1)
+        specifier: 6.0.4
+        version: 6.0.4(react@19.3.1)
       '@types/node':
         specifier: ^24.0.3
         version: 24.13.6
@@ -167,6 +167,9 @@ importers:
         specifier: 12.3.1
         version: 12.3.1
     devDependencies:
+      '@epure/editor':
+        specifier: link:../../../editor/packages/editor
+        version: link:../../../editor/packages/editor
       '@epure/text':
         specifier: link:../../../editor/packages/text
         version: link:../../../editor/packages/text
@@ -176,12 +179,9 @@ importers:
       '@rescript/react':
         specifier: 0.15.0
         version: 0.15.0(@rescript/runtime@12.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@epure/editor':
-        specifier: link:../../../editor/packages/editor
-        version: link:../../../editor/packages/editor
       '@tilia/react':
-        specifier: 6.0.1
-        version: 6.0.1(react@19.3.1)
+        specifier: 6.0.4
+        version: 6.0.4(react@19.3.1)
       '@types/node':
         specifier: ^24.0.3
         version: 24.13.6
@@ -210,8 +210,8 @@ importers:
         specifier: 12.3.1
         version: 12.3.1
       tilia:
-        specifier: ^6.0.1
-        version: 6.0.1
+        specifier: ^6.0.4
+        version: 6.0.4
       typescript:
         specifier: 5.8.3
         version: 5.8.3
@@ -634,8 +634,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@tilia/react@6.0.1':
-    resolution: {integrity: sha512-eao2qaThHsFY63OqrIwEoY9xS3GWA71ntJuXi3wrRKAr38JDup+31UQoPoAmTxhaE44CKlIfGcipC/P9R1z/aA==}
+  '@tilia/react@6.0.4':
+    resolution: {integrity: sha512-Krrh8uU4Xk4aGlDw6og4pvohq6Cs9vibPWWYZYx81ztC65L+YAz6MyZgZ7ehg39hqok5Vs1+5fCvY7tDEJRmtQ==}
     peerDependencies:
       react: '*'
 
@@ -1029,8 +1029,8 @@ packages:
       rescript:
         optional: true
 
-  tilia@6.0.1:
-    resolution: {integrity: sha512-Wc1ivrXjZnqyY1FD2TAhL+qV57ThqeC2Q2RcjCoYhO76zGT4YwrlT4ks1wIh4AeVlMIf+3Lta3vJhPpSKjJPUQ==}
+  tilia@6.0.4:
+    resolution: {integrity: sha512-T5qshABEK2II8NnMWrtJhMrLkBuUC1RwZZjPL7Y4D/lh+iOgb9MDNwH686qfuJTr5tgKXVYnUKYVMz4Q6TG/mw==}
 
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
@@ -1457,10 +1457,10 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.63.4':
     optional: true
 
-  '@tilia/react@6.0.1(react@19.3.1)':
+  '@tilia/react@6.0.4(react@19.3.1)':
     dependencies:
       react: 19.3.1
-      tilia: 6.0.1
+      tilia: 6.0.4
 
   '@types/chai@5.2.3':
     dependencies:
@@ -1885,7 +1885,7 @@ snapshots:
     optionalDependencies:
       rescript: 12.3.1
 
-  tilia@6.0.1: {}
+  tilia@6.0.4: {}
 
   tinybench@2.9.0: {}
 

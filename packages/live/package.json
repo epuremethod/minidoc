@@ -55,17 +55,17 @@
     "@epure/text": "^0.1.0-beta.3",
     "@rescript/react": "^0.15.0",
     "@epure/editor": "^0.1.0-beta.3",
-    "@tilia/react": "^6.0.2",
+    "@tilia/react": "^6.0.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tilia": "^6.0.1"
+    "tilia": "^6.0.4"
   },
   "devDependencies": {
     "@epure/text": "link:../../../editor/packages/text",
     "@epure/vitest": "^1.1.0",
     "@rescript/react": "0.15.0",
     "@epure/editor": "link:../../../editor/packages/editor",
-    "@tilia/react": "6.0.1",
+    "@tilia/react": "6.0.4",
     "@types/node": "^24.0.3",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -75,7 +75,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "rescript": "12.3.1",
-    "tilia": "^6.0.1",
+    "tilia": "^6.0.4",
     "typescript": "5.8.3",
     "vitest": "^3.2.3"
   },

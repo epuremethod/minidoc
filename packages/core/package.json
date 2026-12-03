@@ -45,7 +45,7 @@
     "marked": "^18.0.7",
     "prismjs": "^1.30.0",
     "sury": "11.1.0",
-    "tilia": "^6.0.1",
+    "tilia": "^6.0.4",
     "yaml": "^2.8.0"
   },
   "devDependencies": {
@@ -55,7 +55,7 @@
     "@minidoc/live": "workspace:^",
     "@rescript/react": "0.15.0",
     "@epure/editor": "link:../../../editor/packages/editor",
-    "@tilia/react": "6.0.1",
+    "@tilia/react": "6.0.4",
     "@types/node": "^24.0.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
