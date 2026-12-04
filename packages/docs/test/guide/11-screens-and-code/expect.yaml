@@ -1,0 +1,18 @@
+# Chapter 11: an image with its caption, code in colours, a pair of
+# languages, a footnote and a marked code span.
+shown: [docs/index.html, docs/screens.md]
+builds:
+  - folders: [docs]
+    has: [images/course-home.webp, screens.html]
+    pages:
+      screens.html:
+        contains:
+          - <img alt="The home of a course" src="images/course-home.webp">
+          - '<span class="picture__caption">The home of the course edo: its goals, its concepts and what to do next</span>'
+          - <code class="code--mark">ask a teacher</code>
+          - <sup class="footnote-ref"><a href="#fn-edo" id="fnref-edo">1</a></sup>
+          - <pre data-pair="TypeScript ReScript" id="block-b4" class="code language-typescript">
+          - <pre data-pair="TypeScript ReScript" id="block-b5" class="code language-rescript">
+          - <span class="token keyword">type</span>
+          - <span class="token function">pnpm</span>
+          - html[data-code="rescript"] pre.code[data-pair]:not(.language-rescript){display:none}

@@ -1,0 +1,20 @@
+feature: The JavaScript entry
+background:
+  given: the package entry
+examples:
+  - scenario: the entry holds the drawings, the pane, the reader and the blocks that minidoc's editor reads
+    exports: [Blocks, Drawing, Editor, Pane, read]
+
+  - scenario: a plan has a format of its own, and any other block the markdown format
+    colons:
+      plan: plan
+      quote: markdown
+      flow: markdown
+
+  - scenario: a project's own block gets the markdown format
+    options:
+      extra:
+        - name: shout
+          html: <p class="shout">{body}</p>
+    colons:
+      shout: markdown

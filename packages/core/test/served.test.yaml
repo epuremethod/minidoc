@@ -6,7 +6,12 @@ feature: The home page of a served folder
 # `home` is the answer to `/`: its `status`, the `location` of a redirect,
 # or the `title` of the page drawn. `asks` gives the answer to other paths:
 # its `status`, the `refresh` of a page that leads elsewhere, and a text
-# that the answer `has` or `lacks`.
+# that the answer `has` or `lacks`. `before` asks first, then `changes`
+# writes files to the folder, and `asks` comes after them.
+#
+# A file other than a page is served when the site uses it: a page, the
+# template or a stylesheet names it, a page lists it under `assets`, or it
+# is a file of the root such as robots.txt or favicon.ico.
 background:
   given: a served folder
 examples:
@@ -56,7 +61,7 @@ examples:
         ---
         # Usage
     outside:
-      extra/a.md: "# Scan\n\nThe scanner reads the page."
+      extra/a.md: "# Scan\n\nThe scanner reads the page. See [the notes](extra/notes.txt) and [the link](extra/link.txt)."
       extra/notes.txt: plain notes
       secret.txt: a secret
     links:
@@ -82,3 +87,81 @@ examples:
       index.html:
         status: 200
         lacks: viewer.js
+
+  - scenario: a file or folder whose name starts with a dot is not served, even when a page names it
+    source:
+      index.md: "# Home\n\nThe [token](.env), the [config](.git/config) and the [notes](notes.txt)."
+      .env: TOKEN=secret
+      .git/config: "[core]"
+      notes.txt: plain notes
+    home: { status: 200, title: Home }
+    asks:
+      .env: { status: 404, lacks: secret }
+      "%2eenv": { status: 404, lacks: secret }
+      .git/config: { status: 404, lacks: core }
+      notes.txt: { status: 200, has: plain notes }
+
+  - scenario: a file that no page names is not served
+    source:
+      index.md: "# Home\n\nThe [notes](notes.txt)."
+      notes.txt: plain notes
+      src/app.js: the source of the app
+      gallery.html: <p>A page that no page links</p>
+    home: { status: 200, title: Home }
+    asks:
+      notes.txt: { status: 200, has: plain notes }
+      src/app.js: { status: 404, has: not used by a page of the site, lacks: source }
+      gallery.html: { status: 404, lacks: no page links }
+
+  - scenario: the template, its stylesheets and the files they name are served
+    source:
+      index.html: <html><head><link rel="stylesheet" href="./site.css"><link rel="icon" href="icon.svg"></head><body><article></article></body></html>
+      index.md: "# Home"
+      site.css: "@import 'theme.css'; body { background: url(images/paper.png); }"
+      theme.css: "@font-face { font-family: Serif; src: url('fonts/serif.woff2'); }"
+      icon.svg: <svg></svg>
+      images/paper.png: paper
+      fonts/serif.woff2: a font
+      fonts/old.woff2: an old font
+      favicon.ico: an icon
+    home: { status: 200, title: Home }
+    asks:
+      site.css: { status: 200 }
+      theme.css: { status: 200 }
+      icon.svg: { status: 200 }
+      images/paper.png: { status: 200, has: paper }
+      fonts/serif.woff2: { status: 200, has: a font }
+      favicon.ico: { status: 200 }
+      fonts/old.woff2: { status: 404 }
+
+  - scenario: a file that only a script fetches is served when its page lists it under assets
+    source:
+      index.md: "---\nassets:\n  - data/scores.json\n---\n# Home"
+      data/scores.json: "[1, 2]"
+      data/old.json: "[0]"
+    home: { status: 200, title: Home }
+    asks:
+      data/scores.json: { status: 200, has: "[1, 2]" }
+      data/old.json: { status: 404 }
+
+  - scenario: a file is served as soon as a page names it
+    source:
+      index.md: "# Home"
+      notes.txt: plain notes
+    home: { status: 200, title: Home }
+    before:
+      notes.txt: { status: 404 }
+    changes:
+      index.md: "# Home\n\nThe [notes](notes.txt)."
+    asks:
+      notes.txt: { status: 200, has: plain notes }
+
+  - scenario: a page of HTML that a frame shows is served
+    source:
+      index.md: "# Home\n\n::: frame phone screens/home.html\nThe home screen.\n:::"
+      screens/home.html: <p>The home screen</p>
+      screens/old.html: <p>An old screen</p>
+    home: { status: 200, title: Home }
+    asks:
+      screens/home.html: { status: 200, has: The home screen }
+      screens/old.html: { status: 404 }

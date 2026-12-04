@@ -28,7 +28,10 @@
     "dist",
     "live.css",
     "rescript.json",
-    "LICENSE"
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "llms.txt"
   ],
   "engines": {
     "node": ">=22"
@@ -52,9 +55,9 @@
     "@rescript/runtime": "12.3.1"
   },
   "peerDependencies": {
-    "@epure/text": "^0.1.0-beta.3",
+    "@epure/text": "^0.1.1",
     "@rescript/react": "^0.15.0",
-    "@epure/editor": "^0.1.0-beta.3",
+    "@epure/editor": "^0.1.1",
     "@tilia/react": "^6.0.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

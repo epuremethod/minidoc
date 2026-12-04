@@ -1,0 +1,22 @@
+# Chapter 10: two folders, one site. The second folder is in the site at
+# its base name. Core's test/roots.test.yaml checks the refusals and the
+# symbolic links.
+shown: [docs/index.md, claudine/notes/questions.md, claudine/notes/how-i-write.md]
+builds:
+  - folders: [docs, claudine/notes]
+    has: [index.html, notes/questions.html, notes/how-i-write.html]
+    lacks: [claudine/notes/questions.html, questions.html]
+    texts:
+      llms.txt: |-
+        # léa
+
+        - [léa](index.html)
+        - [How I write the docs](notes/how-i-write.html)
+        - [Questions for Adèle](notes/questions.html)
+    pages:
+      index.html:
+        contains: [<a href="notes/questions.html"]
+      notes/questions.html:
+        contains:
+          - <li><a href="../index.html">léa</a></li><li><a aria-current="page" href="questions.html">Questions for Adèle</a></li>
+        lacks: [how-i-write.html]

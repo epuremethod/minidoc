@@ -64,6 +64,9 @@ a:hover { color: var(--accent); }
 .page-title, .page > article > .editor__frame h1 { margin: 0; font-size: clamp(44px, 6vw, 72px); font-weight: 600; letter-spacing: -.045em; line-height: .95; }
 .page-title::after, .page > article > .editor__frame h1::after { content: ""; display: block; width: 96px; height: 8px; margin-top: 18px; background: var(--accent); }
 
+/* The pen of minidoc live, at the top right: it turns editing on and off. */
+body > [data-component="editing"] { position: fixed; top: 16px; right: 16px; z-index: 3; }
+
 .theme-switch { display: flex; align-items: center; gap: 0; font-size: 13px; }
 /* On the blocks page, the switch stands at the right of the page's title. */
 .page > .theme-switch { float: right; margin-top: 62px; }
@@ -120,6 +123,7 @@ a:hover { color: var(--accent); }
 .callout--story { --tone: var(--accent); }
 .figure { max-width: var(--prose); margin: 0 0 28px; padding: 18px 0 10px; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
 .figure svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; color: var(--ink); }
+.figure--wide svg, .figure--wide img { display: block; width: 100%; max-width: 100%; height: auto; }
 .figure figcaption { margin-top: 8px; color: var(--muted); font-size: 12px; text-align: center; }
 
 .api-group { counter-increment: chapter; margin-top: 72px; }
@@ -181,6 +185,48 @@ a:hover { color: var(--accent); }
 .shot__failure { margin: 0 0 8px; color: var(--alarm); font-weight: 600; }
 .shot__error { margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
 
+/* The page of a guide's example, `::: shot`: a menu, the page, the pen.
+   The page's own headings are drawn small, so the shot never reads as a
+   part of the chapter. */
+.shot--site { max-width: var(--prose); margin: 1.4em 0 1.8em; }
+.shot__site { position: relative; display: grid; grid-template-columns: 150px 1fr; min-height: 120px; }
+.shot__menu { padding: 18px 14px; border-right: 1px solid var(--hairline); font-size: 12px; }
+.shot__menu ul { margin: 0; padding: 0; list-style: none; }
+.shot__menu li { margin: 0 0 6px; padding: 0 0 0 8px; border-left: 2px solid transparent; color: var(--blocks-muted, #666); }
+.shot__menu li.shot__current { border-left-color: var(--accent); color: var(--blocks-ink, #111); font-weight: 500; }
+.shot--site .shot__page { min-width: 0; padding-right: 44px; }
+.shot--site .shot__page h1 { margin: 0 0 .5em; font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+.shot--site .shot__page h2 { margin: 1.1em 0 .4em; padding: 0; border: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.shot--site .shot__page h2::before { content: none; }
+.shot--site .shot__page section > h2:first-child { margin-top: 1.2em; }
+.shot--site .shot__page ul, .shot--site .shot__page ol { margin: .4em 0; padding-left: 1.3em; }
+.shot--site .shot__page li { margin: .15em 0; }
+.shot--site .shot__page table { font-size: 13px; }
+.shot--site .shot__page code { font-size: 12px; }
+.shot__todo { list-style: none; margin-left: -1.3em !important; }
+.shot__box { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border: 1px solid var(--blocks-ink, #111); vertical-align: -1px; }
+.shot__box--done { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--blocks-surface, #fff); }
+.shot__pen { position: absolute; top: 12px; right: 14px; color: var(--blocks-muted, #666); font-size: 15px; line-height: 1; }
+
+/* The files of a guide's example, `::: file`: an icon and a name for each
+   file, in a row. A click opens the file's code under it, on its own
+   line. The icon is a placeholder: a sheet with a folded corner and the
+   kind of the file on it. */
+.files { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 1.2em 0 1.4em; }
+.file { min-width: 0; }
+.file[open] { flex-basis: 100%; }
+.file__head { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; user-select: none; }
+.file__head::-webkit-details-marker { display: none; }
+.file__icon { position: relative; flex: none; display: flex; align-items: flex-end; justify-content: center; width: 28px; height: 34px; padding-bottom: 4px; border: 1.5px solid var(--ink); border-radius: 2px 9px 2px 2px; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 7.5px; font-weight: 500; letter-spacing: .04em; line-height: 1; text-transform: uppercase; }
+.file__icon::before { content: ""; position: absolute; top: -1.5px; right: -1.5px; width: 9px; height: 9px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); border-radius: 0 0 0 2px; background: var(--shade); }
+.file__icon::after { content: ""; position: absolute; top: 9px; left: 4px; right: 4px; height: 5px; border-top: 1.5px solid var(--hairline); border-bottom: 1.5px solid var(--hairline); }
+.file__name { font-family: var(--mono); font-size: 13px; }
+.file__toggle::after { content: "▸ code"; color: var(--faint); font-size: 11px; }
+.file[open] .file__toggle::after { content: "▾ code"; color: var(--accent); }
+.file__head:hover .file__name { color: var(--accent); }
+.file__head:hover .file__icon { border-color: var(--accent); }
+.prose .file pre { margin: 10px 0 0; }
+
 /* Narrow screens */
 
 @media (max-width: 1180px) {
@@ -189,6 +235,8 @@ a:hover { color: var(--accent); }
   .plate__side--nodes { border-right: 0; }
 }
 @media (max-width: 860px) {
+  .shot__site { grid-template-columns: minmax(0, 1fr); }
+  .shot__menu { padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--hairline); }
   .contents { position: static; width: auto; padding: 24px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
   .contents__colophon { display: none; }
   .page { margin-left: 0; padding: 24px 16px 80px; }

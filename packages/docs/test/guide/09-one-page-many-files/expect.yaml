@@ -1,0 +1,19 @@
+# Chapter 9: a page made of several files, each in a copy of the frame.
+shown:
+  - docs/index.html
+  - docs/decisions.md
+  - docs/decisions/01-teacher.md
+  - docs/decisions/02-pencil.md
+builds:
+  - folders: [docs]
+    has: [index.html, decisions.html]
+    lacks: [decisions/teacher.html, decisions/pencil.html, decisions/01-teacher.html]
+    pages:
+      decisions.html:
+        contains:
+          - <section class="decision" id="teacher">
+          - <h2 data-front="title">A teacher reviews each proof</h2>
+          - <span data-front="date">2026-12-03</span>
+          - <section class="decision" id="pencil">
+          - <h2 data-front="title">Any stylus</h2>
+          - <aside data-component="contents"><ul><li><a href="#teacher">A teacher reviews each proof</a></li><li><a href="#pencil">Any stylus</a></li></ul></aside>

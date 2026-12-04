@@ -1,0 +1,183 @@
+# @minidoc/live
+
+> minidoc's `:::` blocks drawn in React. `Live.read` reads a block's
+> source into a value. `Live.Drawing` draws the value as a static page
+> does. `Live.Pane` holds the source in a text box. `Live.Editor` edits a
+> plan where it stands. `Blocks.make` gives the blocks that `@epure/editor`
+> reads. The ReScript namespace is `MinidocLive`.
+
+## Exact API contracts
+
+These files are authoritative. If prose differs, follow the contracts.
+
+Repository (`packages/live`):
+
+- TypeScript: `./src/index.d.ts`, written by hand
+- JavaScript entry: `./src/index.js`
+- ReScript: `./src/Live.res`, `./src/Blocks.res`, `./src/Tree.res`. There
+  are no `.resi` files: every top-level binding is the API.
+- `./rescript.json` has no `public` list: all three modules are visible.
+
+Installed npm package:
+
+- TypeScript: `./dist/index.d.ts` (`types`), a copy of `src/index.d.ts`
+- JavaScript: `./dist/index.mjs` (`main` and `module`)
+- ReScript: `./src/*.res`, with compiled `./src/*.mjs`, and `./rescript.json`
+- CSS: `./live.css`, exported as `@minidoc/live/live.css`
+
+JavaScript exports: `read`, `Drawing`, `Editor`, `Pane`. Types: `Value`,
+`Place`, `Cut`, `Handle`, `TextField`.
+
+Dependencies: `@minidoc/blocks`, `@rescript/runtime`. Peer dependencies:
+`react`, `react-dom`, `tilia`, `@tilia/react`, `@epure/editor`,
+`@epure/text`, `@rescript/react`.
+
+## Key facts
+
+- A component is the module's `make`. In TypeScript, write
+  `<Drawing.make />`, `<Pane.make />`, `<Editor.make />`.
+- `options` is the `Options` of `@minidoc/blocks` (ReScript:
+  `MinidocBlocks.Blocks.options`). Every function and component takes it.
+- `read(source, options)` gives a `Value`: its `source`, and `read`, the
+  nodes or the reason minidoc refuses them. It never throws. In
+  JavaScript, `value.read` is `{TAG: "Ok", _0: nodes}` or `{TAG: "Error", _0: reason}`.
+- `Drawing` takes `value` and `options`. Its DOM is the HTML that
+  `@minidoc/blocks` writes for the same block.
+- A refused value draws the last value this `Drawing` read well. With none
+  yet, it draws `div.refused`, with the reason and the source.
+- `Pane` takes `value`, `options`, `onChange`, `autoFocus` and `readOnly`.
+  The last two are `false` by default. It draws a `textarea.pane__source`.
+  `autoFocus` puts the caret at the end of the block's body, before its
+  closing fence. `readOnly` shows the source and takes no change.
+- `Pane` reads `value.source` once, when it mounts. Give it a `key`, such
+  as the atom's id, so another block opens its own source.
+- `Pane` hands each change of the source to `onChange`, a refused one too.
+  It shows the reason in `p.pane__reason` above the text box.
+- The pane colours the source of a `states`, `model` or `sequence` block,
+  in a `pre.pane__colours` under the text box.
+- `Editor` takes `value`, `options`, `onChange` and an optional `field`. It
+  edits a block that `@minidoc/blocks`' `editable` accepts: one plan, in
+  this version. It draws any other block as `Drawing` does.
+- `Editor` hands on each change as the block's new source. A `value` whose
+  source this `Editor` did not hand out replaces what it shows.
+- Without `field`, a text of the plan shows its source in a
+  `textarea.field--caret` while it holds the caret. `field` is the host's
+  text field instead, with the props `TextField`:
+  `markdown`, `onChange`, `onEnter(cut)`, `onBackspaceAtStart`, `onLeave`
+  and `ref`. The field gives `ref` its `Handle`, `{focus(at)}`, where `at`
+  is `"start"`, `"end"` or an offset.
+- `Blocks.make(options)` gives the blocks that `@epure/editor` takes:
+  `Blocks` in TypeScript, `Editor.Blocks.t` in ReScript. Its `colons` name
+  each of
+  `MinidocBlocks.Blocks.keys(options)`: `plan` with `Blocks.planFormat`,
+  `"plan"`, any other with `Blocks.blockFormat`, `"markdown"`.
+- Its `kinds` are the callouts of `options`, with their labels, and
+  `comment` is removable. Its `marks` are `Blocks.marks`: a code span that
+  starts with `!` draws with the class `code--mark`.
+- `Blocks.make` gives no rules. The host gives one rule for both formats
+  with `Editor.Rule.make`: `render` draws `Drawing`, and `pane` draws `Pane`.
+- The editor draws the pane of the selected atom, in the host's `paneAt`
+  element or by the atom. Its `onChange` is missing when the person may
+  only read: pass `readOnly` then.
+- ReScript only: `MinidocLive.Tree.make(~scope=?, ~editing=?, drawing)`
+  draws a `MinidocBlocks.Draw.element` as React elements.
+- `live.css` styles the refusal, the pane and a plan edited where it
+  stands. It reads the theme's variables only, under `[data-blocks-theme]`.
+  Load `@minidoc/blocks/blocks.css` and a theme with it.
+
+## Minimal TypeScript
+
+```tsx
+import { MarkdownField, Rule, type Blocks } from "@epure/editor";
+import type { Options } from "@minidoc/blocks";
+import { Blocks as SiteBlocks, Drawing, Pane, read, type Value } from "@minidoc/live";
+import "@minidoc/blocks/blocks.css";
+import "@minidoc/blocks/themes/soft.css";
+import "@minidoc/live/live.css";
+
+const options: Options = {};
+
+type Paned = { atom: { id: string }; value: Value; onChange?: (change: { value: Value }) => void };
+
+// One rule draws every block, a plan too. Its shape is ReScript's.
+const drawn = Rule.make({
+  data: {
+    parse: (json: unknown) =>
+      typeof json === "string"
+        ? { TAG: "Ok", _0: read(json, options) }
+        : { TAG: "Error", _0: "A block is its markdown" },
+    encode: (value: Value) => value.source,
+  },
+  view: {
+    render: ({ value }: { value: Value }) => <Drawing.make value={value} options={options} />,
+    pane: ({ atom, value, onChange }: Paned) => {
+      const save = (source: string) => onChange?.({ value: read(source, options) });
+      return <Pane.make key={atom.id} value={value} options={options} readOnly={!onChange} onChange={save} />;
+    },
+  },
+});
+
+const blocks: Blocks = {
+  ...SiteBlocks.make(options),
+  rules: { [SiteBlocks.blockFormat]: drawn, [SiteBlocks.planFormat]: drawn },
+};
+
+export const Notes = ({ text, save }: { text: string; save: (markdown: string) => void }) => (
+  <div data-blocks-theme="soft">
+    <MarkdownField.make markdown={text} onChange={save} options={{ blocks: [blocks] }} />
+  </div>
+);
+```
+
+## Minimal ReScript
+
+Add `@minidoc/live`, `@minidoc/blocks`, `@epure/editor`, `@epure/text` and
+`@rescript/react` to the `dependencies` of `rescript.json`.
+
+```rescript
+module Live = MinidocLive.Live
+
+let options: MinidocBlocks.Blocks.options = {}
+
+let drawn = Editor.Rule.make({
+  data: {
+    parse: value =>
+      switch value {
+      | String(source) => Ok(Live.read(source, options))
+      | _ => Error("A block is its markdown")
+      },
+    encode: value => JSON.String(value.source),
+  },
+  view: {
+    render: ({value}: Editor.Rule.shown<Live.value>) => <Live.Drawing value options />,
+    pane: ({atom, value, onChange}: Editor.Rule.paned<Live.value>) => {
+      let save = source => onChange->Option.forEach(f => f({value: Live.read(source, options)}))
+      <Live.Pane key=atom.id value options readOnly={onChange->Option.isNone} onChange=save />
+    },
+  },
+})
+
+let blocks: array<Editor.Blocks.t> = [
+  MinidocLive.Blocks.make(options),
+  {rules: Dict.fromArray([(MinidocLive.Blocks.blockFormat, drawn), (MinidocLive.Blocks.planFormat, drawn)])},
+]
+
+module Notes = {
+  @react.component
+  let make = (~text, ~save) => <Editor.MarkdownField markdown=text onChange=save options={blocks: blocks} />
+}
+
+// A plan edited where it stands, outside the editor.
+module Plan = {
+  @react.component
+  let make = (~source, ~save) => <Live.Editor value={Live.read(source, options)} options onChange=save />
+}
+```
+
+## Docs
+
+- [README](README.md): install, and the use with `@epure/editor`
+- [CHANGELOG](CHANGELOG.md): releases, shared with `@minidoc/cli` and `@minidoc/blocks`
+- [The blocks](https://minidoc.dev/blocks.html#blocks), [the HTML contract](https://minidoc.dev/blocks.html#contracts)
+- [@epure/editor machine guide](https://github.com/epuremethod/editor/blob/main/packages/editor/llms.txt): `Blocks`, `Rule`, `paneAt`
+- Repository: <https://github.com/epuremethod/minidoc>, package directory `packages/live`

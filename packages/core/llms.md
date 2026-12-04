@@ -3,9 +3,10 @@
 > {{blurb}}
 
 The guide tells minidoc as one story, in order; the API reference has one
-entry for each function, config key, var kind, build entry, rule and type;
-the blocks pages describe `@minidoc/blocks`, the `:::` blocks a site
-adds with one transform. The complete documentation as one markdown file is in
+entry for each thing a person writes or types, in six groups: the
+commands, the folder, the frontmatter, the template, the components and
+the output; the blocks pages describe `@minidoc/blocks`, the `:::` blocks that every
+page can use. The complete documentation as one markdown file is in
 [llms-full.txt](https://minidoc.dev/llms-full.txt).
 
 ## Guide
@@ -64,7 +65,7 @@ page that declares no scheme, or `light`, keeps the light ones.
 
 ## Optional
 
-- [Example setup](https://github.com/epuremethod/minidoc/tree/main/packages/docs): this site's source — layout, config, build, dev
+- [Example setup](https://github.com/epuremethod/minidoc/tree/main/packages/docs): this site's source — the folder `content/`, its template `index.html` and its components
 - [llms-full.txt](https://minidoc.dev/llms-full.txt): the full guide, API and blocks, one markdown file
 - [Blocks scenarios](https://github.com/epuremethod/minidoc/tree/main/packages/blocks/test): each block's markdown and what it reads and draws
 - [GitHub](https://github.com/epuremethod/minidoc): source, issues, releases

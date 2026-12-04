@@ -1,0 +1,21 @@
+# Chapter 13: the build for a static host, an old address that leads on,
+# and llms.txt for the next agent.
+shown: [docs/index.md, docs/needs.md, docs/words/04-attempt.md]
+builds:
+  - folders: [docs]
+    has: [index.html, needs.html, words/attempt.html, words/try.html, __minidoc/viewer.js]
+    lacks: [index.md, words/04-attempt.html]
+    texts:
+      llms.txt: |-
+        # léa
+
+        - [Overview](index.html): léa, an app to learn math. Its needs, its words and its decisions.
+        - [Needs](needs.html): What a student needs from léa, and the open questions.
+        - [Attempt](words/attempt.html): One answer of a student to an exercise, with its ink.
+    pages:
+      words/try.html:
+        contains:
+          - <meta http-equiv="refresh" content="0; url=attempt.html">
+          - <script id="minidoc-moved">
+      index.html:
+        lacks: [client.js, minidoc-data, contenteditable]

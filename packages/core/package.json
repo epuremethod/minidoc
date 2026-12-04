@@ -1,5 +1,5 @@
 {
-  "name": "@minidoc/core",
+  "name": "@minidoc/cli",
   "version": "0.2.0",
   "description": "Small documentation website generator",
   "author": "Gaspard Anna Bucher <g.a.bucher@midasum.com>",
@@ -41,33 +41,33 @@
     "live": "rescript build && (rescript watch & node --watch-path=src src/cli.mjs croquis)"
   },
   "dependencies": {
+    "@epure/editor": "^0.1.1",
+    "@epure/text": "^0.1.1",
+    "@minidoc/blocks": "workspace:^",
+    "@minidoc/live": "workspace:^",
     "@rescript/runtime": "12.3.1",
+    "@tilia/react": "6.0.4",
+    "esbuild": "^0.28.1",
+    "linkedom": "^0.18.15",
     "marked": "^18.0.7",
     "prismjs": "^1.30.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sury": "11.1.0",
     "tilia": "^6.0.4",
+    "ws": "^8.22.2",
     "yaml": "^2.8.0"
   },
   "devDependencies": {
-    "@epure/text": "link:../../../editor/packages/text",
     "@epure/vitest": "^1.1.0",
-    "@minidoc/blocks": "workspace:^",
-    "@minidoc/live": "workspace:^",
     "@rescript/react": "0.15.0",
-    "@epure/editor": "link:../../../editor/packages/editor",
-    "@tilia/react": "6.0.4",
     "@types/node": "^24.0.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "clean-package": "2.2.0",
-    "esbuild": "^0.28.1",
-    "linkedom": "^0.18.15",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "rescript": "12.3.1",
     "typescript": "5.8.3",
-    "vitest": "^3.2.3",
-    "ws": "^8.22.2"
+    "vitest": "^3.2.3"
   },
   "clean-package": {
     "remove": [

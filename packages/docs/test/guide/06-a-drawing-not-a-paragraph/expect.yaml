@@ -1,0 +1,13 @@
+# Chapter 4: a state machine and a grid, drawn from the markdown. The
+# side panel is `minidoc live` only: @minidoc/live's tests check the pane.
+shown: [docs/needs.md]
+builds:
+  - folders: [docs]
+    pages:
+      needs.html:
+        contains:
+          - <figure class="states">
+          - <figure class="grid"
+          - <div class="grid__record grid__record--mark" id="know-what-to-learn-next"
+          - --tone:var(--hue-green)">settled</span>
+        lacks: [refused]

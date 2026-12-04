@@ -1781,3 +1781,33 @@ page out of `llms.txt` too.
 
 Costs: a link to `01-ideas.html` breaks; the page adds `moved:
 [01-ideas.html]`.
+
+## 2026-12-04: The guide is a tutorial that builds léa's docs
+
+The guide follows one story: Adèle wants léa, an app to learn math, and
+starts with the docs, as the épure method asks. Claudine, her AI agent,
+writes them. Each chapter is one step that the reader does, and it ends
+with what the reader sees: a `::: shot` of the page, a drawing, or a real
+screenshot. Rules and refusals live in the API reference, and a chapter
+links to them.
+
+Refused: the release story of a dozen packages, which mixed tutorial,
+explanation and reference in each chapter. A release report has no look of
+its own, so "Match our style" had nothing to show.
+
+Costs: the screenshots of chapters 6 and 7 and of léa's screens are images.
+`pnpm shots` takes them again from the example folders, and it needs
+Chrome and `cwebp`; `pnpm check` only checks that they exist.
+
+## 2026-12-04: The package with the command is @minidoc/cli
+
+The package that gives the command `minidoc` and the engine under it is
+`@minidoc/cli`. Its folder stays `packages/core`, and the command stays
+`minidoc`. This supersedes the name `@minidoc/core` of the entries above.
+
+Refused: `@minidoc/core`, which reads as an engine for other packages, not
+as the thing to install; and `@minidoc/bin`, which names a folder of a
+package. `minidoc`, with no scope, is taken on npm.
+
+Costs: lear, release and vs/gdos change their dependency. The 20 projects
+on `old-minidoc` keep its `@minidoc/core` until they move to the croquis.

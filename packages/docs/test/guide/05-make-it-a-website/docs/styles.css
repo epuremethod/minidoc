@@ -1,0 +1,81 @@
+/* léa's docs: a math notebook. minidoc loads this file after its own
+   style, so these rules win. */
+
+/* minidoc's style reads these variables. */
+:root {
+  --page: #fffdf4;
+  --ink: #1c1a3b;
+  --muted: #4b4870;
+  --rule: #1c1a3b;
+  --accent: #ff2e88;
+  --sans: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
+}
+
+/* Squared paper, as in a school notebook. */
+body {
+  background-image:
+    linear-gradient(#d5e3f6 1px, transparent 1px),
+    linear-gradient(90deg, #d5e3f6 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* The page is a sheet, with a thick edge and a hard shadow. */
+article {
+  padding: 2rem 2.5rem;
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+/* A yellow highlighter on the headings. */
+article h1,
+article h2 {
+  text-decoration: underline .45em #ffe94d;
+  text-underline-offset: -.3em;
+  text-decoration-skip-ink: none;
+}
+
+/* The links are hot pink, and the current page is a sticker. */
+article a {
+  color: var(--accent);
+  text-decoration-thickness: 3px;
+}
+
+nav a[aria-current="page"] {
+  background: #ffe94d;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+/* The palette of the drawings: our green and our pink. */
+[data-blocks-theme="soft"] {
+  --hue-green: light-dark(#008f5a, #5ee0a6);
+  --hue-red: light-dark(#e0106f, #ff7ab6);
+}
+
+/* The header spans the two columns: the menu and the page. */
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2.5rem;
+  padding: .5rem 1.4rem;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 16px;
+}
+
+.brand {
+  color: #ffe94d;
+  font-size: 1.7rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.state span {
+  padding: .15rem .8rem;
+  background: var(--accent);
+  border-radius: 999px;
+}

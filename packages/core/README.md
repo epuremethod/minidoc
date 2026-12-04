@@ -1,641 +1,132 @@
-# minidoc
+# @minidoc/cli
 
-A small documentation website generator. YAML configs declare variables and
-build outputs; minidoc renders every `{{var}}` reference and writes each
-resolved `input` to its `output` path.
+A small documentation website generator. minidoc reads a folder of markdown
+files, with no config. Each file is a page. `minidoc live` serves the site
+and edits each page in place. `minidoc build` writes the site as plain
+files, for any static host.
 
-```yaml
-var:
-  site: Marmot Docs
-  lang: en
-build:
-  - output: "{{lang}}/home.html"   # output paths are templates too
-    input: "<h1>{{site}}</h1>"
-```
+Documentation: [minidoc.dev](https://minidoc.dev).
 
-```ts
-import { run } from "@minidoc/core"
-
-await run({ glob: "content/**/config.yaml" })
-```
-
-Documentation: [minidoc.dev](https://minidoc.dev). For LLMs and agents:
-[llms.txt](https://minidoc.dev/llms.txt) (index) and
-[llms-full.txt](https://minidoc.dev/llms-full.txt) (the full guide, one
-markdown file) — both also ship in the package, at
-`node_modules/@minidoc/core/dist/llms.txt` and `dist/llms-full.txt`.
-
-## Starting a documentation website
-
-1. **Design.** Find a design, or vibe-code one. The look is yours — HTML,
-   CSS, fonts. minidoc fills in the content. Start from a base `index.html`
-   layout — one HTML shell, shared by every page.
-2. **Install.** Add `@minidoc/core`, write a config and a `run`, as above.
-3. **Ask an agent to write the docs.** At minimum give it the list of pages
-   you want, and how the markdown sources should be organised — one file
-   per concept, one file per method, one file per chapter. Fix the shape
-   first; the agent fills the files.
-4. **Dev server.** `dev()` watches, rebuilds, and live-reloads — see
-   [Development](#development) — and the site takes shape as the files land.
-
-The base layout, its config, and a `run`:
-
-```html
-<!-- content/layout.html — the base index.html layout -->
-<!doctype html>
-<html lang="{{lang}}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{title}}</title>
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<main>{{main}}</main>
-</body>
-</html>
-```
-
-```yaml
-# content/config.yaml
-var:
-  site: Marmot Docs
-  lang: en
-  layout:
-    file: layout.html
-build:
-  - output: index.html
-    input: "{{layout}}"
-    var:
-      title: "{{site}}"
-      main: "<h1>{{site}}</h1>"
-  - output: styles.css
-    input: { copy: styles.css }
-```
-
-```ts
-// build.mjs
-import { run } from "@minidoc/core"
-
-await run({ glob: "content/**/config.yaml" })
-```
-
-For a complete worked example — layout, pages, config, `run`, and dev
-server — see
-[the docs source](https://github.com/epuremethod/minidoc/tree/main/packages/docs)
-(this documentation site, built with minidoc).
-
-## The model
-
-One rule:
-
-> A **context** is a tree of templates. A child context is the parent's
-> tree merged with its own, leaf by leaf — own wins. Everything renders in
-> its nearest context.
-
-A `base` config, the config's `var`, a build's `var`, a content file's
-frontmatter: each is a layer merged into the next context. Precedence is
-merge order.
-
-**You inherit formulas, not values.** A base declaring
-`layout: "<h1>{{title}}</h1>"` does not hand you a rendered string — the
-template becomes yours and resolves against your `title`, like copying a
-spreadsheet: the formulas come along and recompute against your cells.
-
-```yaml
-# baseConfig.yaml
-var:
-  layout: "<h1>{{title}}</h1>"
-```
-
-```yaml
-# config.yaml
-base: baseConfig.yaml
-build:
-  - var: { title: Home }
-    output: home.html
-    input: "{{layout}}"        # -> <h1>Home</h1>
-```
-
-Substitution is plain name lookup — no filters, no expressions. Undefined
-names and reference cycles fail loud with their site and line (see
-[Errors](#errors)).
-
-## Nested vars
-
-A var block — or a frontmatter block — nests: `{{layouts.cv}}` reads the
-`cv` key of the `layouts` group. A dotted key is the same var spelled flat,
-so `layouts.cv: x` and `layouts: { cv: x }` are one leaf (defining it twice in
-one layer fails loud). Layers merge **leaf by leaf**, so a page overrides one
-key and inherits the rest:
-
-```yaml
-# base.yaml
-var:
-  layouts:
-    cv: common-cv
-    letter: common-letter
-```
-
-```yaml
-# foo.md frontmatter
----
-layouts:
-  cv: this-cv          # {{layouts.letter}} is still common-letter
----
-```
-
-What a group *is* is decided when it is read, after every layer has merged:
-a group holding a `file`, `dir`, `dirs`, `list` or `value` key renders as that
-[kind](#var-kinds); any other group is a namespace, and reading it whole fails
-loud. So a page can override just `layouts.cv.file` and keep the base's
-`template` and `transform`.
-
-Under the hood each context is a [tilia](https://tiliajs.dev) carve: every
-var is a lazy, cached, dependency-tracked computed. Files load on demand: a
-render that needs a file not read yet stalls, the read runs, and the render
-resumes — so a path may depend on anything, even another file's frontmatter. (tilia's own
-documentation is built with minidoc.)
-
-## Escaping a reference
-
-Backtick-quote the name: ``{{`name`}}`` outputs `{{name}}` without
-evaluation, and the name needs no var. Only the quotes are removed, so the
-spacing you wrote survives — ``${{ `github.sha` }}`` outputs
-`${{ github.sha }}`. That is what makes the escape usable for documenting
-templating languages of your own.
-
-What comes out is text, not a template: the literal stays literal however far
-it travels — through an outer var, a file var importing another, a `dir` or
-`list` item, a transform. A rendered result is never re-rendered, so an
-escape unwraps exactly once, where it was written.
-
-## Var kinds
-
-Every var is a template plus, optionally, a source and a transform. A plain
-string is just a template; a group holding one of the keys below renders as
-that kind. The key is read after layers merge (see [Nested vars](#nested-vars)),
-so each field of a kind can be overridden on its own:
-
-| kind | source | renders |
-|------|--------|---------|
-| `file` | one html/md file | the body |
-| `dir` | a folder of content files | each item through `each`, joined by `join` |
-| `dirs` | a folder of folders | each subfolder through `each`, joined by `join` |
-| `list` | a scalar list | each item through `each`, joined by `join` |
-| `value` | an inline template | the template through a named transform |
-
-### `file`
-
-Loads its template from an html/md file:
-
-```yaml
-var:
-  intro:
-    file: content/intro.md       # markdown -> html, inferred from extension
-  snippet:
-    file: content/raw.md
-    transform: none              # explicit override of the inference
-```
-
-The transform is inferred from the extension (`.md`/`.markdown` → `md`,
-`.html`/`.htm` → `none`); an unknown extension without an explicit
-`transform` fails loud. `{{refs}}` in the body render first, then the
-transform runs — so a var can inject markdown that gets rendered.
-
-A content file may start with a YAML frontmatter block — scalars, lists
-and nested groups. The body renders in a child context of that frontmatter,
-and the declaring context reads it under the var's name: `{{intro.title}}`
-is the `title` of the file `intro` loads — usable even in an output path. Two
-files can share frontmatter names without conflict, each under its own var.
-
-A missing file fails loud. `optional: true` renders it as an empty string
-instead (and it exports no frontmatter). An optional `template` wraps the
-rendered body as `{{body}}`, in the file's frontmatter context; like a
-`list` wrapper, it renders nothing when the body is empty — a missing
-optional file, or one with only frontmatter or whitespace:
-
-```yaml
-var:
-  email:
-    file: email.md
-    optional: true
-    template: '<section><h3>{{subject}}</h3>{{body}}</section>'
-```
-
-### `dir`
-
-Loads a folder of content files and renders each through an `each` template —
-the building block for a guide or an API reference:
-
-```yaml
-var:
-  toc:
-    dir: guide
-    each: '<li><a href="#{{slug}}">{{title}}</a></li>'
-  chapters:
-    dir: guide                   # the same folder, a second view
-    each: '<section id="{{slug}}">{{body}}</section>'
-```
-
-Each item's `each` renders in a child context of the file's frontmatter plus
-its rendered content as `{{body}}`. Items join with newlines, in filename
-order — prefix files `01-intro.md` to control it; `order: desc` reverses it,
-so date-prefixed files list newest first. `glob` (default `*.md`) selects
-files; a glob with a `/` reaches into subfolders (`*/cv.md` one level down,
-`**/cv.md` any depth), ordered by path. `transform` overrides the per-file
-inference; `join` (default a newline) sits between items. Unlike `file`
-vars, items do *not* export their frontmatter outward (eight chapters would
-conflict on `title`); it stays local to each item. Each item also sees its
-file name: `{{file.name}}` (`01-intro.md`), `{{file.stem}}` (`01-intro`)
-and `{{file.dir}}`, the name of its parent folder. An empty match fails loud;
-`optional: true` accepts it (or a missing folder) and renders nothing.
-
-### `dirs`
-
-Iterates over the subfolders of a folder: one item per subfolder, rendered
-through `each`. The item's own `var` block loads in each subfolder — its
-`file` and `dir` paths are relative to that subfolder — so one row can use
-several files of the folder:
-
-```yaml
-var:
-  applications:
-    dirs: candidatures           # candidatures/2026-01-acme/cv.md, ...
-    order: desc                  # newest folder first
-    each: '<tr><td>{{folder.name}}</td><td>{{cv.role}}</td><td>{{email}}</td></tr>'
-    var:
-      cv: { file: cv.md }
-      lettre: { file: lettre.md }
-      email: { file: email.md, optional: true }
-```
-
-Each item sees `{{folder.name}}`, also usable in its paths
-(`file: "{{folder.name}}.md"`). The frontmatter of its files reads under
-their names — `{{cv.role}}`, `{{lettre.company}}` — and stays local to the
-item.
-Folders list in name order; `order: desc` reverses it. `each` is required. A
-missing file in any folder fails loud (unless that var is `optional`); an
-empty or missing folder fails loud unless `optional: true`, which renders
-nothing.
-
-### `list`
-
-Renders a scalar list (from config or frontmatter) through an item template.
-`each` sees the scalar as `{{item}}`; an optional `template` wraps the
-`join`ed items as `{{body}}`. An empty list renders nothing, wrapper
-included:
-
-```yaml
-var:
-  refsBlock:
-    list: refs
-    each: '<a href="./api.html#{{item}}">{{item}}</a>'
-    join: ", "
-    template: '<p>Reference: {{body}}</p>'
-```
-
-### `value`
-
-Renders an inline template through a named transform. Because you inherit
-formulas, a `value` var declared once re-renders wherever it is used — inside
-a dir's `each` it sees that item's frontmatter:
-
-```yaml
-var:
-  signatureHtml:
-    value: "{{signature.ts}}"
-    transform: typescript
-  entries:
-    dir: api
-    each: "{{signatureHtml}}{{body}}"   # per-item signature, one declaration
-```
-
-## Build entries
-
-A build's `input` is a template string, or a `file`/`dir` mapping behaving
-like the matching var kind. A file input's frontmatter merges in as the least
-local layer — usable even in the output path:
-
-```yaml
-build:
-  - output: "{{slug}}.html"      # slug from the file's frontmatter
-    input:
-      file: content/home.md
-  - output: guide.html
-    input:
-      dir: content/guide
-      each: "<section>{{body}}</section>"
-```
-
-An input with a `copy` key copies a file or directory (recursively) without
-reading or rendering its content. The paths may contain `{{refs}}`; the
-copied bytes never do:
-
-```yaml
-build:
-  - output: public/style.css
-    input: { copy: assets/style.css }
-  - output: public/fonts
-    input: { copy: assets/fonts }
-```
-
-### Pages — one output per file
-
-`pages` fans a build entry out over a folder: one output per matched file.
-
-```yaml
-var:
-  layout:
-    file: layout.html
-build:
-  - pages: { dir: cvs, glob: "*.md" }
-    output: "../dist/{{file.stem}}.html"
-    var:
-      content: "{{page}}"          # the page's rendered body
-    input: "{{layout}}"
-```
-
-Each page renders the entry's `input` in its own child context: the file's
-frontmatter layers in over the config's vars, under the
-entry's own `var` — plus `{{page}}`, its rendered body, and `{{file.name}}` /
-`{{file.stem}}` / `{{file.dir}}` (its parent folder's name). All of it is
-usable in the output path, so a `slug:` in every frontmatter is optional. A
-page's frontmatter stays local to that page. `dir`, `glob` (default `*.md`),
-`transform` and `order` work as for a `dir` var; the `input` may be a
-template or a `file`, not a `copy`. An empty match fails loud;
-`optional: true` accepts it and writes nothing.
-
-A glob with a `/` reaches into subfolders — one page per folder:
-
-```yaml
-var:
-  layouts.cv:                  # same leaf as layouts: { cv: … }
-    file: layouts/cv.html
-build:
-  - pages: { dir: candidatures, glob: "*/cv.md" }
-    output: "../dist/{{file.dir}}-cv.html"   # dist/2026-01-acme-cv.html
-    input: "{{layouts.cv}}"
-```
-
-Every output path resolves before anything is written. Two outputs resolving
-to the same path — two pages sharing a slug, two entries — fail loud, naming
-both; copies into one directory merge and are exempt:
-
-```
-Output path collision: dist/same.html is written by both build[0] (page cvs/a.md) and build[0] (page cvs/b.md)
-```
-
-### Output in place
-
-Runs update declared outputs in place and never clean old output first, so a
-live server keeps serving the previous files until replacements are written.
-
-### Paths
-
-Declared paths (`base`, `output`, `file`, `dir`, `dirs`, `pages`, `copy`) are
-relative to the layer that declares them: a config's paths to that config's
-folder, a frontmatter's paths to its content file's folder, a `dirs` item's
-vars to that item's subfolder. Paths are templates like any other and may
-depend on anything — a var, a page's frontmatter, another file's frontmatter
-— but refs only contribute segments after the anchor: they never move it.
-Absolute paths (`/...`) written as such pass through untouched. Wherever a
-path leads, the Node filesystem only reaches inside its root and the folders
-it [allows](#filesystems).
-
-## Errors
-
-Every render error is decorated with its site — the file or build entry it
-came from — and undefined references in multi-line templates carry a line
-number:
-
-```
-out.html: Undefined variable {{missing}} at line 3 in file content/intro.md
-out.html: Variable cycle in file content/intro.md: intro -> intro
-cvs/b.html (cvs/b.md): Undefined variable {{title}} in build[0] input
-out.html: Undefined variable {{role}} in folder candidatures/acme (var (config.yaml).applications)
-Undefined variable {{slug}} in build[0] output (page cvs/b.md)
-```
-
-An error met while writing an output starts with that output, and with the
-page it is made from. An error in an output path has no output yet: it names
-the build entry and the page.
-
-A plain `Error` is a content error: `dev` and `watch` print its message
-alone, on one line, and so does a build script that `dev` runs, even when the
-script does not catch it. Any other kind, such as a `TypeError` in a
-transform, is a bug, and they print its stack.
-
-The innermost site wins: an error is labeled once, where it happened, and not
-again on the way out. Line numbers count from the top of the document — the
-body keeps its place behind the frontmatter, so a custom transform reporting
-"line 26" points at line 26 of the actual file.
-
-By default any error aborts the run. With `inlineErrors: true`, content
-errors instead surface as an error box (thin red border, faint red
-background, class `minidoc-error`, message HTML-escaped) at their place in
-the output page, and each is also logged to the console. The blast radius is
-the nearest content boundary: a failing `dir` or `dirs` item boxes only that item, the
-rest of the page still renders; a failing page boxes only in its own output. Meant for a dev server — the site keeps
-building and the error shows up where it happens. Output path errors still
-fail loud even in this mode: a file cannot be written without a path. Leave
-it off in CI.
-
-```ts
-await run({ glob: "content/**/config.yaml", inlineErrors: dev })
-```
-
-## API
-
-```ts
-import { run } from "@minidoc/core"
-import { apiMd, typescript } from "./transforms.ts"
-
-await run({
-  glob: "content/**/config.yaml",
-  transform: { apiMd, typescript },
-})
-```
-
-`run` options:
-
-| option | default | meaning |
-|--------|---------|---------|
-| `glob` | — | required; selects the entry configs |
-| `fs` | Node fs at cwd | injected [filesystem](#filesystems) |
-| `transform` | `{}` | added to / overriding `md`, `none` |
-| `inlineErrors` | `false` | see [Errors](#errors) |
-
-Custom transforms are plain `(text: string, page: { lang?: string }) =>
-string` functions. `page.lang` is the `lang` var the page sees, from its
-frontmatter or the config; a transform may ignore it. The built-in registry
-has `md` (markdown via marked) and `none` (passthrough).
-
-### Filesystems
-
-All I/O goes through one injected `FileSystem` interface — the only door to
-the outside world. Inject one for a browser, test, or other non-Node
-environment; the Node adapter loads lazily only when `fs` is omitted:
-
-```ts
-import { run, nodeFs, makeMemoryFileSystem } from "@minidoc/core"
-
-await run({ fs: makeMemoryFileSystem(files), glob: "**/config.yaml" })
-await run({ fs: nodeFs(new URL("./content/", import.meta.url)), glob: "**/config.yaml" })
-```
-
-A custom filesystem implements `readFile`, `writeFile`, `copy`, `exists`,
-`glob`, `listFiles` and `listDirs` — the last lists the subfolders a `dirs`
-var or a subfolder glob walks.
-
-The Node filesystem is fenced: every read, write, copy and listing must stay
-inside its root, or the call fails loud. Paths are templates that content can
-steer — a page's frontmatter may set `file:` — so the fence is what keeps a
-page from publishing `~/.ssh/id_rsa` or writing outside the project. Folders
-outside the root that the site really uses are allowed explicitly:
-
-```ts
-await run({ fs: nodeFs(root, { allow: ["../shared-content"] }), glob: "config.yaml" })
-```
-
-`allow` entries are relative to the root or absolute. The check is on the
-path as written (`..` collapsed); symlinks are not followed. `watch` and `dev`
-building in-process allow their `watch` folders; a `build` script passes its
-own `allow`.
-
-## Development
-
-`dev` builds the site, watches the project, rebuilds what changed, and serves
-the output with live reload:
-
-```ts
-import { dev } from "@minidoc/core"
-
-await dev({ glob: "content/**/config.yaml", build: "src/build.ts" })
-```
-
-Options:
-
-| option | default | meaning |
-|--------|---------|---------|
-| `build` | — | script that calls `run()`; each rebuild runs it in a fresh process |
-| `root` | cwd | watched recursively |
-| `watch` | `[]` | extra paths to watch, inside the project or not |
-| `ignore` | `dist`, `node_modules`, `lib`, dot-names | never watched |
-| `extensions` | `.md` `.yaml` `.html` `.css` + scripts | trigger a rebuild |
-| `serve` | `dist` | directory served (`dev` only) |
-| `port` | remembered in config | fixed port; writes nothing (`dev` only) |
-| `edit` | `[]` | folders whose markdown a page may read and write (`dev` only) |
-
-A rebuild fires on any matching file under `root` — new files included — so
-`dist`, `node_modules`, `lib` and every dot-name go unwatched and a build
-never triggers itself. One save is several filesystem events, so changes
-coalesce; a change arriving mid-build queues exactly one more run, however
-many arrive.
-
-`build` is what makes an edited transformer take effect: transforms reach
-`run` as closures, and no ESM cache hands back a module a file has changed
-under. Without `build`, `dev` calls `run` in its own process with
-`inlineErrors` on — fine for a site with no custom transforms, blind to a
-transformer edit.
-
-The served page carries one injected line, an `EventSource` that reloads it
-when a build lands. A build that fails reloads nothing: the page stays as it
-was and shows the failure at its foot, with what the build script printed,
-until the next build lands. The failure has a close button. A page opened while the build is broken shows the
-same. The rest is a static host: `/guide/` answers with its index, `/guide`
-with `guide.html` then `guide/index.html`, so the dev site is the deployed
-site.
-
-A build script writes over the old output and never empties the folder
-first: `dev` serves that folder while the script runs, and after a failed
-build it is all there is. A run only writes the outputs it declares, so an
-output no longer declared stays until someone removes it; a deploy builds
-from a fresh checkout and never sees one.
-
-`watch` is the same runner without the server, for a project that serves its
-output some other way:
-
-```ts
-const watcher = await watch({ glob: "content/**/config.yaml", build: "src/build.ts" })
-watcher.stop()
-```
-
-### The port
-
-A dev server on a fixed port collides with every other project on the
-machine. So the port is drawn once, free, and written back to the entry
-config — under `var`, like any other scalar:
-
-```yaml
-var:
-  site: Marmot Docs
-  port: 51234        # written on first launch
-```
-
-The site keeps that address for good: bookmarkable, and `{{port}}` is an
-ordinary var a template can print. The config is rewritten through yaml's
-document API, so comments and layout survive. The port is never replaced:
-when a dev server already answers on it — the same site, launched twice —
-`dev` prints its link and returns; when anything else holds it, `dev` fails
-loud. Passing `port` explicitly skips the remembering and writes nothing.
-
-### Pages that edit their markdown
-
-With `edit: ["content"]`, a page may read a markdown file of those folders
-at `/__minidoc/file?path=content/home.md`, and write it with `PUT` and
-`{text, base, page}`. The write is refused when the file is no longer
-`base`, with the file as it is. Anything outside those folders, a new file,
-a file that is not markdown, a request without the `x-minidoc-edit` header,
-and a request from another site are refused. A build made only by one
-page's own writes reloads every other page; that page is told the build
-landed, and keeps its caret.
-
-`@minidoc/live/edit` makes such a page its editor, in the browser:
-`mount(element, path, options)` reads the file at `path` into the element,
-draws its blocks with the blocks' `options`, and writes each change back.
-The page loads `@minidoc/live/edit.css` and `@minidoc/live/live.css`. It
-needs `@minidoc/live` and its peers: React, tilia, `@tilia/react`,
-`@epure/editor` and `@epure/text`.
-
-## Design
-
-Three source files, ReScript, plus the dev runner:
-
-- `src/Schema.res` — [Sury](https://github.com/DZakh/sury) schemas parsing
-  YAML configs and frontmatter into tagged variants; path anchoring, and the
-  remembered port.
-- `src/Minidoc.res` — contexts (tilia carves), rendering, the filesystems,
-  `run`. All I/O goes through the injected `filesystem`; transforms are
-  injected too.
-- `src/Minidoc.resi` — the public interface, mirrored by the hand-written
-  `src/index.d.ts` for TypeScript consumers. `src/index.js` re-exports it,
-  and esbuild bundles it into `dist/index.mjs`.
-- `src/Dev.res` — `watch` and `dev`: the watcher, the rebuild loop, the
-  static server. Node-only, and lazily so — every builtin loads through a
-  dynamic import, so importing minidoc in a browser stays safe. No
-  dependency: Node's own recursive `fs.watch` is the whole watcher.
-
-## Tests
+## Install
 
 ```sh
-pnpm test
+curl -fsSL https://minidoc.dev/install.sh | sh
 ```
 
-Tests are declarative YAML fixtures (`test/*.test.yaml`) driving the public
-API against the in-memory filesystem: each scenario is a `source` filesystem,
-optional run `options`, and either a `target` of expected outputs or the
-`error` the run must reject with. Failures source-map back to the scenario's
-line in the YAML file. The fixtures run through `epureVitest`; their shared
-`Given` is registered in `test/steps.ts`.
+The installer puts minidoc in `~/.minidoc`, with its own Node when the
+computer has no Node 22, and adds the command to the `PATH`. Then, in a
+folder of markdown files:
 
-`pnpm test:dev` drives `dev` and `watch` against a real filesystem and a real
-socket (`test/dev.test.mjs`) — the two things the in-memory fixtures cannot
-stand in for. `pnpm check` runs both. `pnpm test:package`
-(`test/package.test.mjs`) packs the three packages, installs them in an
-empty folder and imports each; `pnpm check` at the repository's root runs
-it last.
+```sh
+minidoc
+```
 
-## Changelog
+In a project, `npm install -D @minidoc/cli` and `npx minidoc` work too.
 
-The changes of each release are in [CHANGELOG.md](./CHANGELOG.md).
+## Commands
+
+```txt
+minidoc [live] [folder] [folders...]           serve the site, with the editor
+minidoc dev [folder] [folders...]              serve the site as the build draws it, with no editor
+minidoc build -o <out> [folder] [folders...]   write the site as plain files into <out>
+minidoc --help                                 print the usage
+```
+
+- `live` is the default command: `minidoc docs` is `minidoc live docs`.
+- With no folder, the folder is the one the command runs in.
+- The first folder is the site. Each other folder is in the site at its
+  base name.
+- A folder named `live`, `dev` or `build` is written `./live`.
+- `dev` reloads the page when a file changes.
+- `build` takes `-o <out>`, `--output <out>` or `--output=<out>`. It
+  replaces `<out>` in one step: a refused build leaves `<out>` as it was.
+- `live` and `dev` serve on `localhost`. The port is `PORT`, when it is
+  set. Otherwise minidoc draws the port from the folder's path, so a
+  folder keeps its address.
+
+## The folder
+
+- Each `.md` file, at any depth, is a page. minidoc skips `node_modules`
+  and every name that starts with a dot.
+- `guide/02-model.md` is the page `guide/model.html`. The number orders
+  the menu and is not in the address.
+- `index.md` is the home page. It comes first in its folder.
+- A page's title is its first heading, else its file name.
+- `index.html` is the template of the site. Without one, minidoc uses its
+  own, and loads `styles.css` after its default style.
+- `images/` holds the images of the pages.
+- `components/*.jsx` are the site's components.
+  `components/<name>.block.js` draws the site's own `::: <name>` block.
+- minidoc does not follow a symbolic link.
+- `live`, `dev` and `build` serve and copy only the files that the site
+  uses: a page, the template or a stylesheet names them, or a page lists
+  them under `assets`.
+
+## Frontmatter
+
+A page reads these keys of its frontmatter:
+
+| Key | What it does |
+| --- | --- |
+| `nav` | The page's name in the menu. |
+| `menu: false` | The menu and the pager skip the page. |
+| `sections` | A glob, or a list of globs. Each file it names is a section of this page, and no page of its own. |
+| `template` | The page's kind. An element of `index.html` with `data-template="<kind>"` stays only on pages of that kind. |
+| `moved` | An old address, or a list: `docs.html` or `docs.html#carve`. An old link lands on this page. |
+| `description` | The page's line in `llms.txt`, and its `<meta name="description">` in the default template. |
+| `title` | The title of a section whose text opens with no heading. |
+
+Any other key shows through the template: an element with
+`data-front="<key>"` shows its value.
+
+## The template
+
+`index.html` is plain HTML. Its `<article>` holds the page, and must be
+there.
+
+- `data-component="<name>"` draws a component in the element: the site's
+  own, or minidoc's `menu`, `contents`, `pager`, `editing`, `frontmatter`,
+  `changelog` and `release`. A `<nav>` with no component is `menu`.
+- `data-file` names the file a component reads.
+- `<meta name="callout" content="risk Accepted risk">` adds a callout of
+  the site. Its class is `callout--risk`: the site sets its `--tone` in CSS.
+- `<meta name="code-pair" content="typescript TS">` names one language of
+  a pair of code blocks. The reader sees one language at a time.
+
+## Blocks
+
+Every page can use the `:::` blocks of
+[`@minidoc/blocks`](https://github.com/epuremethod/minidoc/tree/main/packages/blocks):
+callouts, quotes, flows, plans, screens, sequences, state machines, models,
+grids, cards, folds, frames and changelogs. Every block starts with `:::`.
+A code fence only holds code. minidoc includes the blocks, so there is
+nothing to set up.
+
+## Live editing
+
+`minidoc live` makes each page its own editor. A pen toggles reading and
+editing. Each change is saved to its file. Other programs can change the
+files at the same time, and the page follows them. A drawer shows the
+page's frontmatter. A block's source opens in a side panel.
+[`@minidoc/live`](https://github.com/epuremethod/minidoc/tree/main/packages/live)
+draws the blocks in the editor. `@minidoc/cli` depends on it.
+
+## For agents
+
+`minidoc build` writes `llms.txt` into `<out>`: the site's title, then a
+link to each page, with its `description` when it has one. A folder that
+holds its own `llms.txt` keeps it.
+
+This package ships minidoc's own documentation for agents:
+`dist/llms.txt`, the index, and `dist/llms-full.txt`, the whole text. They
+are also at [minidoc.dev/llms.txt](https://minidoc.dev/llms.txt) and
+[minidoc.dev/llms-full.txt](https://minidoc.dev/llms-full.txt).
+
+## Links
+
+- [minidoc.dev](https://minidoc.dev): the documentation.
+- [CHANGELOG.md](./CHANGELOG.md): the changes of each release.
+- [`@minidoc/blocks`](https://github.com/epuremethod/minidoc/tree/main/packages/blocks):
+  the `:::` blocks, as HTML.
+- [`@minidoc/live`](https://github.com/epuremethod/minidoc/tree/main/packages/live):
+  the blocks drawn in React.

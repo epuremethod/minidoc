@@ -27,11 +27,15 @@
   },
   "files": [
     "src",
+    "!src/**/*.res.mjs",
     "dist",
     "blocks.css",
     "viewer.js",
     "themes",
     "rescript.json",
+    "README.md",
+    "CHANGELOG.md",
+    "llms.txt",
     "LICENSE"
   ],
   "engines": {

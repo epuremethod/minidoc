@@ -51,8 +51,6 @@ pages:
       - on-the-page
       - live
       - dev
-      - sequence-tip
-      - sequence-cross
       - when-a-build-breaks
       - what-gets-watched
       - the-port

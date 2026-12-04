@@ -5,9 +5,26 @@ import { join } from "node:path";
 import { createRoot } from "react-dom/client";
 import { expect } from "vitest";
 import { Drawing, Editor, Pane, read } from "../src/Live.mjs";
+import * as Entry from "../src/index.js";
 import { before as beforeCaret, Field, html, markdownOf, place } from "./field.mjs";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/**
+ * The JavaScript entry: its names must be `exports`. With `colons`, the
+ * entry's `Blocks.make` with `options` must give each of these `:::` blocks
+ * its format.
+ */
+Given("the package entry", (_steps, data) => {
+  const { exports, options, colons, ...unknown } = data;
+  const extra = Object.keys(unknown);
+  if (extra.length > 0) throw new Error(`Unknown scenario key(s): ${extra.join(", ")} (it takes "exports", "options", "colons")`);
+  if (exports !== undefined) expect(Object.keys(Entry).sort()).toEqual([...(exports as string[])].sort());
+  if (colons !== undefined) {
+    const blocks = Entry.Blocks.make((options ?? {}) as never);
+    expect(blocks.colons).toMatchObject(colons as Record<string, string>);
+  }
+});
 
 /**
  * A scenario of the blocks' HTML contract: the `before` is drawn live, and

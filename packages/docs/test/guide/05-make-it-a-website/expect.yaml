@@ -1,0 +1,16 @@
+# Chapter 5: index.html as the template, with data-front and the
+# description meta. The screenshot is content/images/guide-website.webp,
+# which `pnpm shots` takes from this folder.
+shown: [docs/index.html, docs/needs.md]
+builds:
+  - folders: [docs]
+    has: [styles.css, needs.html]
+    lacks: [needs.md, index.html]
+    pages:
+      needs.html:
+        contains:
+          - <title>Needs — léa docs</title>
+          - <span data-front="state">open</span>
+          - <meta content="What a student needs from léa." name="description"
+          - data-template="default"
+          - <link rel="stylesheet" href="./styles.css">

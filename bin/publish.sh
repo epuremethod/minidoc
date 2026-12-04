@@ -10,11 +10,11 @@ usage() {
 target="${1:-}"
 mode="${2:-stable}"
 
-# `all` publishes blocks first, then core, then live, which depends on
-# blocks.
+# `all` publishes blocks first, then live, which depends on blocks, then
+# core, which depends on both.
 case "$target" in
   core | blocks | live) packages=("$target") ;;
-  all) packages=(blocks core live) ;;
+  all) packages=(blocks live core) ;;
   *) usage ;;
 esac
 
@@ -53,8 +53,17 @@ fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-if [ -n "$(git status --porcelain)" ]; then
+# maia writes its notes in .maia/ while we work: they are not part of a
+# release.
+if [ -n "$(git status --porcelain -- . ':!.maia')" ]; then
   echo "The repository must be clean before publishing."
+  exit 1
+fi
+
+# A stable release ends with a GitHub release. Check for gh before anything
+# is published.
+if [ "$mode" = "stable" ] && ! command -v gh >/dev/null; then
+  echo "gh is not installed."
   exit 1
 fi
 
@@ -119,7 +128,11 @@ for package in "${packages[@]}"; do
   pnpm publish --tag "$tag" --access public --no-git-checks
 
   if [ "$mode" = "stable" ]; then
-    git tag "$(prefix "$package")$version"
+    git_tag="$(prefix "$package")$version"
+    git tag "$git_tag"
+    git push origin "$git_tag"
+    gh release create "$git_tag" --repo epuremethod/minidoc --verify-tag --title "$name $version" \
+      --notes "See the [changelog](https://github.com/epuremethod/minidoc/blob/$git_tag/packages/$package/CHANGELOG.md)."
   fi
 
   echo "Published $name at $version ($tag)."

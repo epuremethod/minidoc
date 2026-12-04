@@ -1,0 +1,31 @@
+# Chapter 8: a component of the site, minidoc's contents, a callout of the
+# site, and a block of the site that reads a file beside the folder.
+shown:
+  - docs/index.html
+  - docs/components/open.jsx
+  - docs/components/version.block.js
+  - docs/index.md
+  - docs/words/04-try.md
+  - app/package.json
+builds:
+  - folders: [docs]
+    has: [index.html, needs.html, words/course.html, words/try.html]
+    lacks: [components/open.jsx, components/version.block.js, app/package.json]
+    pages:
+      index.html:
+        contains:
+          - '<aside class="open" data-component="open"><ul><li><a href="needs.html">Needs</a>:'
+          - '<li><a href="words/try.html">Try</a>:'
+          - Is a photo of paper a try?
+          - <div class="callout callout--decision">
+          - <span class="callout__label">Decision</span>
+          - <aside class="on-this-page" data-component="contents"><ul><li><a href="#the-review">The review</a></li><li><a href="#the-words">The words</a></li></ul></aside>
+          - <p class="version"><code>lea-app</code> 0.1.0</p>
+          - <span data-front="state">settled</span>
+          - <title>léa — léa docs</title>
+        lacks: [refused, 'class="word"']
+      words/try.html:
+        contains:
+          - '<title>Try: one answer of a student to an exercise — léa docs</title>'
+          - <p class="word" data-template="word">A word of léa's vocabulary.</p>
+          - <span data-front="state">open</span>

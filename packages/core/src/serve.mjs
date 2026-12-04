@@ -1,6 +1,6 @@
 // The croquis's server: each page drawn from the sync's files on each
 // request, with its sections, the client bundled once at the start, the
-// other files of the folders served as they are, and the sync: a WebSocket
+// files that the site uses served as they are, and the sync: a WebSocket
 // to each open page, and a watcher on each folder. `live` serves the pages
 // with the editor; `dev` serves them as the build draws them, with no
 // editor, and reloads them when a file changes. `pnpm live` runs it under `node --watch-path=src`,
@@ -152,9 +152,19 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
       follow(path);
       if (Site.isMarkdown(path) || sync.reads[path] !== undefined) continue;
       const text = await readFile(fileOf(path), "utf8").catch(() => undefined);
-      if (text !== undefined) Sync.learns(sync, path, text);
+      if (text !== undefined) {
+        Sync.learns(sync, path, text);
+        using = undefined;
+      }
     }
   };
+
+  // The files that the site uses, read again after any change: no other
+  // file of the folders is served. An image that a page pasted is served
+  // at once, before the page saves the text that names it.
+  let using;
+  const usedFiles = () => (using ??= Roots.used(roots, Sync.site(sync), sync.template, sync.styles));
+  const pasted = new Set();
 
   // The open pages, by the number the sync knows them by.
   const sockets = new Map();
@@ -163,6 +173,7 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
   // the next message goes, so a page hears "saved" once the file is written.
   let queue = Promise.resolve();
   const dispatch = (sent) => {
+    using = undefined;
     queue = queue.then(async () => {
       for (const { to, message } of sent) {
         const where = Sync.where(to);
@@ -177,6 +188,7 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
           if (json.writes !== undefined) await writeFile(await located(json.writes), json.text);
           else if (json.stores !== undefined) {
             const file = await located(json.stores);
+            pasted.add(json.stores);
             await mkdir(dirname(file), { recursive: true });
             await writeFile(file, Buffer.from(json.bytes, "base64"));
           } else if (json.moves !== undefined) await rename(await located(json.moves), await located(json.as));
@@ -193,6 +205,7 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
   const settling = new Map();
   await load();
   const changed = (name) => {
+    using = undefined;
     if (!synced(name) && !Site.isImage(name) && !Sync.isRead(sync, name)) return;
     clearTimeout(settling.get(name));
     settling.set(name, setTimeout(async () => {
@@ -225,6 +238,9 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
         return res.end();
       }
       const path = (pathname.startsWith(base) ? pathname.slice(base.length) : pathname).replace(/^\/+/, "");
+      // A name that starts with a dot, such as `.env` or `.git/`, is never
+      // served: the build does not copy it either.
+      if (path.split("/").some((segment) => segment.startsWith("."))) return send(404, "text/plain", `${path} is not served`);
       if (path === "__minidoc/client.js") return send(200, "text/javascript", script);
       if (path === "__minidoc/minidoc.css") return send(200, "text/css", await readFile(join(here, "minidoc.css")));
       if (path === "__minidoc/editor.css") return send(200, "text/css", await readFile(join(here, "editor.css")));
@@ -275,6 +291,8 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
         return res.end();
       }
       if (Roots.locate(roots, path) === undefined) return send(403, "text/plain", "outside the folders of the site");
+      // A file that no page, no template and no stylesheet names stays on the computer.
+      if (!(await usedFiles()).has(path) && !pasted.has(path)) return send(404, "text/plain", `${path} is not used by a page of the site`);
       // A symbolic link is not followed: it is as if it were not there.
       const file = await Roots.reach(roots, path);
       const body = file === undefined ? null : await readFile(file).catch(() => null);
@@ -322,6 +340,6 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
 
   const port = Number(process.env.PORT) || portOf(root);
   await new Promise((done, fail) => server.once("error", fail).listen(port, "127.0.0.1", done));
-  console.log(`minidoc: ${folder} at http://localhost:${port}${base}`);
+  console.log(`[minidoc] serving ${folder} at http://localhost:${port}${base}`);
   return server;
 }

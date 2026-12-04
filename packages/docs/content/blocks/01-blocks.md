@@ -6,26 +6,33 @@ fixture: ""
 ---
 `@minidoc/blocks` gives every minidoc site the same `:::` blocks:
 callouts, quotes, flows, plans, screen mockups, sequences, state machines,
-database models, grids of records, cards and folds. A site passes one transform to `run`, and its pages can use
-them all. Every block starts with `:::`, drawings included: a code fence
-only holds code.
+database models, grids of records, cards and folds. Every page of a
+minidoc site can use them all: `@minidoc/cli` includes the package. Every
+block starts with `:::`, drawings included: a code fence only holds code.
+
+minidoc links `blocks.css` and the `soft` theme in each page. It sets
+`data-blocks-theme="soft"` on the `html` element when the template names no
+theme. A template that names `graphic` and links that theme gets it.
+
+A site that is not built with minidoc uses the package's transform:
+markdown in, HTML out.
 
 ```sh
-pnpm add -D @minidoc/blocks
+npm install @minidoc/blocks
 ```
 
 ```js
-import { run } from "@minidoc/core"
 import { blocks } from "@minidoc/blocks"
 
-await run({ glob: "content/config.yaml", transform: { md: blocks({}) } })
+const html = blocks({})(markdown)
 ```
 
-The site copies `blocks.css` and one theme from the package, and sets the
+That site copies `blocks.css` and one theme from the package, and sets the
 theme on its `html` element: `<html data-blocks-theme="soft">`.
 
-A drawing can open full screen. The site copies `viewer.js` from the package
-too, and loads it once in its layout:
+A drawing can open full screen. minidoc loads the package's `viewer.js` in
+each page that has no editor. A site that is not built with minidoc copies
+`viewer.js` from the package, and loads it once in its layout:
 
 ```html
 <script src="./viewer.js" defer></script>

@@ -14,8 +14,9 @@ const dist = here("../dist/");
 
 const blurb =
   "minidoc is a small documentation website generator from the épure toolset. " +
-  "YAML configs declare variables and build outputs; contexts are dictionaries " +
-  "of templates; you inherit formulas, not values. This site is built with it.";
+  "It reads a folder of markdown files, with no config: each file is a page. " +
+  "`minidoc live` serves the site and edits each page in place; " +
+  "`minidoc build -o <out>` writes it as plain files. This site is built with it.";
 
 /** The markdown files of a folder of the site, in the order of their names: the frontmatter and the body of each. */
 const filesOf = (dir) =>

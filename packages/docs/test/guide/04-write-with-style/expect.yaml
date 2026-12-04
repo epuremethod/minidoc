@@ -1,0 +1,13 @@
+# Chapter 4: styles.css after minidoc's style, and the palette of the
+# drawings. The screenshots are content/images/guide-style-*.webp, which
+# `pnpm shots` takes from this folder.
+shown: [docs/styles.css]
+builds:
+  - folders: [docs]
+    has: [styles.css, needs.html]
+    pages:
+      needs.html:
+        contains:
+          - |-
+            <link rel="stylesheet" href="./__minidoc/minidoc.css">
+            <link rel="stylesheet" href="./styles.css">

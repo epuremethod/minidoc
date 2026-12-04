@@ -1,0 +1,15 @@
+# Chapter 3: a todo and the frontmatter. The editor, the save and the
+# drawer are `minidoc live` only: core's test/sync.test.yaml,
+# test/land.test.yaml and test/frames.test.yaml check them.
+shown: [docs/needs.md]
+builds:
+  - folders: [docs]
+    has: [needs.html]
+    pages:
+      needs.html:
+        contains:
+          - <li class="task task--done"
+          - "Name the app: léa."
+          - <li class="task"
+          - <div data-component="editing"></div>
+        lacks: ["checked:", "by: Claudine", contenteditable]

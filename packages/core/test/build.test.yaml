@@ -162,18 +162,57 @@ examples:
           count:
             "aside .grid__record:not(.grid__record--head)": 1
 
-  - scenario: each other file of the folder is copied at its place
+  - scenario: each file that the site uses is copied at its place, and no other
     source:
-      guide.md: "# The Guide"
-      style.css: "body { color: black; }"
+      index.html: <html><head><link rel="stylesheet" href="./style.css"></head><body><article></article></body></html>
+      guide.md: |-
+        # The Guide
+
+        ![A cat](images/guide-1.png)
+
+        Read [the notice](NOTICE.txt).
+      style.css: "@font-face { font-family: Serif; src: url(fonts/serif.woff2); }"
       fonts/serif.woff2: "a font"
       images/guide-1.png: "an image"
+      images/unused.png: "an image no page shows"
       NOTICE.txt: "The notice."
+      robots.txt: "User-agent: *"
+      src/app.js: "the source of the app"
     target:
-      has: [style.css, fonts/serif.woff2, images/guide-1.png, NOTICE.txt]
+      has: [style.css, fonts/serif.woff2, images/guide-1.png, NOTICE.txt, robots.txt]
+      lacks: [images/unused.png, src/app.js]
       texts:
-        style.css: "body { color: black; }"
         NOTICE.txt: "The notice."
+
+  - scenario: a file that only a script fetches is copied when its page lists it under assets
+    source:
+      guide/01-scores.md: |-
+        ---
+        assets:
+          - data/scores.json
+        ---
+        # Scores
+      guide/data/scores.json: "[1, 2]"
+      guide/data/old.json: "[0]"
+    target:
+      has: [guide/scores.html, guide/data/scores.json]
+      lacks: [guide/data/old.json]
+
+  - scenario: a path in a code block or a code span names no file
+    source:
+      guide.md: |-
+        # The Guide
+
+        Type `cat notes.txt`.
+
+        ```md
+        ![The key](images/key.png)
+        ```
+      notes.txt: "notes"
+      images/key.png: "a key"
+    target:
+      has: [guide.html]
+      lacks: [notes.txt, images/key.png]
 
   - scenario: markdown files, index.html, components and hidden files are not copied
     source:
@@ -261,7 +300,7 @@ examples:
     error: "index.html has no <article>: the page has no place in it"
     after: [old.html]
 
-  - scenario: a block of the site draws its HTML in the built page, and the build copies no file of components/
+  - scenario: a block of the site draws its HTML in the built page, and the build copies neither its file nor the file it reads
     source:
       a.md: |-
         # A
@@ -274,8 +313,8 @@ examples:
       components/count.block.js: |-
         export default (info, body, { read }) => `<p class="count">${read(info.trim()).split("\n").length} items</p>`;
     target:
-      has: [a.html, data/list.yaml]
-      lacks: [components/count.block.js]
+      has: [a.html]
+      lacks: [components/count.block.js, data/list.yaml]
       pages:
         a.html:
           text:

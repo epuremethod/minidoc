@@ -10,7 +10,7 @@ feature: One site from several folders
 background:
   given: a build
 examples:
-  - scenario: a section of the site comes from a mounted folder, and its other files are copied under its name
+  - scenario: a section of the site comes from a mounted folder, and the files it uses are copied under its name
     source:
       index.md: |-
         ---
@@ -22,14 +22,17 @@ examples:
         # Scan
 
         The scanner reads the page.
+
+        ![The scan](extra/scan.png)
       extra/scan.png: png
+      extra/notes.txt: notes
     mounts: [extra]
     target:
       has: [index.html, extra/scan.png]
-      lacks: [extra/a.md, extra/a.html]
+      lacks: [extra/a.md, extra/a.html, extra/notes.txt]
       pages:
         index.html:
-          article: [Usage, Scan, The scanner reads the page.]
+          article: [Usage, Scan, The scanner reads the page., ""]
 
   - scenario: a symbolic link in a mounted folder is not read
     source:

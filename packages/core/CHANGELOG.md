@@ -1,9 +1,9 @@
 # Changelog
 
-@minidoc/core, @minidoc/blocks and @minidoc/live. The three packages share one version.
+@minidoc/cli, @minidoc/blocks and @minidoc/live. The three packages share one version.
 
 - Unreleased
-  - Change `@epure/minidoc` to three packages in the `@minidoc` scope: `@minidoc/core`, `@minidoc/blocks` and `@minidoc/live`. **Breaking**
+  - Change `@epure/minidoc` to three packages in the `@minidoc` scope: `@minidoc/cli`, `@minidoc/blocks` and `@minidoc/live`. **Breaking**
   - Change minidoc to read a folder of markdown files, with no config: each file is a page. **Breaking**
   - Remove `run`, `watch`, `config.yaml`, vars and transforms. **Breaking**
   - Remove `@minidoc/live/edit`: `minidoc live` holds the editor. **Breaking**
@@ -13,6 +13,9 @@
   - Change to ReScript 12.3.1, with the `.mjs` suffix. **Breaking**
   - Change the render of an `extra` block in ReScript: it takes a third argument, `{read}`. **Breaking**
   - Change a symbolic link in a folder: minidoc does not follow it. **Breaking**
+  - Change `minidoc live` and `minidoc dev`: they do not serve a file or a folder whose name starts with a dot, such as `.env`.
+  - Change `minidoc live`, `minidoc dev` and `minidoc build`: they serve and copy only the files that the site uses. A page, the template or a stylesheet names them, or a page lists them under `assets`. **Breaking**
+  - Add `assets` to the frontmatter: the files that only a script of the page fetches.
   - Add the commands `minidoc live`, `minidoc dev` and `minidoc build -o <out>`, for one folder or several.
   - Add editing in `minidoc live`: each page is edited in place and saved to its file, while other programs change the files.
   - Add a pen that toggles reading and editing, and a drawer for the frontmatter.
@@ -26,8 +29,11 @@
   - Add a page's address with no number: `01-ideas.md` builds `ideas.html`, and the number orders the menu.
   - Add `menu: false` to the frontmatter: the menu and the pager skip the page.
   - Add `llms.txt` to the build.
+  - Add `.` as the default folder: `minidoc` serves the folder it runs in. `minidoc --help` prints the usage.
+  - Add an installer of one line, `curl -fsSL https://minidoc.dev/install.sh | sh`: it brings its own Node when the computer has none, and puts `minidoc` on the `PATH`.
   - Add the drawing viewer to each page with no editor, as `__minidoc/viewer.js`.
   - Add the current section to `contents`: its link takes `aria-current="location"`.
+  - Add a click on a `<summary>` in a block of `minidoc live`: it opens or closes the fold, and does not select the block.
   - Add `data-front` on a `<meta>`: it fills its `content`, as `<meta name="description" data-front="description">`.
   - Add footnotes, code spans marked with `! `, and the title of an image as its caption.
   - Add the blocks `plan`, `grid`, `cards`, `details`, `frame`, `changelog` and `release`, and the `comment` callout.

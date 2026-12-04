@@ -1,0 +1,35 @@
+# Chapter 7: a folder of pages. The number orders the menu and is not in
+# the address; index.md is the home page; nav names a page in the menu;
+# menu false keeps a page out of the menu, not out of the site; template
+# word keeps the line of the template that names that kind.
+shown: [docs/index.md, docs/words/01-course.md, docs/words/02-concept.md, docs/words/03-exercise.md, docs/words/04-try.md, docs/scratch.md]
+builds:
+  - folders: [docs]
+    has: [index.html, needs.html, words/course.html, words/concept.html, words/exercise.html, words/try.html, scratch.html]
+    lacks: [words/01-course.html, words/03-exercise.html]
+    texts:
+      llms.txt: |-
+        # léa docs
+
+        - [Overview](index.html)
+        - [Needs](needs.html)
+        - [Scratch](scratch.html)
+        - [Course](words/course.html)
+        - [Concept](words/concept.html)
+        - [Exercise](words/exercise.html)
+        - [Try](words/try.html)
+    pages:
+      index.html:
+        lacks: [A word of léa's vocabulary.]
+      words/try.html:
+        contains:
+          - data-template="word"
+          - <p class="word" data-template="word">A word of léa's vocabulary.</p>
+      words/exercise.html:
+        contains:
+          - <nav data-component="menu"><ul><li><a href="../index.html">Overview</a></li><li><a href="../needs.html">Needs</a></li><li><a href="course.html">Course</a></li><li><a href="concept.html">Concept</a></li><li><a aria-current="page" href="exercise.html">Exercise</a></li><li><a href="try.html">Try</a></li></ul></nav>
+          - <a class="pager__prev" href="concept.html" rel="prev">
+          - <a class="pager__next" href="try.html" rel="next">
+        lacks: [scratch.html]
+      scratch.html:
+        contains: [<title>Scratch — léa docs</title>]

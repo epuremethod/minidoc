@@ -7,12 +7,13 @@
   },
   "scripts": {
     "build": "node ../core/bin/llms.mjs && node bin/copies.mjs && node ../core/src/cli.mjs build -o dist content",
-    "check": "pnpm build && node --test test/site.test.mjs",
+    "check": "pnpm build && node --test test/site.test.mjs test/guide.test.mjs test/install.test.mjs",
     "dev": "node bin/copies.mjs && PORT=54714 node ../core/src/cli.mjs content",
-    "test": "exit 0"
+    "test": "exit 0",
+    "shots": "node bin/shots.mjs"
   },
   "dependencies": {
-    "@minidoc/core": "workspace:*",
+    "@minidoc/cli": "workspace:*",
     "@minidoc/blocks": "workspace:*",
     "@minidoc/live": "workspace:*",
     "marked": "^18.0.7",

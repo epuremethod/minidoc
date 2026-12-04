@@ -8,3 +8,8 @@ minimumReleaseAgeExclude:
   - "@epure/*"
   - "@tilia/*"
   - tilia
+# The editor packages come from the local editor checkout while we work. The
+# overrides hold in the workspace only: a tarball keeps the npm range.
+overrides:
+  "@epure/text": "link:../editor/packages/text"
+  "@epure/editor": "link:../editor/packages/editor"

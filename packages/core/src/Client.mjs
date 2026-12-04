@@ -44,6 +44,15 @@ let follow = ((headings, go) => {
   if (location.hash) requestAnimationFrame(() => go(headings, slugOf(location.hash), false))
 });
 
+let keepFolds = (() => {
+  document.addEventListener("mousedown", (event) => {
+    if (event.button !== 0 || !(event.target instanceof Element)) return
+    if (!event.target.closest("[data-atom] summary")) return
+    event.stopPropagation()
+    event.preventDefault()
+  }, true)
+});
+
 let markCaret = (() => {
   let marked = null
   document.addEventListener("selectionchange", () => {
@@ -99,6 +108,7 @@ function start(components, blocks) {
   setHeadings(headings);
   follow(headings, Follow.go);
   markCaret();
+  keepFolds();
   if (!Stdlib_Option.isSome(page())) {
     return;
   }
@@ -194,6 +204,7 @@ export {
   elements,
   outside,
   follow,
+  keepFolds,
   markCaret,
   carried,
   fill,

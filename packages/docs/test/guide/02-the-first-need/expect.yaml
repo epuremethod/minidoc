@@ -1,0 +1,15 @@
+# Chapter 2: one markdown file is a site of one page.
+shown: [docs/needs.md]
+builds:
+  - folders: [docs]
+    has: [needs.html, llms.txt, __minidoc/minidoc.css]
+    lacks: [needs.md, index.html]
+    pages:
+      needs.html:
+        contains:
+          - <title>Needs</title>
+          - <h2 id="open-questions">Open questions</h2>
+          - <table class="table">
+          - <nav data-component="menu"><ul><li><a aria-current="page" href="needs.html">Needs</a></li></ul></nav>
+          - <div data-component="editing"></div>
+        lacks: [contenteditable, client.js]

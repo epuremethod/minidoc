@@ -1,0 +1,176 @@
+# @minidoc/blocks
+
+> The `:::` blocks of minidoc, written as HTML. A block is read into
+> nodes, the nodes are drawn as a tree, and the tree is written as HTML.
+> `blocks(options)` joins the three into a transform: markdown in, HTML
+> out. The package also holds the stylesheet `blocks.css`, the themes
+> `soft` and `graphic`, and `viewer.js`. The ReScript namespace is
+> `MinidocBlocks`.
+
+## Exact API contracts
+
+These files are authoritative. If prose differs, follow the contracts.
+
+Repository (`packages/blocks`):
+
+- TypeScript: `./src/index.d.ts`
+- JavaScript entry: `./src/index.js`
+- ReScript: `./src/Blocks.resi`, the interface of `MinidocBlocks.Blocks`
+- The HTML of each block: `./test/html.test.yaml`; each block's
+  markdown and its nodes: `./test/*.test.yaml`
+
+Installed npm package:
+
+- TypeScript: `./dist/index.d.ts` (`types`)
+- JavaScript: `./dist/index.mjs` (`main`, `module`)
+- ReScript: `./src/Blocks.resi` and `./src/*.res`, with compiled
+  `./src/*.mjs`, and `./rescript.json`
+- CSS: `./blocks.css`, `./themes/soft.css`, `./themes/graphic.css`
+- Browser script: `./viewer.js`
+
+Package exports: `@minidoc/blocks`, `@minidoc/blocks/blocks.css`,
+`@minidoc/blocks/themes/*`, `@minidoc/blocks/viewer.js`,
+`@minidoc/blocks/src/*` and `@minidoc/blocks/package.json`.
+
+JavaScript exports: `blocks`, `read`, `write`, `draw`, `render`, `edit`,
+`editable`, `names`, `keys`, `callouts`, `removable`.
+
+TypeScript types: `Options`, `Page`, `Extra`, `Context`, `Node`,
+`Drawing`, `Act`, `Input`, `Edited`, `MarkdownIt`.
+
+The package is ESM only. It needs Node 22 or later. It has no peer
+dependencies.
+
+## Key facts
+
+- `blocks(options)` returns `(source, page?) => string`. `page` is
+  `{lang?, file?}`: `lang` picks the labels, and `file` is the page's
+  markdown file, which `read` gets.
+- The prose between blocks is markdown, read by markdown-it. Raw HTML is
+  escaped. `h2` and `h3` get an `id`. `` `! text` `` is a
+  `<code class="code--mark">`. A table is wrapped in a `div.table-wrap`.
+- A block opens with `::: <name>` and closes with `:::` on its own line.
+  A block holds another one when its colons are more than the inner
+  block's. A code fence only holds code.
+- An unknown block or a block left open throws, with its line:
+  `Unknown block on line 1: nope`, `Unclosed block on line 1`.
+- The callouts are `note`, `draft`, `proposed`, `settled`, `open`,
+  `technical`, `principle`, `rejected` and `comment`. `removable` is
+  `["comment"]`.
+- The other blocks are `quote`, `annexe`, `flow`, `plan`, `ui-dialog`,
+  `ui-form`, `ui-flow`, `api`, `sequence`, `states`, `model`, `grid`,
+  `cards`, `details`, `changelog`, `release` and `frame`. `keys(options)`
+  lists them, then the names of `options.extra`.
+- `names(options)` lists the callouts and the blocks, without `extra`.
+  `@minidoc/cli` refuses a block of the site whose name is in it. This
+  package does not check it.
+- `options.callouts` adds callouts by name, with their label. A key with
+  a lang prefix, such as `fr.settled`, is a label in that lang. A prefixed
+  key that names no callout throws.
+- A callout has the class `callout--<name>`. `blocks.css` colours the
+  nine common ones. A site's own callout takes `--blocks-ink`, unless the
+  site's CSS sets `--tone` on `.callout--<name>`.
+- `options.extra` adds blocks: `{name, render(info, body, {read})}`.
+  `render` returns HTML. `info` is the rest of the opening line. A
+  `render` that throws is drawn as a `div.refused` with the reason.
+- `options.read(path, page)` gives the text of a file by its path from
+  `page.file`, or `undefined`. `changelog` and `release` read a file
+  through it, and so does an `extra` block.
+- `options.markdown(md)` gets the markdown-it instance, to add plugins.
+- `options["ui-dialog"].owners`, `options.sequence.kinds`,
+  `options.states.kinds` and `options.api.labels` give labels to words of
+  those blocks.
+- `read` gives `Node[]`. `write` gives their text form, as the fixtures
+  write it. `draw` gives their `Drawing`. `render` writes it as HTML.
+  `@minidoc/live` draws the same `Drawing` in React.
+- `edit(source, act, options)` applies an `Act` to a source of one plan.
+  It returns `{source, caret?}`, and changes only the characters it
+  touches. `editable(nodes)` is true for one plan only. Any other source
+  throws.
+- A key names a place in a plan, counting from 1: `stage 1` and
+  `stage 1 todo 1` in an `Act`, and fields such as `stage 2 mark`.
+- A page links `blocks.css` and one theme, and sets
+  `data-blocks-theme="soft"` or `"graphic"` on an ancestor of the blocks.
+- A theme sets CSS variables only, under `[data-blocks-theme="<name>"]`.
+  Each colour is `light-dark(<light>, <dark>)`, so the page's
+  `color-scheme` picks one. A new theme starts from a copy of
+  `themes/soft.css`, which sets every variable.
+- `viewer.js` opens a `.sequence`, a `.states` or a `.model` full screen
+  on a click. `data-select` on its `script` tag names other blocks, as a
+  CSS selector. It does nothing on a page of minidoc's editor.
+- `@minidoc/cli` serves `blocks.css`, `themes/soft.css` and `viewer.js`
+  as `__minidoc/blocks.css`, `__minidoc/soft.css` and
+  `__minidoc/viewer.js`. It links the two stylesheets in each page, and
+  `viewer.js` in each page with no editor. It sets
+  `data-blocks-theme="soft"` on `html` when no element of the page has
+  it.
+
+## Minimal markdown
+
+```md
+::: settled "Ada" 2026-12-01
+**One version** for the three packages.
+:::
+
+::: plan Release
+1. [x] **Build**
+2. [/] **Ship**
+   - [ ] Push the tags
+:::
+
+::: states
+draft review published
+
+draft -> review  submit
+review -> published  approve
+:::
+```
+
+## Minimal TypeScript
+
+```ts
+import { blocks, edit, read, write } from "@minidoc/blocks"
+
+const transform = blocks({
+  callouts: { risk: "Accepted risk", "fr.risk": "Risque accepté" },
+  extra: [{ name: "today", render: () => "<p>2026-12-03</p>" }],
+  read: (path) => (path === "CHANGELOG.md" ? "- Unreleased\n  - Add a block.\n" : undefined),
+})
+const html = transform("::: risk\nWe ship on Friday.\n:::\n", { lang: "fr", file: "index.md" })
+
+const plan = "::: plan Release\n1. [/] **Ship**\n   - [ ] Push the tags\n:::\n"
+console.log(write(read(plan, {})))
+const { source } = edit(plan, { TAG: "Tick", _0: "stage 1 todo 1" }, {})
+```
+
+## Minimal ReScript
+
+Add `@minidoc/blocks` to the `dependencies` of `rescript.json`. The
+project needs `"jsx": {"version": 4}` there too. Without it, the
+package's modules, which use JSX, do not compile.
+
+```rescript
+let options: MinidocBlocks.Blocks.options = {
+  callouts: dict{"risk": "Accepted risk"},
+  extra: [{name: "today", render: (_info, _body, _tools) => "<p>2026-12-03</p>"}],
+}
+let transform = MinidocBlocks.Blocks.blocks(options)
+let html = transform("::: risk\nWe ship on Friday.\n:::\n", Some({lang: "en"}))
+
+let plan = "::: plan Release\n1. [/] **Ship**\n   - [ ] Push the tags\n:::\n"
+let edited = MinidocBlocks.Blocks.edit(plan, Tick("stage 1 todo 1"), options)
+let source = edited.source
+```
+
+## Docs
+
+- [README](README.md): install, a page, and the API in both languages
+- [CHANGELOG](CHANGELOG.md): releases
+- [Blocks](https://minidoc.dev/blocks.html): each block, with its
+  markdown, its nodes and its page
+- [The HTML contract](https://minidoc.dev/blocks.html#contracts): the
+  class names, and every variable a theme sets
+- [@minidoc/live](https://github.com/epuremethod/minidoc/tree/main/packages/live):
+  the blocks drawn in React
+- Repository: <https://github.com/epuremethod/minidoc>, package directory
+  `packages/blocks`

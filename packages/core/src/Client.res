@@ -50,6 +50,20 @@ let follow: (unit => array<Outline.heading>, (unit => array<Outline.heading>, st
   if (location.hash) requestAnimationFrame(() => go(headings, slugOf(location.hash), false))
 }`)
 
+/**
+ A click on the summary of a fold inside a block opens or closes the fold,
+ as on a built page. The editor takes a press in a block as its selection,
+ which opens the block's source: here the press stops before it.
+*/
+let keepFolds: unit => unit = %raw(`() => {
+  document.addEventListener("mousedown", (event) => {
+    if (event.button !== 0 || !(event.target instanceof Element)) return
+    if (!event.target.closest("[data-atom] summary")) return
+    event.stopPropagation()
+    event.preventDefault()
+  }, true)
+}`)
+
 /** The callout that holds the caret has `data-caret`: its empty byline shows, so the person can write an author and a date. */
 let markCaret: unit => unit = %raw(`() => {
   let marked = null
@@ -121,6 +135,7 @@ let start = (components: dict<Part.component>, blocks: dict<Article.block>) =>
     setHeadings(headings)
     follow(headings, Follow.go)
     markCaret()
+    keepFolds()
     if page()->Option.isSome {
       let channel = Channel.open_(~root)
       // The files the page shows: its own and each section's. A file it

@@ -3131,3 +3131,130 @@ slot, the card shows in the panel at the side, far from its link.
   editor needs a change: the card ignores `paneAt`, or takes a slot of
   its own.
 :::
+
+### Step 20: serve only what the site uses
+
+A person wants to edit the README of a repository. They type
+`minidoc .` in the repository, and minidoc serves every file of it: the
+source, the scripts, `node_modules`. A rule that refuses a few names is
+half a fence.
+
+::: note
+**What minidoc serves and copies today**
+- `minidoc live` and `minidoc dev` serve every file of the folders. They
+  refuse a name that starts with a dot (since 2026-12-04), the template,
+  and a path outside the folders.
+- `minidoc build` copies every file that is no page, no template and no
+  file of `components/`. It skips the names that start with a dot and
+  `node_modules`.
+:::
+
+::: proposed
+**minidoc serves the pages, and the files that the site uses**
+A file is served when the site uses it, by a path inside its folders:
+
+- a markdown file names it: a link or an image, `[list](data/list.yaml)`
+  or `![cat](images/cat.png)`, or `src`, `href` or `srcset` in its HTML;
+- the template, `index.html`, names it in `href`, `src` or `srcset`;
+- a stylesheet of the site names it in `url(...)` or `@import`, such as a
+  font. A stylesheet of the site is `styles.css`, or one that the
+  template links.
+
+The files a site gives at its root are served too: `llms.txt`,
+`robots.txt`, `favicon.ico` and `CNAME`. Every other file answers 404,
+"not used by a page of the site". A skipped name is never served, even
+when a page names it. minidoc reads the names again after each change of
+a file, so a pasted image is served as soon as the page names it.
+:::
+
+::: settled
+**A file that only a script fetches is listed under `assets`** 2026-12-04
+A page names it in its frontmatter, as a list of paths relative to the
+page:
+
+```yaml
+assets:
+  - data/scores.json
+  - sounds/bell.mp3
+```
+
+Then minidoc serves it, and the build copies it, as a file that a page
+names. Refused: a rule that guesses what a script reads.
+:::
+
+::: technical
+**How**
+- `core/src/Used.res` gives the paths that the site uses, from the texts
+  that `Sync` holds: each markdown file, the template and the
+  stylesheets. It skips code blocks and code spans. A path resolves from
+  its file, and an image's path from the folder too, as `images/` says.
+- `serve.mjs` asks it before it reads a file. The build copies the same
+  list.
+- `core/test/served.test.yaml`: a used file is served; a file that no
+  page names gets 404; a font of `styles.css` is served; `.env` named by
+  a page gets 404.
+- The API: `copied files` becomes `used files`, and `skipped names`
+  loses the line on dots. The guide's chapter 13 says what the build
+  copies.
+:::
+
+::: settled
+**Step 20 is built** 2026-12-04
+"You can build" the proposal, with `assets`. The 196 tests of core pass,
+and the docs' check too.
+
+- `core/src/Used.res` gives the used files from the site that `Sync`
+  holds. A link and `assets` lead from the page that draws the file, as
+  the browser reads them. A section's links lead from its page, not from
+  its file. An image and a page of a `::: frame` lead from the folder.
+- An HTML file that a component reads into a page, such as a figure,
+  names files too, from the folder.
+- `roots.mjs` reads each stylesheet that the site names, and asks again:
+  a font of a theme that `site.css` imports is used.
+- `serve.mjs` reads the list again after each change. A pasted image is
+  served at once, before the page saves the line that names it.
+- The build copies the same list. The docs of minidoc lose
+  `gallery.html` and `screens/`, which no page uses.
+- `skipped names` keeps its line on dots: a dot is never served, even
+  when a page names it.
+- The API: `used files` replaces `copied files`, and `assets` is a new
+  key of the frontmatter.
+:::
+
+### Step 21: one line to install, one word to serve
+
+To try minidoc today, a person needs Node, then two commands:
+`npm install -D @minidoc/cli`, then `npx minidoc live docs`. A person
+with a folder of markdown files wants one line, then one word.
+
+::: settled
+**`curl -fsSL https://minidoc.dev/install.sh | sh`, then `minidoc` in the folder** 2026-12-04
+Built: `content/install.sh` and its test, `test/install.test.mjs`, and
+`core/test/cli.test.yaml`. Windows waits for a person who asks.
+- `minidoc` with no folder serves the folder it runs in, with the
+  editor. `minidoc dev` and `minidoc build -o site` take `.` too.
+  `minidoc --help` prints the usage. With Step 20, `minidoc` in a
+  repository serves its markdown files, not its source.
+- The installer puts minidoc in `~/.minidoc`. With no Node 22 on the
+  computer, it first downloads Node from nodejs.org into
+  `~/.minidoc/node`, and checks its checksum. It installs `@minidoc/cli`
+  with that Node, writes the command `~/.minidoc/bin/minidoc`, and adds
+  `~/.minidoc/bin` to the `PATH` of the shell's startup file, once.
+- The same line again installs the last version.
+- A project that pins its version keeps `npm install -D @minidoc/cli`.
+:::
+
+::: settled
+**`.` is the default folder** 2026-12-04
+`minidoc`, `minidoc dev` and `minidoc build -o site` with no folder take
+the folder they run in. Refused: a usage error when no folder is named,
+as today.
+:::
+
+::: rejected
+**One binary for each platform**
+Node or Bun can make one file that holds minidoc and its runtime. It
+needs a build for each platform, about 90 MB each, and esbuild's own
+binary inside it, for the components. The installer with its own Node
+needs only the npm package.
+:::

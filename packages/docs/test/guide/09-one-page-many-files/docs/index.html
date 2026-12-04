@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" data-front="description">
+<title>léa docs</title>
+<link rel="stylesheet" href="./__minidoc/minidoc.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html">léa</a>
+  <span class="state">State: <span data-front="state">draft</span></span>
+</header>
+<nav></nav>
+<article>
+  <section class="decision">
+    <h2 data-front="title"></h2>
+    <p class="decision__date">Settled on <span data-front="date">no date</span></p>
+    <slot></slot>
+  </section>
+</article>
+<aside data-component="contents"></aside>
+<footer data-component="pager"></footer>
+<div data-component="editing"></div>
+</body>
+</html>

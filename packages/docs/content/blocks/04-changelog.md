@@ -19,7 +19,7 @@ reads the file and never writes it.
 - A package keeps its changelog in `CHANGELOG.md`, beside its
   `package.json`. A path that leads to no file stops the build.
 
-A site gives the blocks a `read` option, `(path, page) => text`, which
-resolves the path from `page.file`, the page's markdown file, and gives
-`undefined` when there is no file. `@minidoc/core` gives each transform
-its `page.file`.
+minidoc reads the file itself, from the page's folder or outside it. A
+site that is not built with minidoc gives the blocks a `read` option,
+`(path, page) => text`, which resolves the path from `page.file`, the
+page's markdown file, and gives `undefined` when there is no file.

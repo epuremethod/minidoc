@@ -1,7 +1,7 @@
 // `minidoc build -o <out> <folder> [folders...]`: the site as plain files,
 // for any static host. Each page is what `live` draws, with no editor, no
-// React and no socket; each other file of the folders is copied at its
-// place. A symbolic link is not followed. The build writes a new folder
+// React and no socket; each file that the site uses is copied at its
+// place, as `live` serves it, and no other. A symbolic link is not followed. The build writes a new folder
 // next to `<out>`, then puts it in place of `<out>`: a refused folder
 // leaves `<out>` as it was.
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -29,7 +29,7 @@ const sheets = {
 /** The file that tells agents what the site holds. */
 const llmsFile = "llms.txt";
 
-/** A file the build does not copy: a page, the template, a component, or a file `dev` alone needs. */
+/** A file the build may copy: no page, no template and no component, even when a page names it. */
 const kept = (name) =>
   !name.endsWith(".md") && name !== Render.templateFile && !name.startsWith(Site.componentsFolder);
 
@@ -122,7 +122,8 @@ export async function build(folders, out, { from = process.cwd() } = {}) {
       await writeFile(join(stage, name), body);
     };
     for (const [name, html] of Object.entries(pages._0)) await write(name, html);
-    for (const name of names.filter(kept)) {
+    const uses = await Roots.used(roots, site._0, texts[Render.templateFile], texts[Site.stylesFile]);
+    for (const name of names.filter((name) => kept(name) && uses.has(name))) {
       await mkdir(dirname(join(stage, name)), { recursive: true });
       await copyFile(Roots.locate(roots, name), join(stage, name));
     }

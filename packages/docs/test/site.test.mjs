@@ -13,11 +13,6 @@ const dist = here("../dist/");
 const { pages } = parse(readFileSync(here("site.yaml"), "utf8"));
 const html = (name) => readFileSync(dist + name, "utf8");
 const ids = (text) => new Set([...text.matchAll(/ id="([^"]*)"/g)].map((found) => found[1]));
-const entities = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#96": "`" };
-const textOf = (text) =>
-  text
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(amp|lt|gt|quot|#39|#96);/g, (_, name) => entities[name]);
 
 test("the four pages keep their titles", () => {
   for (const [name, page] of Object.entries(pages)) {
@@ -64,7 +59,19 @@ test("no page loads the editor or opens a socket", () => {
   }
 });
 
-test("the escape of a reference shows the reference, with its backticks", () => {
-  const api = textOf(html("api.html"));
-  assert.ok(api.includes("{{`name`}}      →  {{name}}"), "the signature of the escape");
+test("each command of minidoc's usage has its entry in the API", () => {
+  const cli = readFileSync(here("../../core/src/cli.mjs"), "utf8");
+  const usage = /const usage = `([^`]*)`/.exec(cli)?.[1] ?? "";
+  const commands = [...usage.matchAll(/^\s*minidoc (?:\[(\w+)\]|(\w+))/gm)].map((found) => found[1] ?? found[2]);
+  assert.deepEqual(commands, ["live", "dev", "build"], "the commands of the usage");
+  const api = html("api.html");
+  const names = new Set(
+    readdirSync(here("../content/api/"), { recursive: true })
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => /^name:\s*"?([^"\n]*)"?\s*$/m.exec(readFileSync(here(`../content/api/${name}`), "utf8"))?.[1]),
+  );
+  for (const command of commands) {
+    assert.ok(names.has(`minidoc ${command}`), `no entry is named minidoc ${command}`);
+    assert.ok(api.includes(` id="minidoc-${command}"`), `api.html has no entry minidoc-${command}`);
+  }
 });

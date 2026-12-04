@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
@@ -298,10 +299,13 @@ type Home = { status: number; location?: string; title?: string };
  * serves it. `home` is the answer to `/`, with no redirect followed.
  */
 Given("a served folder", async (_steps, data) => {
-  const { source, home, asks = {}, outside = {}, links = {}, mounts = [] } = data as {
+  type Asked = Record<string, { status: number; refresh?: string; has?: string; lacks?: string }>;
+  const { source, home, before = {}, changes, asks = {}, outside = {}, links = {}, mounts = [] } = data as {
     source: Record<string, string>;
     home: Home;
-    asks?: Record<string, { status: number; refresh?: string; has?: string; lacks?: string }>;
+    before?: Asked;
+    changes?: Record<string, string>;
+    asks?: Asked;
     outside?: Record<string, string>;
     links?: Record<string, string>;
     mounts?: string[];
@@ -322,7 +326,7 @@ Given("a served folder", async (_steps, data) => {
     expect(answer.status, "status").toBe(home.status);
     if (home.location !== undefined) expect(answer.headers.get("location"), "location").toBe(home.location);
     if (home.title !== undefined) expect(parseHTML(await answer.text()).document.title, "title").toBe(home.title);
-    for (const [path, asked] of Object.entries(asks)) {
+    const ask = async (path: string, asked: Asked[string]) => {
       const answer = await fetch(`http://127.0.0.1:${port}/${path}`, { redirect: "manual" });
       expect(answer.status, `${path}: status`).toBe(asked.status);
       const text = await answer.text();
@@ -331,9 +335,43 @@ Given("a served folder", async (_steps, data) => {
         expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content"), `${path}: refresh`).toBe(asked.refresh);
       if (asked.has !== undefined) expect(text, `${path}: text`).toContain(asked.has);
       if (asked.lacks !== undefined) expect(text, `${path}: text`).not.toContain(asked.lacks);
+    };
+    for (const [path, asked] of Object.entries(before)) await ask(path, asked);
+    if (changes !== undefined) {
+      await writeAll(root, changes);
+      await new Promise((done) => setTimeout(done, 300));
     }
+    for (const [path, asked] of Object.entries(asks)) await ask(path, asked);
   } finally {
     server.close();
     await rm(parent, { recursive: true, force: true });
+  }
+});
+
+type Command = {
+  source?: Record<string, string>;
+  args: string[];
+  target: { exit?: number; prints?: string[]; has?: string[]; lacks?: string[] };
+};
+
+/**
+ * A scenario runs `minidoc` with `args`, in a folder that holds `source`.
+ * `exit` is its exit code, `prints` the words of its output, `has` and
+ * `lacks` files of the folder after it ran.
+ */
+Given("a command line", async (_steps, data) => {
+  const { source, args, target } = data as Command;
+  const cwd = await mkdtemp(join(tmpdir(), "minidoc-cli-"));
+  try {
+    await writeAll(cwd, source);
+    const cli = new URL("../src/cli.mjs", import.meta.url).pathname;
+    const run = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+    const output = `${run.stdout}${run.stderr}`;
+    expect(run.status, `the exit code, with the output:\n${output}`).toBe(target.exit ?? 0);
+    for (const words of target.prints ?? []) expect(output, "the output").toContain(words);
+    for (const name of target.has ?? []) expect(existsSync(join(cwd, name)), `${name} should be there`).toBe(true);
+    for (const name of target.lacks ?? []) expect(existsSync(join(cwd, name)), `${name} should not be there`).toBe(false);
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
   }
 });

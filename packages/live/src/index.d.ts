@@ -3,6 +3,7 @@
 
 import type { ReactElement } from "react";
 import type { Node, Options } from "@minidoc/blocks";
+import type { Blocks as EditorBlocks } from "@epure/editor";
 
 /** A block as the person wrote it: its source, and its nodes or why minidoc refuses them. */
 export type Value = {
@@ -70,4 +71,21 @@ export declare const Pane: {
     autoFocus?: boolean;
     readOnly?: boolean;
   }) => ReactElement;
+};
+
+/**
+ * minidoc's blocks, as `@epure/editor` takes them: each `:::` block with the
+ * format of its atom, the site's callouts with their label, and the marks of
+ * minidoc's code spans. It holds no rule: the host gives the rules that draw
+ * `blockFormat` and `planFormat`. Kept parallel to Blocks.res.
+ */
+export declare const Blocks: {
+  /** The format of a block the editor draws through minidoc: `"markdown"`. */
+  blockFormat: string;
+  /** The format of a plan, which is edited where it stands: `"plan"`. */
+  planFormat: string;
+  /** The marks of minidoc's code spans: `! text` draws its text marked, in `code--mark`. */
+  marks: Array<{ prefix: string; name: string }>;
+  /** The blocks of a site with `options`: its `:::` blocks by key, its callouts, a comment removable, and its code marks. */
+  make: (options: Options) => EditorBlocks;
 };

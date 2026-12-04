@@ -1,0 +1,18 @@
+# Chapter 12: a block that does not read shows its reason, and the page
+# stands. A refused build writes nothing: the output keeps the last site.
+shown: [step-1/docs/needs.md, step-2/docs/words/03-exercise.md, step-2/docs/words/exercise.md]
+builds:
+  - cwd: step-1
+    folders: [docs]
+    has: [needs.html]
+    pages:
+      needs.html:
+        contains:
+          - '<p class="refused__reason">grid: Know what to learn next names no area called asked, line 10</p>'
+          - '<pre class="refused__source">::: grid'
+          - The rest of the page still reads.
+  - cwd: step-2
+    folders: [docs]
+    error: "minidoc: words/03-exercise.md and words/exercise.md are both the page words/exercise.html"
+    has: [needs.html]
+    lacks: [words/exercise.html]

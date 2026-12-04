@@ -7,8 +7,9 @@
 // such as `../CHANGELOG.md`, is not a path of the site: it is read from the
 // main folder, as before.
 import { existsSync } from "node:fs";
-import { lstat, readdir } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
+import * as Used from "./Used.mjs";
 
 /** Whether `inner` is `outer` or a folder under it. */
 const within = (outer, inner) => inner === outer || inner.startsWith(outer + sep);
@@ -108,3 +109,20 @@ export const holds = (roots, dir) => [roots.main, ...roots.mounts.map((mount) =>
 
 /** Whether `dir` holds one of the folders. */
 export const around = (roots, dir) => [roots.main, ...roots.mounts.map((mount) => mount.dir)].some((one) => within(dir, one));
+
+/**
+ The files that the site uses, by their path in it, as `Used` gives them:
+ each stylesheet that the site names is read from its folder, then asked
+ again. The files a site gives at its root are in it too.
+ */
+export async function used(roots, site, template, styles) {
+  const sheets = styles === undefined ? {} : { "styles.css": styles };
+  for (;;) {
+    const { used, unread } = Used.make(site, template, sheets);
+    if (unread.length === 0) return new Set([...used, ...Used.rooted]);
+    for (const path of unread) {
+      const file = await reach(roots, path);
+      sheets[path] = file === undefined ? "" : await readFile(file, "utf8").catch(() => "");
+    }
+  }
+}
