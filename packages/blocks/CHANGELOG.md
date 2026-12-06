@@ -2,7 +2,7 @@
 
 @minidoc/blocks. It shares its version with @minidoc/cli and @minidoc/live.
 
-- Unreleased
+- 2026-12-06 **0.2.0**
   - Change `@epure/minidoc` to three packages in the `@minidoc` scope: `@minidoc/cli`, `@minidoc/blocks` and `@minidoc/live`. **Breaking**
   - Change every block to start with `:::`, drawings included. A fence only holds code. **Breaking**
   - Change a theme: it sets the palette `--hue-*`. The tenant classes of `model` are gone. **Breaking**
@@ -14,6 +14,7 @@
   - Add forks, edges with no tip and dotted relations to `states`.
   - Add kinds with no declaration to `states` and `sequence`: the site colours a kind with `--tone-<kind>`, and a declaration gives only its label in the legend.
   - Add a colour to any word in braces, in every drawing.
+  - Add a note of any kind: `::: note idea` shows the label "Idea" and the class `callout--idea`.
   - Add a byline to callouts, `#name` to blocks, and a source link to the title of a quote or a callout.
   - Add the `annexe` block: a named quote or callout marked `annexe` is drawn there whole.
   - Add code spans marked with `! `.

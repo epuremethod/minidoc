@@ -42,13 +42,23 @@ When the last project moves, `old-minidoc` and `@epure/minidoc` go away.
 
 ## Next
 
-### Minidoc grid should be editable
+### Minidoc grid should be editable #0.2.1
 
 Right now, we cannot even select text. It's very bad.
+
+Decided on 2026-12-06: it does not stop 0.2.0. It comes in 0.2.1.
 
 ## Current
 
 ## Done
+
+### A note of any kind #release
+
+`::: note <kind>` takes any kind and shows it as its label. Fixtures in `blocks/test/callouts.test.yaml` and `html.test.yaml`. See the Callouts page, "A note of any kind".
+
+### Lost clicks on the edit pen #tilia #editor
+
+The first clicks on a drawing's edit pen do nothing. React drops a render of `View`, and tilia's `useTilia` observer then stays current, so tilia holds back the change to `selected`. Proposal: note "Lost clicks on the edit pen".
 
 ### Step 20: serve only what the site uses
 

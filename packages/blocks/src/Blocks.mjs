@@ -188,6 +188,31 @@ function by(name, info, line) {
   }
 }
 
+function kindTail(info) {
+  let words = Stdlib_Array.keepSome(info.trim().split(/\s+/)).filter(w => w !== "");
+  let ends = word => {
+    if (word === "annexe") {
+      return true;
+    } else {
+      return /^["#<0-9]/.test(word);
+    }
+  };
+  let stop = words.findIndex(ends);
+  let stop$1 = stop === -1 ? words.length : stop;
+  return [
+    words.slice(0, stop$1).join(" "),
+    words.slice(stop$1, words.length).join(" ")
+  ];
+}
+
+let slug = ((kind) => kind
+  .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""));
+
+function capital(kind) {
+  return kind.slice(0, 1).toUpperCase() + kind.slice(1);
+}
+
 function named(page, name, info, line) {
   let at = line.toString();
   let info$1 = info.trim();
@@ -378,17 +403,41 @@ function readIn(ctx, page, source, offset) {
           TAG: "Model",
           _0: Model$MinidocBlocks.read(body, caption(info))
         };
+      case "note" :
+        let match = kindTail(info);
+        let kind = match[0];
+        let name$1 = slug(kind);
+        let match$1 = name$1 === "" ? [
+            "note",
+            Stdlib_Option.getOr(ctx.callouts["note"], "Note")
+          ] : [
+            name$1,
+            Stdlib_Option.getOr(ctx.callouts[name$1], capital(kind))
+          ];
+        let name$2 = match$1[0];
+        let match$2 = named(page, name$2, match[1], line);
+        return {
+          TAG: "Callout",
+          name: name$2,
+          label: match$1[1],
+          author: match$2[0],
+          date: match$2[1],
+          url: match$2[2],
+          anchor: match$2[3],
+          annexe: match$2[4],
+          children: inner()
+        };
       case "plan" :
         return Plan$MinidocBlocks.read(ctx.md, info, body, line);
       case "quote" :
-        let match = named(page, name, info, line);
+        let match$3 = named(page, name, info, line);
         return {
           TAG: "Quote",
-          author: match[0],
-          date: match[1],
-          url: match[2],
-          anchor: match[3],
-          annexe: match[4],
+          author: match$3[0],
+          date: match$3[1],
+          url: match$3[2],
+          anchor: match$3[3],
+          annexe: match$3[4],
           children: inner()
         };
       case "changelog" :
@@ -405,12 +454,12 @@ function readIn(ctx, page, source, offset) {
           _0: States$MinidocBlocks.read(body, caption(info), ctx.statesKinds)
         };
       case "ui-dialog" :
-        let match$1 = Screen$MinidocBlocks.read(info, body, ctx.owners);
+        let match$4 = Screen$MinidocBlocks.read(info, body, ctx.owners);
         return {
           TAG: "Dialog",
-          owner: match$1[0],
-          title: match$1[1],
-          widgets: match$1[2]
+          owner: match$4[0],
+          title: match$4[1],
+          widgets: match$4[2]
         };
       case "ui-flow" :
         return {
@@ -419,12 +468,12 @@ function readIn(ctx, page, source, offset) {
           children: inner()
         };
       case "ui-form" :
-        let match$2 = Screen$MinidocBlocks.read(info, body, ctx.owners);
+        let match$5 = Screen$MinidocBlocks.read(info, body, ctx.owners);
         return {
           TAG: "Form",
-          owner: match$2[0],
-          title: match$2[1],
-          widgets: match$2[2]
+          owner: match$5[0],
+          title: match$5[1],
+          widgets: match$5[2]
         };
       default:
         let label = ctx.callouts[name];
@@ -437,16 +486,16 @@ function readIn(ctx, page, source, offset) {
             file: page.rendered.file
           };
         }
-        let match$3 = named(page, name, info, line);
+        let match$6 = named(page, name, info, line);
         return {
           TAG: "Callout",
           name: name,
           label: label,
-          author: match$3[0],
-          date: match$3[1],
-          url: match$3[2],
-          anchor: match$3[3],
-          annexe: match$3[4],
+          author: match$6[0],
+          date: match$6[1],
+          url: match$6[2],
+          anchor: match$6[3],
+          annexe: match$6[4],
           children: inner()
         };
     }

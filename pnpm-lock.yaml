@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@epure/text': link:../editor/packages/text
-  '@epure/editor': link:../editor/packages/editor
+  '@epure/text': link:../epure/editor/packages/text
+  '@epure/editor': link:../epure/editor/packages/editor
 
 importers:
 
@@ -55,11 +55,11 @@ importers:
   packages/core:
     dependencies:
       '@epure/editor':
-        specifier: link:../../../editor/packages/editor
-        version: link:../../../editor/packages/editor
+        specifier: link:../../../epure/editor/packages/editor
+        version: link:../../../epure/editor/packages/editor
       '@epure/text':
-        specifier: link:../../../editor/packages/text
-        version: link:../../../editor/packages/text
+        specifier: link:../../../epure/editor/packages/text
+        version: link:../../../epure/editor/packages/text
       '@minidoc/blocks':
         specifier: workspace:^
         version: link:../blocks
@@ -70,8 +70,8 @@ importers:
         specifier: 12.3.1
         version: 12.3.1
       '@tilia/react':
-        specifier: 6.0.4
-        version: 6.0.4(react@19.3.1)
+        specifier: 6.0.5
+        version: 6.0.5(react@19.3.1)
       esbuild:
         specifier: ^0.28.1
         version: 0.28.2
@@ -94,8 +94,8 @@ importers:
         specifier: 11.1.0
         version: 11.1.0(rescript@12.3.1)
       tilia:
-        specifier: ^6.0.4
-        version: 6.0.4
+        specifier: ^6.0.5
+        version: 6.0.5
       ws:
         specifier: ^8.22.2
         version: 8.22.2
@@ -165,11 +165,11 @@ importers:
   packages/live:
     dependencies:
       '@epure/editor':
-        specifier: link:../../../editor/packages/editor
-        version: link:../../../editor/packages/editor
+        specifier: link:../../../epure/editor/packages/editor
+        version: link:../../../epure/editor/packages/editor
       '@epure/text':
-        specifier: link:../../../editor/packages/text
-        version: link:../../../editor/packages/text
+        specifier: link:../../../epure/editor/packages/text
+        version: link:../../../epure/editor/packages/text
       '@minidoc/blocks':
         specifier: workspace:^
         version: link:../blocks
@@ -184,8 +184,8 @@ importers:
         specifier: 0.15.0
         version: 0.15.0(@rescript/runtime@12.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tilia/react':
-        specifier: 6.0.4
-        version: 6.0.4(react@19.3.1)
+        specifier: 6.0.5
+        version: 6.0.5(react@19.3.1)
       '@types/node':
         specifier: ^24.0.3
         version: 24.13.6
@@ -214,8 +214,8 @@ importers:
         specifier: 12.3.1
         version: 12.3.1
       tilia:
-        specifier: ^6.0.4
-        version: 6.0.4
+        specifier: ^6.0.5
+        version: 6.0.5
       typescript:
         specifier: 5.8.3
         version: 5.8.3
@@ -638,8 +638,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@tilia/react@6.0.4':
-    resolution: {integrity: sha512-Krrh8uU4Xk4aGlDw6og4pvohq6Cs9vibPWWYZYx81ztC65L+YAz6MyZgZ7ehg39hqok5Vs1+5fCvY7tDEJRmtQ==}
+  '@tilia/react@6.0.5':
+    resolution: {integrity: sha512-Yv9co7Wd8ReO3kdskq0QekssRqyUt71Ub2zFLmjDhq0LUcUQlaJxhv/f0/mqZ7bdBNhpfaADqFIA3qhNCLDaRQ==}
     peerDependencies:
       react: '*'
 
@@ -1033,8 +1033,8 @@ packages:
       rescript:
         optional: true
 
-  tilia@6.0.4:
-    resolution: {integrity: sha512-T5qshABEK2II8NnMWrtJhMrLkBuUC1RwZZjPL7Y4D/lh+iOgb9MDNwH686qfuJTr5tgKXVYnUKYVMz4Q6TG/mw==}
+  tilia@6.0.5:
+    resolution: {integrity: sha512-nHoBxoW3J/QIg2FnONTrEvx5QLyiSU5TA3OpbBDUCaO/rTYJZss/B/OnO4kEb+49Sv7Ar4p+/b9YxpMahr4hZw==}
 
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
@@ -1461,10 +1461,10 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.63.4':
     optional: true
 
-  '@tilia/react@6.0.4(react@19.3.1)':
+  '@tilia/react@6.0.5(react@19.3.1)':
     dependencies:
       react: 19.3.1
-      tilia: 6.0.4
+      tilia: 6.0.5
 
   '@types/chai@5.2.3':
     dependencies:
@@ -1889,7 +1889,7 @@ snapshots:
     optionalDependencies:
       rescript: 12.3.1
 
-  tilia@6.0.4: {}
+  tilia@6.0.5: {}
 
   tinybench@2.9.0: {}
 

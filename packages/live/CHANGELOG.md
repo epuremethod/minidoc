@@ -2,7 +2,7 @@
 
 @minidoc/live. It shares its version with @minidoc/cli and @minidoc/blocks.
 
-- Unreleased
+- 2026-12-06 **0.2.0**
   - Add the first release of `@minidoc/live`.
   - Add `Live.read`: it reads a block's source into a value, and keeps minidoc's reason when it refuses it.
   - Add `Live.Drawing`: it draws a block in React, with the DOM of the HTML that `@minidoc/blocks` writes. A refused source keeps its last good drawing.

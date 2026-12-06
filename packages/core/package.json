@@ -41,12 +41,12 @@
     "live": "rescript build && (rescript watch & node --watch-path=src src/cli.mjs croquis)"
   },
   "dependencies": {
-    "@epure/editor": "^0.1.1",
+    "@epure/editor": "^0.1.2",
     "@epure/text": "^0.1.1",
     "@minidoc/blocks": "workspace:^",
     "@minidoc/live": "workspace:^",
     "@rescript/runtime": "12.3.1",
-    "@tilia/react": "6.0.4",
+    "@tilia/react": "6.0.5",
     "esbuild": "^0.28.1",
     "linkedom": "^0.18.15",
     "marked": "^18.0.7",
@@ -54,7 +54,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sury": "11.1.0",
-    "tilia": "^6.0.4",
+    "tilia": "^6.0.5",
     "ws": "^8.22.2",
     "yaml": "^2.8.0"
   },

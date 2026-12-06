@@ -29,7 +29,9 @@ from a copy of `@minidoc/blocks/themes/soft.css`, which sets them all; the
 [contract](https://minidoc.dev/blocks.html#contracts) says what each one
 gives. A coloured text in a drawing mixes its hue toward `--blocks-ink`
 by `--drawing-ink-amount`, 80% when a theme does not set it; a fill or
-an edge mixes toward `--blocks-surface`.
+an edge mixes toward `--blocks-surface`. A note of any kind,
+`::: note idea`, draws in `--blocks-ink`: a site gives it a tone in its
+CSS, `.callout--idea { --tone: var(--hue-yellow); }`.
 
 Each colour of a theme is `light-dark(<light>, <dark>)`: the browser
 picks one from the page's `color-scheme`. A page that declares

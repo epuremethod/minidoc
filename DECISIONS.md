@@ -1811,3 +1811,23 @@ package. `minidoc`, with no scope, is taken on npm.
 
 Costs: lear, release and vs/gdos change their dependency. The 20 projects
 on `old-minidoc` keep its `@minidoc/core` until they move to the croquis.
+
+## 2026-12-06: `::: note` takes any kind after it
+
+Every callout is a note. The words after `note` are its kind, and a writer
+picks any word: `::: note idea` shows "Idea", with the class
+`callout--idea`. The kind ends at the author in double quotes, at the
+first word that starts with a digit, and at `#name`, `<url>` and
+`annexe`. A kind that the blocks or the site name is that callout:
+`::: note settled` is `::: settled`. Any other kind draws in
+`--blocks-ink`, as a site's own callout does. No variable is new. The
+common kinds stay as short forms, so no page changes. This changes the
+entry of 2026-11-16: `<meta name="callout">` now gives a short form or a
+label of the site's own, and a writer no longer needs it to use a kind.
+
+Refused: any unknown word after `:::` as a callout. A typo in the name of
+a drawing, `::: sequnce`, then shows as a callout, not as an error.
+`note` says that the writer wants a callout.
+
+Costs: a typo in a kind, `::: note proposd`, shows as a note of its own
+kind, with no error.

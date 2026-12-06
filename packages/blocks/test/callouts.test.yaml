@@ -189,11 +189,11 @@ examples:
 
   - scenario: a note of any kind is named as a quote is
     before: |-
-      ::: note idea #synth
+      ::: note idea "Modular synth" #synth
       A modular synth on the surface.
       :::
     after: |-
-      callout idea "Idea" anchor "synth"
+      callout idea "Idea" author "Modular synth" anchor "synth"
         | A modular synth on the surface.
 
   - scenario: a note with only a date has no kind

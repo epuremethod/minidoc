@@ -173,6 +173,31 @@ let by = (name, info, line) =>
   | Some(m) => (Sequence.capture(m, 0), Sequence.capture(m, 1))
   }
 
+/**
+ * The kind at the head of a note's info, and the rest of the info. The kind
+ * is the words before the author in double quotes, before the first word
+ * that starts with a digit, and before `#name`, `<url>` and `annexe`.
+ */
+let kindTail = (info: string) => {
+  let words = info->String.trim->String.splitByRegExp(/\s+/)->Array.keepSome->Array.filter(w => w != "")
+  let ends = (word: string) => word == "annexe" || RegExp.test(/^["#<0-9]/, word)
+  let stop = words->Array.findIndex(ends)
+  let stop = stop == -1 ? words->Array.length : stop
+  (
+    words->Array.slice(~start=0, ~end=stop)->Array.join(" "),
+    words->Array.slice(~start=stop, ~end=words->Array.length)->Array.join(" "),
+  )
+}
+
+/** The class of a kind: `accepted risk` is `accepted-risk`, `décision` is `decision`. */
+let slug: string => string = %raw(`(kind) => kind
+  .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")`)
+
+/** The label of a kind that no one names: the kind with a capital. */
+let capital = (kind: string) =>
+  String.toUpperCase(String.slice(kind, ~start=0, ~end=1)) ++ String.slice(kind, ~start=1)
+
 /** A quote's or callout's info: its author, its date, its source, its name, and whether it goes to the annexe. */
 let named = (page, name, info, line) => {
   let at = Int.toString(line)
@@ -313,6 +338,16 @@ let rec readIn = (ctx, page, source, offset) =>
             )
           }
         )
+      | "note" =>
+        // A note takes any kind after it: a kind that the blocks or the
+        // site name is that callout, any other draws with its own label.
+        let (kind, rest) = kindTail(info)
+        let (name, label) = switch slug(kind) {
+        | "" => ("note", ctx.callouts->Dict.get("note")->Option.getOr("Note"))
+        | name => (name, ctx.callouts->Dict.get(name)->Option.getOr(capital(kind)))
+        }
+        let (author, date, url, anchor, annexe) = named(page, name, rest, line)
+        Callout({name, label, author, date, url, anchor, annexe, children: inner()})
       | _ =>
         switch ctx.callouts->Dict.get(name) {
         | Some(label) =>
