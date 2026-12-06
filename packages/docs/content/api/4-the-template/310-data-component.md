@@ -36,4 +36,4 @@ summary: An element of the template that a component draws, with data-file for t
 - In `minidoc live` and `minidoc dev`, a change of a file that a
   component reads reloads every open page.
 
-Guide: [Their own words](./index.html#their-own-words).
+Guide: [Add what is missing](./index.html#add-what-is-missing).

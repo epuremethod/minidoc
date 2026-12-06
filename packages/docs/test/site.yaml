@@ -1,7 +1,7 @@
-# The four pages of minidoc.dev, as the first minidoc built them on
+# The pages of minidoc.dev, as the first minidoc built them on
 # 2026-11-26: the title and every id of each page. test/site.test.mjs
 # checks that the build of the croquis keeps them, so that each old link
-# lands.
+# lands. The Live page is gone: it was history.
 pages:
   index.html:
     title: Guide — minidoc
@@ -319,52 +319,3 @@ pages:
       - errors-an-unknown-block-fails-and-names-its-line
       - errors-a-block-left-open-fails-and-names-the-line-that-opens-it
       - errors-a-close-with-fewer-colons-than-its-opening-fails
-  live.html:
-    title: Live — minidoc
-    ids:
-      - two-renders
-      - sequence-tip
-      - sequence-cross
-      - one-editor
-      - gently
-      - level-0-a-folder
-      - level-1-index-html
-      - level-2-components
-      - the-croquis
-      - step-2-the-sync
-      - step-3-index-html
-      - step-4-images
-      - step-5-components
-      - what-tilia-s-and-radif-s-websites-need
-      - step-6-a-page-of-several-files
-      - the-changelog-in-a-folder
-      - step-7-a-template-for-each-kind-of-page
-      - step-8-code-in-colours
-      - step-9-the-build
-      - step-10-styles-css
-      - files
-      - sync
-      - a-page
-      - sections-and-their-titles
-      - site
-      - which-files-are-pages
-      - the-menu-and-the-current-page
-      - a-layout-for-each-kind-of-page
-      - all-layouts-are-react
-      - state
-      - model-any
-      - four-layers
-      - the-editor-and-the-state
-      - derived
-      - what-goes
-      - open
-      - reports
-      - what-works-today
-      - proposed-groups-in-a-grid
-      - proposed-a-count-in-a-chip
-      - proposed-a-marked-record
-      - proposed-an-id-on-each-record
-      - proposed-cards
-      - proposed-details
-      - not-proposed
-      - faults-found-on-the-way

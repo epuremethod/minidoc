@@ -21,6 +21,12 @@ summary: The folder of the images that the pages show.
   no title has no caption.
 - In `minidoc live`, a pasted image goes into `images/`, named after the
   file it is pasted in: `images/notes-1.png` for `notes.md`.
+- A pasted image has no text: `![](images/notes-1.png)`. Its pane opens
+  at once, with the focus on its text field. Type the text, or press
+  Escape.
+- The pane of an image holds its text, its caption and its name.
+- The editor takes a pasted image only. It refuses an image that is
+  dropped on the page.
 - In `minidoc live`, a new name for an image moves the file and changes
   every page that links it. A name that another image has is refused:
   `images/cover.png is already an image of the folder`.

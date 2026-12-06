@@ -24,6 +24,8 @@ moved: [api.html#reference, api.html#escape]
   what the template wrote.
 - In `minidoc live`, a value changed in the frontmatter drawer shows at
   once.
+- In `minidoc live`, an element outside the `<article>` keeps its last
+  value when its key leaves the frontmatter, until the page loads again.
 
 #### Example
 

@@ -19,6 +19,15 @@ minidoc build -o <out> [folder] [folders...]
 - A built page is plain HTML: no editor, no React, no socket. Each
   component is drawn once, as plain HTML.
 - Each heading takes its slug as its `id`. Each section takes its slug.
+- A heading's slug is GitHub's: lower case, with a hyphen for each space.
+  It keeps the letters with accents, and drops the signs:
+  `## Step 10: styles.css` is `step-10-stylescss`.
+- A slug is unique on the page. A second heading with the same slug takes
+  `-1`, the third `-2`.
+- The first heading of a section takes no `id`: the section's element
+  holds the slug.
+- Only `#`, `##` and `###` headings take an `id`. A `####` heading has
+  none.
 - The build copies each file that the site uses to its place, and no
   other: see [used files](#used-files).
 - The build writes minidoc's stylesheets and the viewer into

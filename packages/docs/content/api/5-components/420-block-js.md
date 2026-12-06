@@ -23,6 +23,11 @@ export default (info, body, { read }) => {
 - `read(path)` gives the text of a file, by its path from the markdown
   file that holds the block. It gives `undefined` when there is no such
   file.
+- `read` reads one file. It cannot list a folder.
+- The block runs in Node and in the page. A block that imports `fs`, or
+  another module of Node, does not build. Read the files through `read`.
+- A block is a `:::` block only. A file of `components/` adds no syntax
+  inside a line. A code fence, such as ```` ```score ````, stays code.
 - minidoc puts the HTML in the page as it is.
 - A block that throws shows `::: <name>: <message>` in its place, as
   `::: broken: the data is missing`. The rest of the page draws. A throw
@@ -50,4 +55,4 @@ export default (info, body, { read }) => {
 
 With three lines in `data/list.yaml`, the page shows "3 items".
 
-Guide: [Their own words](./index.html#their-own-words).
+Guide: [Add what is missing](./index.html#add-what-is-missing).

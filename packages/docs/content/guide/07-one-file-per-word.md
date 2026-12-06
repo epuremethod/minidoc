@@ -1,6 +1,6 @@
 ---
-title: One file per word
-slug: one-file-per-word
+title: Multiple files
+slug: multiple-files
 desc: A folder of markdown files is a site. The number of a file orders
   the menu and is not in the address. `index.md` is the home page, `nav`
   names a page in the menu, `menu false` keeps it out, and `template`
@@ -20,7 +20,7 @@ Claudine proposes one file for each word. "Then I read the one that
 moved," Adèle says.
 :::
 
-### A folder of pages
+### Many pages in one folder
 
 Each `.md` file of the folder is a page, at any depth. Claudine adds a
 folder of words:
@@ -41,7 +41,7 @@ minidoc needs nothing more. The pages are in the menu, in the order of
 their paths. Each page in a folder keeps the folder in its address:
 `words/03-exercise.md` is the page `words/exercise.html`.
 
-### A number that orders
+### Sorting
 
 A course holds concepts, and a concept holds exercises. The menu shows
 that order. A number at the start of a file name orders the menu. It is
@@ -59,7 +59,7 @@ stays, and a link to it still lands. Two files with one address are
 refused: the [addresses](./api.html#addresses) entry gives the rule, and
 [chapter 12](#when-claudine-gets-it-wrong) shows the message.
 
-### The home page
+### Home page
 
 `index.md` is the home page: the page `index.html`. It comes first in its
 folder:
@@ -68,7 +68,7 @@ folder:
 docs/index.md
 :::
 
-### A name for the menu
+### Menus
 
 The menu shows the title of each page: its first heading. A long title
 makes a long menu. `nav` in the frontmatter gives the page a shorter name

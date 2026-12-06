@@ -1,6 +1,6 @@
 ---
-title: A drawing, not a paragraph
-slug: a-drawing-not-a-paragraph
+title: Drawings and blocks
+slug: drawings-and-blocks
 desc: A `:::` block is text in the file and a drawing on the page. A state
   machine shows the life of an exercise, a grid the needs. The source of a
   block opens in a side panel.
@@ -17,7 +17,7 @@ Adèle reads it twice and draws it on a piece of paper. "Can you draw it
 for me?" she asks. Claudine cannot draw. She writes text.
 :::
 
-### Text that draws
+### Drawing definitions
 
 Claudine does not need to draw. She writes a block: a few lines of text
 between a line that opens with `:::` and a line of `:::` alone. minidoc
@@ -28,7 +28,7 @@ reads and writes as any other line.
 docs/needs.md
 :::
 
-### A state machine
+### Example: a state machine
 
 A `::: states` block draws steps and the moves between them. Its first
 lines are a grid: each word is a box, and a dot leaves a cell empty. The
@@ -65,7 +65,7 @@ redo -> tried  {tries again}
 Without a block, the lines are still text. They read well on GitHub and
 in the terminal.
 
-### A grid
+### Other example: a grid
 
 A `::: grid` shows records in a grid. The line in quotes is its shape,
 as CSS writes a grid: each word is an area of a record. After the `/`,

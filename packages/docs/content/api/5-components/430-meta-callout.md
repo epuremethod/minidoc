@@ -34,4 +34,4 @@ Anyone with the link can read this page.
 :::
 ```
 
-Guide: [Their own words](./index.html#their-own-words).
+Guide: [Add what is missing](./index.html#add-what-is-missing).

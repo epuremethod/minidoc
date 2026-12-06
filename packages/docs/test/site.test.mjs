@@ -1,5 +1,5 @@
-// minidoc's site, as the croquis builds it from `content/`: the same four
-// pages as the first minidoc built, at the same addresses. `site.yaml`
+// minidoc's site, as the croquis builds it from `content/`: the pages that
+// the first minidoc built, at the same addresses. `site.yaml`
 // holds the title and the ids of each page of that last build. Run after
 // `pnpm build`.
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const { pages } = parse(readFileSync(here("site.yaml"), "utf8"));
 const html = (name) => readFileSync(dist + name, "utf8");
 const ids = (text) => new Set([...text.matchAll(/ id="([^"]*)"/g)].map((found) => found[1]));
 
-test("the four pages keep their titles", () => {
+test("each page keeps its title", () => {
   for (const [name, page] of Object.entries(pages)) {
     assert.equal(/<title>([^<]*)<\/title>/.exec(html(name))?.[1], page.title, name);
   }

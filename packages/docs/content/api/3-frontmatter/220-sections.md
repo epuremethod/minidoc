@@ -36,6 +36,8 @@ sections:
   [`index.html`](#index-html).
 - In `minidoc live`, each section is the editor of its own file. A new
   file that a glob names shows in its place.
+- In `minidoc live`, the arrow keys do not move the caret from one section
+  to the next. Click in the next section.
 
 #### Example
 

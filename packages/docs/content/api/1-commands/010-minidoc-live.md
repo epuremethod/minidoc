@@ -26,8 +26,33 @@ minidoc [live] [folder] [folders...]
 - minidoc saves an edit to its file 300 ms after the last key.
 - Another program can change a file at the same time. The open page takes
   the new text, and keeps what the person typed.
+- The two texts merge block by block. A block that one side changed takes
+  that side's text. In a block that both sides changed, the words merge.
+  When the two changes touch the same words, the person's block stays.
+- A block stays the same block when it keeps at least half of its words.
+  Else the merge takes it as a new block.
+- The frontmatter merges key by key. On a key that both sides changed, the
+  person's value stays.
+- minidoc writes an edited block in the editor's spelling: `_word_` for
+  `*word*`. Each other block keeps its bytes.
 - A drawer shows the frontmatter of a file. A block's source opens in a
   side panel.
+- The side panel is 28rem wide. Its grip moves it, and its left edge
+  changes its width. A double click on the grip puts it back at the right.
+- The browser keeps the place and the width of the panel for the site,
+  after a reload too.
+- The panel grows with the source, up to the height of the window. A
+  longer source scrolls in the panel.
+- In a window narrower than 900px, the panel is at the bottom, at full
+  width, with no grip.
+- While the page is read, the panel does not show.
+- While the page is edited, a caret in a link shows the link's card in the
+  side panel: its address, and the buttons Open, Edit and Remove.
+- Open on a link to a heading of the page scrolls to the heading. Open on
+  another page of the site waits until each file of the page is saved,
+  then opens that page in the same tab. Open on another site opens a new
+  tab.
+- While the page is read, a link shows no card. A click follows the link.
 - A pasted image goes into `images/`, named after the file it is pasted in:
   `images/notes-1.png` for `notes.md`, then the next free number.
 - A new name for an image, in its panel, moves the file and changes every
@@ -69,9 +94,12 @@ cd docs
 minidoc
 ```
 
-The installer puts minidoc in `~/.minidoc`, with its own Node when the
-computer has none, and adds `~/.minidoc/bin` to the `PATH`. A project
-that keeps its tools in `package.json` runs `npm install -D @minidoc/cli`,
-then `npx minidoc`.
+The installer runs on macOS and Linux. It puts minidoc in `~/.minidoc`,
+and adds `~/.minidoc/bin` to the `PATH` of the shell, once. With no Node
+22 or later on the computer, it downloads Node into `~/.minidoc/node`, and
+checks its checksum. The same line again installs the last version.
+
+A project that keeps its tools in `package.json` runs
+`npm install -D @minidoc/cli`, then `npx minidoc`.
 
 Guide: [The first need](./index.html#the-first-need).

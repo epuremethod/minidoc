@@ -49,4 +49,4 @@ export default function Count({ page, pages }) {
   build is refused.
 - The build does not copy `components/`.
 
-Guide: [Their own words](./index.html#their-own-words).
+Guide: [Add what is missing](./index.html#add-what-is-missing).

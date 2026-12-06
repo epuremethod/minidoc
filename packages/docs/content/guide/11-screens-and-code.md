@@ -40,12 +40,6 @@ text of the image for a reader who cannot see it. The page shows:
 
 ![The home of a course](images/course-home.webp "The home of the course edo: its goals, its concepts and what to do next")
 
-Claudine adds two more screens to the page, the same way:
-
-![The sections of a course](images/course-sections.webp "The sections of the course edo, each with its concepts")
-
-![An exercise](images/course-exercise.webp "An exercise: its statement, and the board where the student writes the proof")
-
 A page in a sub-folder names the image the same way, from the folder:
 minidoc writes the right path. [`images/`](./api.html#images) gives the
 kinds of image that minidoc reads.
@@ -91,11 +85,19 @@ other block.
 ### Footnotes and marks
 
 `[^edo]` is a footnote. The page shows its number, and the note at the
-place of its definition, with a link back.
+place of its definition, with a link back. A paragraph that starts with
+`[^edo]: ` is the definition. The numbers follow the order of the first
+reference to each note. A reference with no definition stays text, and a
+definition that no reference names shows no number. In `minidoc live`,
+the editor shows `[^edo]` while the caret touches the number.
 
 A code span whose text starts with an exclamation mark and a space is a
 mark: `` `! ask a teacher` `` shows "ask a teacher", marked. Claudine
 marks what she does not know. Adèle sees the marks from afar, and asks.
+The page does not show the exclamation mark and the space. While the
+caret is in the mark, the editor shows them. A word between the
+exclamation mark and the space names the mark: `` `!blue ask` `` draws
+`<code class="code--mark code--mark-blue">ask</code>`.
 
 ::: story
 Adèle reads the type in ReScript. The next developer of léa reads it in

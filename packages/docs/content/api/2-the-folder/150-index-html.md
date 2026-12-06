@@ -62,6 +62,17 @@ summary: The template of the site, in plain HTML, whose article holds each page.
   one example. The reader sees one language at a time, and picks it.
 - A code pair with no label is refused:
   `index.html names the code pair "typescript" with no label`.
+- Each word of a code block is a `<span>` with Prism's classes, such as
+  `token keyword`. minidoc's style colours them with the `--code-*`
+  variables. A template of its own colours them in its stylesheet.
+- Each `<pre>` of a pair takes `data-pair` with the two labels:
+  `data-pair="TS RES"`.
+- `<html>` takes `data-code` with the language that the reader sees. It
+  starts on the first language of the pair.
+- A built page with a pair holds the switch in its head:
+  `<script id="minidoc-code">` and `<style id="minidoc-code">`. The script
+  sets `data-code` before the page paints. A page with no pair has
+  neither.
 - [`<meta name="callout">`](#meta-callout) adds a callout of the site.
 - When no element has `data-blocks-theme`, `<html>` takes
   `data-blocks-theme="soft"`. For another theme, set the attribute and
@@ -69,7 +80,11 @@ summary: The template of the site, in plain HTML, whose article holds each page.
 - In `minidoc dev` and the build, each page loads
   `__minidoc/viewer.js`: a click on a drawing opens it full screen. A
   template that has a `<script src=".../viewer.js">` keeps its own tag. Its
-  `data-select` names the blocks that open.
+  `data-select` names the blocks that open, as a CSS selector. The default
+  is `.sequence, .states, .model`. `data-select="none"` opens no block.
+- In `minidoc live`, a quote or a `:::` block in the article takes its
+  line height from `--minidoc-leading`. minidoc's style sets it to
+  `--leading`. A template of its own can set it on `article`.
 - A change of `index.html` reloads every open page.
 
 Guide: [Make it a website](./index.html#make-it-a-website).

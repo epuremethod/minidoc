@@ -80,17 +80,88 @@ nav a[aria-current="page"] {
   border-radius: 999px;
 }
 
+/* Three columns: the menu, the page, and a column for the open
+   questions and the headings. */
+body {
+  grid-template-columns: 11rem minmax(0, 38rem) 14rem;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 2.5rem;
+}
+
+nav { grid-column: 1; grid-row: 2 / span 2; }
+article, .word, body > footer { grid-column: 2; }
+article { grid-row: 2 / span 2; align-self: start; }
+
+/* The open questions: a sticky note, a bit crooked. */
+.open {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: start;
+  padding: .9rem 1.1rem;
+  background: #ffe94d;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--ink);
+  transform: rotate(1.5deg);
+  font-size: .9rem;
+}
+
+.open::before {
+  content: "Still open";
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.open ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+.open li { margin-bottom: .4rem; }
+.open a { color: var(--ink); font-weight: 700; text-decoration: underline 3px var(--accent); }
+
+/* The headings of the page, under the note. */
+.on-this-page {
+  grid-column: 3;
+  grid-row: 3;
+  align-self: start;
+  margin-top: 2rem;
+  font-size: .85rem;
+}
+
+.on-this-page::before { content: "On this page"; color: var(--muted); font-weight: 700; }
+.on-this-page ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+.on-this-page a { color: var(--ink); }
+
 /* The line under a word, in the column of the page. */
 .word {
-  grid-column: -2;
   color: var(--muted);
   font-style: italic;
 }
 
+/* A decision is a purple stamp. */
 .callout--decision {
   --tone: var(--hue-purple);
+  background: #f1e6ff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* The version of the app, as a badge. */
+.version {
+  display: inline-block;
+  padding: .2rem .9rem;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 999px;
 }
 
 .version code {
-  font-weight: 600;
+  background: none;
+  color: #ffe94d;
+  font-weight: 700;
+}
+
+/* On a phone: one column. */
+@media (max-width: 860px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  nav, article, .open, .on-this-page, .word, body > footer { grid-column: 1; grid-row: auto; }
 }

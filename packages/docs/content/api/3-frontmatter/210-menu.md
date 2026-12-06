@@ -15,6 +15,7 @@ menu: false
 - Only the value `false` has an effect. `menu: "false"`, a text, does not.
 - The [`menu`](#minidoc-components) has no link to the page.
 - The pager steps over the page.
+- The page itself shows no pager: it has no place in the menu's order.
 - The page is still written, and its address still works.
 - [`llms.txt`](#llms-txt) still lists the page.
 - A component still gets the page in `pages`, with `front.menu` set to

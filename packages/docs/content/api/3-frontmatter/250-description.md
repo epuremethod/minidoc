@@ -17,6 +17,8 @@ description: The story of tilia, in thirteen chapters.
   `<meta name="description" data-front="description">`. The tag takes the
   value as its `content`.
 - A page with no `description` loses that tag.
+- In `minidoc live`, a page that has no `description` when it loads has no
+  tag. A description typed then shows after a reload.
 - A template of the folder shows it where it names it with
   [`data-front`](#data-front).
 - The value is a text or a number.

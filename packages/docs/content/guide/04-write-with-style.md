@@ -25,7 +25,7 @@ needs, with no style of Adèle's:
 
 ![The page of needs in minidoc's plain style](images/guide-style-before.webp "The page of needs, with minidoc's default style")
 
-### A file of rules
+### Styles
 
 A file `styles.css` at the top of the folder changes the style. minidoc
 loads it in every page, after its own style, so its rules win. Adèle
@@ -38,10 +38,10 @@ docs/styles.css
 Save the file. In `minidoc live`, each open page takes the new style at
 once. No build step runs.
 
-### The variables
+### Variables
 
 minidoc's style reads a few variables, such as `--page`, `--ink`,
-`--accent` and `--sans`. One line in `:root` changes a colour or the
+`--accent` and `--sans`. One line in `:root` changes a color or the
 font on every page. The [API entry of `styles.css`](./api.html#styles-css)
 lists them all.
 
@@ -49,17 +49,17 @@ The rules after `:root` are plain CSS: squared paper on the body, a sheet
 with a hard shadow for the page, a highlighter under the headings, and a
 sticker on the current page of the menu.
 
-### The colours of the drawings
+### Drawing colors
 
-The drawings of [chapter 6](#a-drawing-not-a-paragraph) take their colours
-from a theme of `@minidoc/blocks`. A colour of a drawing, such as `color
+The drawings of [chapter 6](#a-drawing-not-a-paragraph) take their
+colors from a theme of `@minidoc/blocks`. A color of a drawing, such as `color
 green`, is a hue of the theme's palette: `--hue-green`. Eight hues make
 the palette: grey, red, orange, yellow, green, teal, blue and purple.
-Adèle sets two of them now, so the drawings take léa's colours.
+Adèle sets two of them now, so the drawings take léa's colors.
 
-`light-dark()` gives one colour on a light page, and one on a dark page.
+`light-dark()` gives one color on a light page, and one on a dark page.
 
-### The page
+### Example
 
 ![The page of needs in léa's notebook style](images/guide-style-after.webp "The same page, with léa's styles.css")
 

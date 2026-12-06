@@ -75,7 +75,13 @@ belong to it, until the next band. Records before the first band belong
 to no group. A group with no name, or with no record, is refused. A
 `model` table groups its properties with the same line.
 
-Each record has an `id`: the slug of its name, as a heading of the page
-has, with no accents. `[Quill](#editeur-de-texte-quill-1)` leads to the
-record named `Éditeur de texte Quill 1`. A name used twice in one grid
-takes `-2` for its second record.
+Each record has an `id`: the slug of its name, in lower case, with no
+accents, and a hyphen for each run of other signs. This slug is not the
+slug of a heading of the page, which keeps its accents.
+`[Quill](#editeur-de-texte-quill-1)` leads to the record named
+`Éditeur de texte Quill 1`. A name used twice in one grid takes `-2` for
+its second record.
+
+minidoc does not compare a record's `id` with the ids of the headings. A
+record and a heading with the same slug give the page two elements with
+one `id`. Give the record another name.

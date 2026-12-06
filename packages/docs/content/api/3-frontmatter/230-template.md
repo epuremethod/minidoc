@@ -23,5 +23,7 @@ template: api
   `api.md names the template "apu", which no element of index.html names`.
 - Each kind keeps one `<article>`, and one `<section>` frame at most.
 - The key of a section does not change the page's kind.
+- In `minidoc live`, a page whose `template` changes loads again, in its
+  new kind.
 
 Guide: [One file per word](./index.html#one-file-per-word).

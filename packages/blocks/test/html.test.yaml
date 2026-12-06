@@ -22,6 +22,16 @@ examples:
       <p>We keep the punched cards.</p>
       </div><p class="callout__by">— <cite>Ada Lovelace</cite>, <span class="callout__date">1843</span></p></aside>
 
+  - scenario: a note of any kind takes its kind's class, and draws in ink
+    before: |-
+      ::: note accepted risk
+      The cache may serve a stale page for a minute.
+      :::
+    after: |-
+      <aside class="callout callout--accepted-risk" aria-label="Accepted risk"><p class="callout__label">Accepted risk</p><div class="callout__body">
+      <p>The cache may serve a stale page for a minute.</p>
+      </div></aside>
+
   - scenario: a comment has no label, and its author and date head it on one line
     before: |-
       ::: comment "GB" 12.11

@@ -130,6 +130,81 @@ examples:
       callout risk "Accepted risk"
         | The cache may serve a stale page for a minute.
 
+  - scenario: a note takes any kind after it, and shows the kind as its label
+    before: |-
+      ::: note idea
+      A modular synth on the surface.
+      :::
+    after: |-
+      callout idea "Idea"
+        | A modular synth on the surface.
+
+  - scenario: a kind of several words ends at the author, and the date follows
+    before: |-
+      ::: note accepted risk "Ada Lovelace" 1843
+      The cache may serve a stale page for a minute.
+      :::
+    after: |-
+      callout accepted-risk "Accepted risk" author "Ada Lovelace" date "1843"
+        | The cache may serve a stale page for a minute.
+
+  - scenario: a kind ends at the first word that starts with a digit, which is the date
+    before: |-
+      ::: note to do 2026-12-06
+      Write the fixtures.
+      :::
+    after: |-
+      callout to-do "To do" date "2026-12-06"
+        | Write the fixtures.
+
+  - scenario: a note of a common kind is that callout
+    before: |-
+      ::: note settled 2026-10-12
+      We keep the format.
+      :::
+    after: |-
+      callout settled "Settled" date "2026-10-12"
+        | We keep the format.
+
+  - scenario: a note of a project's kind takes the project's label
+    options:
+      callouts:
+        risk: Accepted risk
+    before: |-
+      ::: note risk
+      The cache may serve a stale page for a minute.
+      :::
+    after: |-
+      callout risk "Accepted risk"
+        | The cache may serve a stale page for a minute.
+
+  - scenario: a kind with an accent keeps it in its label, and its class is a slug
+    before: |-
+      ::: note décision
+      Le contrôle passe avant l'envoi.
+      :::
+    after: |-
+      callout decision "Décision"
+        | Le contrôle passe avant l'envoi.
+
+  - scenario: a note of any kind is named as a quote is
+    before: |-
+      ::: note idea #synth
+      A modular synth on the surface.
+      :::
+    after: |-
+      callout idea "Idea" anchor "synth"
+        | A modular synth on the surface.
+
+  - scenario: a note with only a date has no kind
+    before: |-
+      ::: note 2026-12-06
+      Keep each page short.
+      :::
+    after: |-
+      callout note "Note" date "2026-12-06"
+        | Keep each page short.
+
   - scenario: a callout is named as a quote is
     before: |-
       ::: rejected "Ada Lovelace" 1843 #cards annexe
