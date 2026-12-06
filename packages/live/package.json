@@ -64,10 +64,10 @@
     "tilia": "^6.0.5"
   },
   "devDependencies": {
-    "@epure/text": "link:../../../epure/editor/packages/text",
+    "@epure/text": "link:../../../epure/text",
     "@epure/vitest": "^1.1.0",
     "@rescript/react": "0.15.0",
-    "@epure/editor": "link:../../../epure/editor/packages/editor",
+    "@epure/editor": "link:../../../epure/editor",
     "@tilia/react": "6.0.5",
     "@types/node": "^24.0.3",
     "@types/react": "^19.2.0",

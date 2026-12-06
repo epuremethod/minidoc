@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@epure/text': link:../epure/editor/packages/text
-  '@epure/editor': link:../epure/editor/packages/editor
+  '@epure/text': link:../epure/text
+  '@epure/editor': link:../epure/editor
 
 importers:
 
@@ -55,11 +55,11 @@ importers:
   packages/core:
     dependencies:
       '@epure/editor':
-        specifier: link:../../../epure/editor/packages/editor
-        version: link:../../../epure/editor/packages/editor
+        specifier: link:../../../epure/editor
+        version: link:../../../epure/editor
       '@epure/text':
-        specifier: link:../../../epure/editor/packages/text
-        version: link:../../../epure/editor/packages/text
+        specifier: link:../../../epure/text
+        version: link:../../../epure/text
       '@minidoc/blocks':
         specifier: workspace:^
         version: link:../blocks
@@ -165,11 +165,11 @@ importers:
   packages/live:
     dependencies:
       '@epure/editor':
-        specifier: link:../../../epure/editor/packages/editor
-        version: link:../../../epure/editor/packages/editor
+        specifier: link:../../../epure/editor
+        version: link:../../../epure/editor
       '@epure/text':
-        specifier: link:../../../epure/editor/packages/text
-        version: link:../../../epure/editor/packages/text
+        specifier: link:../../../epure/text
+        version: link:../../../epure/text
       '@minidoc/blocks':
         specifier: workspace:^
         version: link:../blocks

@@ -11,5 +11,5 @@ minimumReleaseAgeExclude:
 # The editor packages come from the local editor checkout while we work. The
 # overrides hold in the workspace only: a tarball keeps the npm range.
 overrides:
-  "@epure/text": "link:../epure/editor/packages/text"
-  "@epure/editor": "link:../epure/editor/packages/editor"
+  "@epure/text": "link:../epure/text"
+  "@epure/editor": "link:../epure/editor"
