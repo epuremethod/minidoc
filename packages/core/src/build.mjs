@@ -92,24 +92,15 @@ export async function build(folders, out, { from = process.cwd() } = {}) {
   ]);
   const builtin = await readFile(join(here, "template.html"), "utf8");
   // A block of the site names the files it reads only as it draws: the
-  // build learns them, reads them, and draws again with them.
+  // build learns them, reads them, and draws again with them, until no
+  // block asks for a new file.
   const learned = new Set();
-  const draw = () => {
-    const asked = new Set();
-    Site.asking.contents = (path) => asked.add(path);
-    try {
-      return { pages: Render.folder(texts, builtin, false, components, true, ownBlocks), asked };
-    } finally {
-      Site.asking.contents = undefined;
-    }
+  const fresh = (path) => {
+    if (learned.has(path) || texts[path] !== undefined) return false;
+    learned.add(path);
+    return true;
   };
-  let { pages, asked } = draw();
-  const fresh = [...asked].filter((path) => !learned.has(path) && texts[path] === undefined);
-  if (fresh.length > 0) {
-    fresh.forEach((path) => learned.add(path));
-    await learn(fresh);
-    pages = draw().pages;
-  }
+  const pages = await Site.learning(() => Render.folder(texts, builtin, false, components, true, ownBlocks), fresh, learn);
   if (pages.TAG === "Error") throw new Error(pages._0);
   const site = Site.read(texts);
   if (site.TAG === "Error") throw new Error(site._0);

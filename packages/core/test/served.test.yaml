@@ -156,6 +156,25 @@ examples:
     asks:
       notes.txt: { status: 200, has: plain notes }
 
+  - scenario: a change of a file that a block learns in a later round gives the page its new text
+    source:
+      index.md: "# Home"
+      a.md: "# A\n\n::: world data/spec.yaml\n:::"
+      data/spec.yaml: "world: worlds/two.yaml"
+      data/worlds/two.yaml: two domains
+      components/world.block.js: |-
+        export default (info, body, { read }) => {
+          const name = read(info.trim()).split(": ")[1];
+          return `<p class="world">${read(`data/${name}`)}</p>`;
+        };
+    home: { status: 200, title: Home }
+    before:
+      a.html: { status: 200, has: <p class="world">two domains</p> }
+    changes:
+      data/worlds/two.yaml: three domains
+    asks:
+      a.html: { status: 200, has: <p class="world">three domains</p> }
+
   - scenario: a page of HTML that a frame shows is served
     source:
       index.md: "# Home\n\n::: frame phone screens/home.html\nThe home screen.\n:::"

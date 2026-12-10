@@ -24,6 +24,11 @@ export default (info, body, { read }) => {
   file that holds the block. It gives `undefined` when there is no such
   file.
 - `read` reads one file. It cannot list a folder.
+- A block can read a file that another file names. minidoc reads each
+  new file and draws the block again. minidoc stops when the block asks
+  for no new file.
+- After 10 rounds, minidoc stops with an error:
+  `the blocks still ask for new files after 10 rounds, such as data/11.txt`.
 - The block runs in Node and in the page. A block that imports `fs`, or
   another module of Node, does not build. Read the files through `read`.
 - A block is a `:::` block only. A file of `components/` adds no syntax

@@ -394,6 +394,46 @@ let lookup = (site: t, path: string) =>
 */
 let asking: ref<option<string => unit>> = ref(None)
 
+/** The most rounds of new files that minidoc reads for the blocks, before it stops. */
+let rounds = 10
+
+/**
+ Draws with `draw` until no block asks for a new file. After each draw,
+ `learn` reads the asked paths that `fresh` keeps, and `draw` runs again
+ with them: a block may read a file whose path another file gives.
+*/
+let learning = async (
+  draw: unit => 'drawn,
+  ~fresh: string => bool,
+  ~learn: array<string> => promise<unit>,
+): 'drawn => {
+  let heard = () => {
+    let asked = Set.make()
+    asking := Some(path => asked->Set.add(path))
+    let drawn = try draw() catch {
+    | error =>
+      asking := None
+      throw(error)
+    }
+    asking := None
+    (drawn, asked->Set.values->Array.fromIterator->Array.filter(fresh))
+  }
+  let rec round = async count => {
+    let (drawn, paths) = heard()
+    if paths->Array.length == 0 {
+      drawn
+    } else if count == rounds {
+      JsError.throwWithMessage(
+        `the blocks still ask for new files after ${rounds->Int.toString} rounds, such as ${paths->Array.getUnsafe(0)}`,
+      )
+    } else {
+      await learn(paths)
+      await round(count + 1)
+    }
+  }
+  await round(0)
+}
+
 /** The blocks' `read` for the file `from`: a path relative to it. */
 let reader = (site: t, ~from: string) => (path: string, _: MinidocBlocks.Blocks.rendered) => {
   let resolved = resolve(~from, path)

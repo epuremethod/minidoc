@@ -2,6 +2,9 @@
 
 @minidoc/cli, @minidoc/blocks and @minidoc/live. The three packages share one version.
 
+- 2026-12-10 **0.2.1**
+  - Add chained reads: a block can read a file that another file names.
+
 - 2026-12-06 **0.2.0**
   - Change `@epure/minidoc` to `@minidoc/cli`, `@minidoc/blocks` and `@minidoc/live`. **Breaking**
   - Change minidoc to a folder of markdown files, with no config. **Breaking**

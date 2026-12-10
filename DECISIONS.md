@@ -1831,3 +1831,18 @@ a drawing, `::: sequnce`, then shows as a callout, not as an error.
 
 Costs: a typo in a kind, `::: note proposd`, shows as a note of its own
 kind, with no error.
+
+## 2026-12-10: minidoc reads for the blocks until no block asks for a new file
+
+A block may read a file whose path another file gives, as a spec that
+names its world. After each draw, minidoc reads the new paths and draws
+again, until a draw asks for no new file. `Site.learning` holds the loop,
+for the build and for the server. After 10 rounds it stops with an error,
+so a block that asks for a new file at each draw cannot hang the build.
+A missing file counts as asked, and is not asked for again.
+
+Refused: a block that names the files it reads before it draws. The path
+of the second file is in the text of the first. Refused too: a page that
+names each file a second time, the workaround of gdos.
+
+Costs: one draw more for each round, at each page that the server draws.

@@ -264,21 +264,17 @@ export async function serve(folders, { mode = "live", from = process.cwd() } = {
         if (broken) return send(500, "text/plain", `components/ does not build:\n${broken}`);
         const template = sync.template ?? Render.builtin(builtin, sync.styles !== undefined);
         // A block of the site names the files it reads only as it draws: the
-        // page learns them, reads them, and draws again with them.
-        const draw = (site) => {
-          const asked = new Set();
-          Site.asking.contents = (path) => asked.add(path);
-          try {
-            return { html: Render.page(site, page, template, live, components, !live, ownBlocks), asked };
-          } finally {
-            Site.asking.contents = undefined;
-          }
-        };
-        let { html, asked } = draw(site);
-        if ([...asked].filter((path) => Sync.asks(sync, path)).length > 0) {
-          await load();
-          html = draw(Sync.site(sync)).html;
-        }
+        // page learns them, reads them, and draws again with them, until no
+        // block asks for a new file.
+        let drawing = site;
+        const html = await Site.learning(
+          () => Render.page(drawing, page, template, live, components, !live, ownBlocks),
+          (path) => Sync.asks(sync, path),
+          async () => {
+            await load();
+            drawing = Sync.site(sync);
+          },
+        );
         if (html.TAG !== "Ok") return send(500, "text/plain", html._0);
         return send(200, "text/html", live ? html._0 : html._0.replace(/<\/body>/i, `${reloader(Site.rootOf(page.href))}</body>`));
       }

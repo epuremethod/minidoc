@@ -1,6 +1,6 @@
 {
   "name": "@minidoc/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Small documentation website generator",
   "author": "Gaspard Anna Bucher <g.a.bucher@midasum.com>",
   "license": "MIT",

@@ -4,6 +4,7 @@ import * as Yaml$Editor from "@epure/editor/src/view/Yaml.mjs";
 import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
+import * as Stdlib_JsError from "@rescript/runtime/lib/es6/Stdlib_JsError.js";
 import * as Frontmatter$Text from "@epure/text/src/domain/feature/Frontmatter.mjs";
 import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
@@ -396,6 +397,40 @@ let asking = {
   contents: undefined
 };
 
+async function learning(draw, fresh, learn) {
+  let heard = () => {
+    let asked = new Set();
+    asking.contents = path => {
+      asked.add(path);
+    };
+    let drawn;
+    try {
+      drawn = draw();
+    } catch (error) {
+      asking.contents = undefined;
+      throw error;
+    }
+    asking.contents = undefined;
+    return [
+      drawn,
+      Array.from(asked.values()).filter(fresh)
+    ];
+  };
+  let round = async count => {
+    let match = heard();
+    let paths = match[1];
+    if (paths.length === 0) {
+      return match[0];
+    } else if (count === 10) {
+      return Stdlib_JsError.throwWithMessage(`the blocks still ask for new files after ` + (10).toString() + ` rounds, such as ` + paths[0]);
+    } else {
+      await learn(paths);
+      return await round(count + 1 | 0);
+    }
+  };
+  return await round(0);
+}
+
 function reader(site, from) {
   return (path, param) => {
     let resolved = resolve(from, path);
@@ -436,6 +471,8 @@ function pageAt(site, href) {
   return site.pages.find(page => page.href === href);
 }
 
+let rounds = 10;
+
 export {
   templateFile,
   stylesFile,
@@ -473,6 +510,8 @@ export {
   readsOf,
   lookup,
   asking,
+  rounds,
+  learning,
   reader,
   imagesOf,
   read,

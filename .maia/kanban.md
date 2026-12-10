@@ -52,6 +52,10 @@ Decided on 2026-12-06: it does not stop 0.2.0. It comes in 0.2.1.
 
 ## Done
 
+### Chained reads for a block
+
+gdos: a block reads a file that another file names. minidoc reads again until no block asks for a new file, 10 rounds at most.
+
 ### A note of any kind #release
 
 `::: note <kind>` takes any kind and shows it as its label. Fixtures in `blocks/test/callouts.test.yaml` and `html.test.yaml`. See the Callouts page, "A note of any kind".
